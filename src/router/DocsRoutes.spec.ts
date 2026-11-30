@@ -31,6 +31,7 @@ describe("docsRoutes", () => {
             ["/desktop", ["", "faq"]]
         ]);
         expect(routes[0].component).toBe(layout);
+        expect(routes[0].props).toEqual({ sections });
         expect(routes[0].children?.[2].component).toBe(sections[0].pages[2].load);
     });
 

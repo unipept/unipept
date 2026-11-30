@@ -11,8 +11,8 @@ declare module "vue-router" {
 }
 
 /**
- * One route per section, shown in `layout`, with a child route per page. A page's URL is its path in the
- * section, and each page is loaded when it is first opened.
+ * One route per section, shown in `layout` with all sections as its `sections` prop, with a child route per page.
+ * A page's URL is its path in the section, and each page is loaded when it is first opened.
  */
 export function docsRoutes(sections: DocsSection[], layout: RouteComponent | (() => Promise<RouteComponent>)): RouteRecordRaw[] {
     return sections.map(section => {
@@ -20,6 +20,7 @@ export function docsRoutes(sections: DocsSection[], layout: RouteComponent | (()
         return {
             path: section.path,
             component: layout,
+            props: { sections },
             meta: publication,
             children: section.pages.map(page => ({
                 path: page.path.slice(section.path.length + 1),

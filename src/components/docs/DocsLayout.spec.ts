@@ -77,6 +77,11 @@ describe("DocsLayout", () => {
         expect(links(html, "/cli/pept2prot")[0]).not.toContain("docs-side-menu__link--active");
     });
 
+    it("names the section above the menu", async () => {
+        expect(await render("/cli/pept2lca")).toMatch(/<span class="docs-section-switcher__title"[^>]*>CLI<\/span>/);
+        expect(await render("/apidocs/pept2lca")).toMatch(/<span class="docs-section-switcher__title"[^>]*>API<\/span>/);
+    });
+
     it("lists the headings under On this page", async () => {
         const html = await render("/cli/pept2lca");
 
