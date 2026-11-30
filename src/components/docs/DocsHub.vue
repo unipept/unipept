@@ -1,9 +1,16 @@
 <template>
     <div class="docs-hub">
         <header class="docs-hub__intro">
-            <h1 class="docs-hub__title">
-                Unipept documentation
-            </h1>
+            <div class="docs-hub__heading">
+                <img
+                    :src="logo"
+                    alt=""
+                    class="docs-hub__logo"
+                >
+                <h1 class="docs-hub__title">
+                    Unipept documentation
+                </h1>
+            </div>
             <p class="docs-hub__lead">
                 Guides and reference for the API, the command line tools, the metagenomics pipeline and Unipept
                 Desktop.
@@ -30,6 +37,16 @@
                         :id="`docs-hub-${section.name}`"
                         class="docs-hub__card-title"
                     >
+                        <span
+                            v-if="section.icon"
+                            class="docs-hub__icon"
+                            aria-hidden="true"
+                        >
+                            <v-icon
+                                :icon="section.icon"
+                                size="22"
+                            />
+                        </span>
                         <router-link :to="section.path">
                             {{ section.title }}
                         </router-link>
@@ -112,23 +129,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import DocsSearch from "./DocsSearch.vue";
-import { publicationUrl, type DocsSection } from "@/logic/docs/DocsSections";
+import logo from "@/assets/logo/unipept-logo.svg";
+import { orderDocsSections, publicationUrl, type DocsSection } from "@/logic/docs/DocsSections";
 import "@/styles/docs.css";
 
 const props = defineProps<{
     sections: DocsSection[];
 }>();
 
-/** Order of the sections on the hub; others follow. */
-const order = ["apidocs", "clidocs", "umgap", "desktop"];
-
-const ordered = computed(() => [...props.sections].sort((a, b) => rank(a.name) - rank(b.name)));
+const ordered = computed(() => orderDocsSections(props.sections));
 const cited = computed(() => ordered.value.filter(section => section.publication));
-
-function rank(name: string): number {
-    const index = order.indexOf(name);
-    return index === -1 ? order.length : index;
-}
 </script>
 
 <style scoped>
@@ -155,6 +165,18 @@ function rank(name: string): number {
 
 .docs-hub__intro {
     margin-bottom: 40px;
+}
+
+.docs-hub__heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.docs-hub__logo {
+    flex: none;
+    width: 48px;
+    height: 48px;
 }
 
 .docs-hub__title {
@@ -196,11 +218,23 @@ function rank(name: string): number {
 .docs-hub__card-title {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     margin: 0;
     font-size: 20px;
     font-weight: 600;
     line-height: 1.3;
+}
+
+.docs-hub__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--docs-accent-soft);
+    color: var(--docs-accent-text);
 }
 
 .docs-hub .docs-hub__card-title a {

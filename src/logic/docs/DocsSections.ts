@@ -10,6 +10,8 @@ export interface DocsMenuGroupConfig {
 export interface DocsSectionConfig {
     /** Name of the section, such as "CLI". */
     title: string;
+    /** Material Design icon of the section, such as "mdi-console", for the docs hub and the menu. */
+    icon?: string;
     /** Publication to cite, shown at the bottom of every page in the section. */
     publication?: string;
     publicationLink?: string;
@@ -170,6 +172,18 @@ export function buildDocsSections(configs: Record<string, DocsSectionConfig>, pa
     });
 }
 
+/** Order of the sections on the docs hub and in the section menu; others follow. */
+const sectionOrder = ["apidocs", "clidocs", "umgap", "desktop"];
+
+/** The sections in the order of the docs hub. */
+export function orderDocsSections(sections: DocsSection[]): DocsSection[] {
+    const rank = ({ name }: DocsSection) => {
+        const index = sectionOrder.indexOf(name);
+        return index === -1 ? sectionOrder.length : index;
+    };
+    return [...sections].sort((a, b) => rank(a) - rank(b));
+}
+
 /** The section configs from `import.meta.glob` of `src/content/docs/*\/_section.ts`, by folder name. */
 export function docsSectionConfigs(modules: Record<string, DocsSectionConfig>): Record<string, DocsSectionConfig> {
     return Object.fromEntries(Object.entries(modules).map(([file, config]) => [file.split("/").at(-2)!, config]));
@@ -206,6 +220,15 @@ export function docsBreadcrumb(section: DocsSection, page: DocsPage): DocsBreadc
         ...(group?.title ? [{ label: group.title }] : []),
         { label: page.menuLabel }
     ];
+}
+
+/**
+ * Title of the browser tab for a docs page: the page, the section and the site. The first page of a section has
+ * only the section and the site.
+ */
+export function docsDocumentTitle(section: DocsSection, page: DocsPage): string {
+    const parts = [`${section.title} documentation`, "Unipept"];
+    return (page.path === section.pages[0]?.path ? parts : [page.menuLabel, ...parts]).join(" · ");
 }
 
 /** URL of a publication link as the sections write it, such as `doi:10.1093/…` or `doi.org/10.1093/…`. */

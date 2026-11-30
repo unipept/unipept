@@ -46,16 +46,19 @@
 
             <template #extension>
                 <v-tabs
+                    :model-value="activeTab"
                     slider-color="white"
                     :mandatory="false"
                 >
                     <v-tab
                         class="pa-0 ma-0"
                         style="min-width: 0"
+                        value=""
                     />
                     <v-tab
                         v-for="item in navItems"
                         :key="item.name"
+                        :value="item.path"
                         class="text-white font-weight-bold"
                         @click="navigateToPage(item)"
                     >
@@ -153,12 +156,13 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeMount, ref } from 'vue';
-import { useRouter } from 'vue-router'
+import { computed, onBeforeMount, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router'
 import UnipeptCommunicator from "@/logic/communicators/unipept/UnipeptCommunicator";
 import { publicationUrl } from "@/logic/docs/DocsSections";
 
 const router = useRouter();
+const route = useRoute();
 
 const unipeptVersion = ref<string>("");
 const uniprotVersion = ref<string>("");
@@ -174,6 +178,14 @@ const navItems: NavItem[] = [
     { name: "Metaproteomics Analysis", path: "/mpa", forceReload: false },
     { name: "Documentation", path: "/docs", forceReload: false },
 ];
+
+// The tab of the current page: a docs page belongs to "Documentation", and a page outside the tabs to the empty tab.
+const activeTab = computed(() => {
+    if (route.meta.docs) {
+        return "/docs";
+    }
+    return navItems.find(item => route.path === item.path || route.path.startsWith(`${item.path}/`))?.path ?? "";
+});
 
 const unipeptCommunicator = new UnipeptCommunicator();
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocsPageData } from "virtual:docs-pages";
-import { adjacentDocsPages, buildDocsSections, docsBreadcrumb, docsPagePath, docsSectionConfigs, publicationUrl, type DocsSectionConfig } from "./DocsSections";
+import { adjacentDocsPages, buildDocsSections, docsBreadcrumb, docsDocumentTitle, docsPagePath, docsSectionConfigs, orderDocsSections, publicationUrl, type DocsSectionConfig } from "./DocsSections";
 
 const load = async () => ({ default: {} as never });
 
@@ -123,6 +123,18 @@ describe("buildDocsSections", () => {
     });
 });
 
+describe("orderDocsSections", () => {
+    it("puts the sections in the order of the docs hub, and others after them", () => {
+        const menu = [""];
+        const sections = buildDocsSections(
+            { desktop: { title: "Desktop", menu }, other: { title: "Other", menu }, umgap: { title: "UMGAP", menu }, apidocs: { title: "API", menu } },
+            ["desktop", "other", "umgap", "apidocs"].map(name => page(`${name}/index.md`, name))
+        );
+
+        expect(orderDocsSections(sections).map(section => section.name)).toEqual(["apidocs", "umgap", "desktop", "other"]);
+    });
+});
+
 describe("docsSectionConfigs", () => {
     it("keys the configs by section folder", () => {
         expect(docsSectionConfigs({ "/src/content/docs/cli/_section.ts": config })).toEqual({ cli: config });
@@ -161,6 +173,19 @@ describe("docsBreadcrumb", () => {
 
     it("gives only the docs hub and the section on its first page", () => {
         expect(docsBreadcrumb(section, overview)).toEqual([hub, { label: "CLI" }]);
+    });
+});
+
+describe("docsDocumentTitle", () => {
+    const [section] = buildDocsSections({ cli: config }, pages);
+    const [overview, , tpa] = section.pages;
+
+    it("gives the menu label of the page, the section and the site", () => {
+        expect(docsDocumentTitle(section, tpa)).toBe("Tryptic peptide · CLI documentation · Unipept");
+    });
+
+    it("gives only the section and the site on the first page of a section", () => {
+        expect(docsDocumentTitle(section, overview)).toBe("CLI documentation · Unipept");
     });
 });
 

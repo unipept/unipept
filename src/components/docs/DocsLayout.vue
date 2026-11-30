@@ -14,6 +14,11 @@
             :class="['docs-layout__menu', menuFade]"
             @click="closeMenuOnLink"
         >
+            <docs-section-switcher
+                class="docs-layout__section"
+                :section="docs.section"
+                :sections="sections"
+            />
             <docs-search
                 class="docs-layout__search"
                 @result="closeMenu()"
@@ -147,6 +152,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useEventListener, useScrollLock } from "@vueuse/core";
 import DocsSearch from "./DocsSearch.vue";
+import DocsSectionSwitcher from "./DocsSectionSwitcher.vue";
 import DocsSideMenu from "./DocsSideMenu.vue";
 import DocsToc from "./DocsToc.vue";
 import DocsPager from "./DocsPager.vue";
@@ -154,8 +160,13 @@ import DocsPageHeader from "./DocsPageHeader.vue";
 import useDocsContent from "@/composables/docs/useDocsContent";
 import useScrollFade from "@/composables/docs/useScrollFade";
 import { provideRequestPanel } from "@/composables/docs/useRequestPanel";
-import { publicationUrl } from "@/logic/docs/DocsSections";
+import { publicationUrl, type DocsSection } from "@/logic/docs/DocsSections";
 import "@/styles/docs.css";
+
+defineProps<{
+    /** All sections, for the section menu. */
+    sections: DocsSection[];
+}>();
 
 const editBase = "https://github.com/unipept/unipept/edit/main/src/content/docs/";
 
@@ -294,6 +305,10 @@ function scrollToTop() {
 
 .docs-layout__menu:focus {
     outline: none;
+}
+
+.docs-layout__section {
+    margin-bottom: 16px;
 }
 
 .docs-layout__search {

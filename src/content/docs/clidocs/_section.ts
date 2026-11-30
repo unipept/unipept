@@ -2,6 +2,7 @@ import { defineDocsSection } from "@/logic/docs/DocsSections";
 
 export default defineDocsSection({
     title: "CLI",
+    icon: "mdi-console",
     publication: "Verschaffelt et al. (2020) Bioinformatics",
     publicationLink: "doi.org/10.1093/bioinformatics/btaa553",
     description: "Run the same analyses from your terminal and in scripts.",
