@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocsPageData } from "virtual:docs-pages";
-import { adjacentDocsPages, buildDocsSections, docsBreadcrumb, docsPagePath, docsSectionConfigs, publicationUrl, type DocsSectionConfig } from "./DocsSections";
+import { adjacentDocsPages, buildDocsSections, docsBreadcrumb, docsPagePath, docsSectionConfigs, orderDocsSections, publicationUrl, type DocsSectionConfig } from "./DocsSections";
 
 const load = async () => ({ default: {} as never });
 
@@ -120,6 +120,18 @@ describe("buildDocsSections", () => {
             .toThrow("Docs page umgap/index.md is not in a section folder with a _section.ts file.");
         expect(() => buildDocsSections({}, [page("index.md", "Docs")]))
             .toThrow("Docs page index.md is not in a section folder with a _section.ts file.");
+    });
+});
+
+describe("orderDocsSections", () => {
+    it("puts the sections in the order of the docs hub, and others after them", () => {
+        const menu = [""];
+        const sections = buildDocsSections(
+            { desktop: { title: "Desktop", menu }, other: { title: "Other", menu }, umgap: { title: "UMGAP", menu }, apidocs: { title: "API", menu } },
+            ["desktop", "other", "umgap", "apidocs"].map(name => page(`${name}/index.md`, name))
+        );
+
+        expect(orderDocsSections(sections).map(section => section.name)).toEqual(["apidocs", "umgap", "desktop", "other"]);
     });
 });
 

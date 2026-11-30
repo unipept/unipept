@@ -10,6 +10,8 @@ export interface DocsMenuGroupConfig {
 export interface DocsSectionConfig {
     /** Name of the section, such as "CLI". */
     title: string;
+    /** Material Design icon of the section, such as "mdi-console", for the docs hub and the menu. */
+    icon?: string;
     /** Publication to cite, shown at the bottom of every page in the section. */
     publication?: string;
     publicationLink?: string;
@@ -168,6 +170,18 @@ export function buildDocsSections(configs: Record<string, DocsSectionConfig>, pa
 
         return { ...config, name, path: sectionPath, menu: groups, pages: sectionPages, start, caseStudies: caseStudyLinks };
     });
+}
+
+/** Order of the sections on the docs hub and in the section menu; others follow. */
+const sectionOrder = ["apidocs", "clidocs", "umgap", "desktop"];
+
+/** The sections in the order of the docs hub. */
+export function orderDocsSections(sections: DocsSection[]): DocsSection[] {
+    const rank = ({ name }: DocsSection) => {
+        const index = sectionOrder.indexOf(name);
+        return index === -1 ? sectionOrder.length : index;
+    };
+    return [...sections].sort((a, b) => rank(a) - rank(b));
 }
 
 /** The section configs from `import.meta.glob` of `src/content/docs/*\/_section.ts`, by folder name. */
