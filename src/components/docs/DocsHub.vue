@@ -1,9 +1,16 @@
 <template>
     <div class="docs-hub">
         <header class="docs-hub__intro">
-            <h1 class="docs-hub__title">
-                Unipept documentation
-            </h1>
+            <div class="docs-hub__heading">
+                <img
+                    :src="logo"
+                    alt=""
+                    class="docs-hub__logo"
+                >
+                <h1 class="docs-hub__title">
+                    Unipept documentation
+                </h1>
+            </div>
             <p class="docs-hub__lead">
                 Guides and reference for the API, the command line tools, the metagenomics pipeline and Unipept
                 Desktop.
@@ -122,6 +129,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import DocsSearch from "./DocsSearch.vue";
+import logo from "@/assets/logo/unipept-logo.svg";
 import { orderDocsSections, publicationUrl, type DocsSection } from "@/logic/docs/DocsSections";
 import "@/styles/docs.css";
 
@@ -157,6 +165,18 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 
 .docs-hub__intro {
     margin-bottom: 40px;
+}
+
+.docs-hub__heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.docs-hub__logo {
+    flex: none;
+    width: 48px;
+    height: 48px;
 }
 
 .docs-hub__title {
