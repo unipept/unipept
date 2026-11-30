@@ -1,10 +1,12 @@
 import type { RouteComponent, RouteRecordRaw } from "vue-router";
-import type { DocsPage, DocsSection } from "@/logic/docs/DocsSections";
+import { docsDocumentTitle, type DocsPage, type DocsSection } from "@/logic/docs/DocsSections";
 
 declare module "vue-router" {
     interface RouteMeta {
         publication?: string;
         publicationLink?: string;
+        /** Title of the browser tab; the default is "Unipept". */
+        title?: string;
         /** Set on the routes of Markdown docs pages. */
         docs?: { section: DocsSection; page: DocsPage };
     }
@@ -25,7 +27,7 @@ export function docsRoutes(sections: DocsSection[], layout: RouteComponent | (()
             children: section.pages.map(page => ({
                 path: page.path.slice(section.path.length + 1),
                 component: page.load,
-                meta: { ...publication, docs: { section, page } }
+                meta: { ...publication, title: docsDocumentTitle(section, page), docs: { section, page } }
             }))
         };
     });

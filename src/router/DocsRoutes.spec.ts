@@ -42,6 +42,7 @@ describe("docsRoutes", () => {
         expect(tpa.matched).toHaveLength(2);
         expect(tpa.meta.docs?.section.name).toBe("cli");
         expect(tpa.meta.docs?.page.file).toBe("cli/casestudies/tpa.md");
+        expect(tpa.meta.title).toBe("cli/casestudies/tpa.md · CLI documentation · Unipept");
         expect(tpa.meta.publication).toBe("Verschaffelt et al. (2020) Bioinformatics");
         expect(tpa.meta.publicationLink).toBe("doi.org/10.1093/bioinformatics/btaa553");
 

@@ -222,6 +222,15 @@ export function docsBreadcrumb(section: DocsSection, page: DocsPage): DocsBreadc
     ];
 }
 
+/**
+ * Title of the browser tab for a docs page: the page, the section and the site. The first page of a section has
+ * only the section and the site.
+ */
+export function docsDocumentTitle(section: DocsSection, page: DocsPage): string {
+    const parts = [`${section.title} documentation`, "Unipept"];
+    return (page.path === section.pages[0]?.path ? parts : [page.menuLabel, ...parts]).join(" · ");
+}
+
 /** URL of a publication link as the sections write it, such as `doi:10.1093/…` or `doi.org/10.1093/…`. */
 export function publicationUrl(link: string): string {
     return /^https?:\/\//.test(link) ? link : "https://" + link.replace(/^doi:/, "doi.org/");

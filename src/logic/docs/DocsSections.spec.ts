@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DocsPageData } from "virtual:docs-pages";
-import { adjacentDocsPages, buildDocsSections, docsBreadcrumb, docsPagePath, docsSectionConfigs, orderDocsSections, publicationUrl, type DocsSectionConfig } from "./DocsSections";
+import { adjacentDocsPages, buildDocsSections, docsBreadcrumb, docsDocumentTitle, docsPagePath, docsSectionConfigs, orderDocsSections, publicationUrl, type DocsSectionConfig } from "./DocsSections";
 
 const load = async () => ({ default: {} as never });
 
@@ -173,6 +173,19 @@ describe("docsBreadcrumb", () => {
 
     it("gives only the docs hub and the section on its first page", () => {
         expect(docsBreadcrumb(section, overview)).toEqual([hub, { label: "CLI" }]);
+    });
+});
+
+describe("docsDocumentTitle", () => {
+    const [section] = buildDocsSections({ cli: config }, pages);
+    const [overview, , tpa] = section.pages;
+
+    it("gives the menu label of the page, the section and the site", () => {
+        expect(docsDocumentTitle(section, tpa)).toBe("Tryptic peptide · CLI documentation · Unipept");
+    });
+
+    it("gives only the section and the site on the first page of a section", () => {
+        expect(docsDocumentTitle(section, overview)).toBe("CLI documentation · Unipept");
     });
 });
 

@@ -100,7 +100,7 @@ export const routes: RouteRecordRaw[] = [
         path: "/docs",
         component: () => import("@/components/docs/DocsHub.vue"),
         props: { sections: docsSections },
-        meta: {}
+        meta: { title: "Documentation · Unipept" }
     },
     ...docsRoutes(docsSections, () => import("@/components/docs/DocsLayout.vue"))
 ]

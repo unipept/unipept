@@ -24,4 +24,8 @@ const router = createRouter({
     }
 });
 
+router.afterEach(to => {
+    document.title = to.meta.title ?? "Unipept";
+});
+
 export default router;
