@@ -22,10 +22,17 @@
                         variant="outlined"
                     >
                         <v-img
+                            v-if="imageDataUrl"
                             :src="imageDataUrl"
                             max-width="100%"
                             max-height="100%"
                         />
+                        <p
+                            v-else-if="previewError"
+                            class="ma-0 pa-2 text-medium-emphasis"
+                        >
+                            {{ previewError }}
+                        </p>
                     </v-card>
                 </div>
 
@@ -63,6 +70,7 @@
                     variant="tonal"
                     text="Download"
                     prepend-icon="mdi-download"
+                    :disabled="!imageAvailable"
                     @click="download"
                 />
             </v-card-text>
@@ -75,6 +83,7 @@ import {computed, ref, watch} from "vue";
 import useSvgDownload from "@/composables/useSvgDownload";
 import usePngDownload from "@/composables/usePngDownload";
 import {toSvg} from "html-to-image";
+import {svgDataUrl} from "@/logic/utils/SvgImage";
 
 const { downloadSvg, downloadHtmlAsSvg } = useSvgDownload();
 const { downloadPng, downloadDomPng } = usePngDownload();
@@ -92,6 +101,11 @@ const {
 const selectedFormat = ref(Format.SVG.valueOf());
 const selectedScalingFactor = ref(ScalingFactor.Hundred);
 const imageDataUrl = ref<string>("");
+/** Why there is no preview, or empty while there is one or while it is built. */
+const previewError = ref<string>("");
+
+/** Whether the image was on the page when the dialog opened, so that it can be exported. */
+const imageAvailable = ref(true);
 
 const supportedFormats = computed(() => {
     return [ Format.SVG.valueOf(), Format.PNG.valueOf() ];
@@ -134,20 +148,36 @@ const closeDialog = async () => {
     dialogOpen.value = false;
 }
 
-watch(dialogOpen, async (value) => {
-    // Update the image when opening the dialog
-    if (value) {
-        let svgElement = image;
+/**
+ * Builds the preview of the image as it is now, each time the dialog opens or the image changes while it is open. An
+ * image that is not on the page, or that cannot be read, gets a message instead of a preview.
+ */
+const updatePreview = async () => {
+    imageDataUrl.value = "";
+    previewError.value = "";
+    imageAvailable.value = !!image && image.isConnected;
+    if (!imageAvailable.value) {
+        previewError.value = "The image is not on the page, so it cannot be exported. Close this dialog and try again.";
+        return;
+    }
+    try {
+        let svgString: string;
         if (image instanceof HTMLElement) {
-            const svgDataUrl = await toSvg(image, { skipFonts: true });
-            svgElement = new DOMParser().parseFromString(
-                // Use decodeURIComponent to decode the URI encoding
-                decodeURIComponent(svgDataUrl.split(",")[1]),
-                "image/svg+xml"
-            ).documentElement as unknown as SVGElement & { viewBox: any | undefined, width: any | undefined, height: any | undefined };
+            // html-to-image gives an SVG data URL with the document URI-encoded
+            const htmlAsSvg = await toSvg(image, { skipFonts: true });
+            svgString = decodeURIComponent(htmlAsSvg.split(",")[1]);
+        } else {
+            svgString = new XMLSerializer().serializeToString(image);
         }
-        const svgData = new XMLSerializer().serializeToString(svgElement);
-        imageDataUrl.value = `data:image/svg+xml;base64,${btoa(svgData)}`;
+        imageDataUrl.value = svgDataUrl(svgString);
+    } catch {
+        previewError.value = "The preview of this image cannot be shown, but the image can still be downloaded.";
+    }
+};
+
+watch([dialogOpen, () => image], ([open]) => {
+    if (open) {
+        updatePreview();
     }
 });
 </script>
