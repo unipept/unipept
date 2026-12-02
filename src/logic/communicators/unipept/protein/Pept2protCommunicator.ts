@@ -12,14 +12,15 @@ export default class Pept2protCommunicator {
 
     public async getResponses(
         peptide: string,
-        equateIl: boolean
+        equateIl: boolean,
+        tryptic = false
     ): Promise<Pept2protResponse[]> {
         while (Pept2protCommunicator.inProgress) {
             // An error of the previous request is reported to its own caller, not to the requests that wait for it
             await Pept2protCommunicator.inProgress.catch(() => undefined);
         }
 
-        Pept2protCommunicator.inProgress = this.doProcess(peptide, equateIl);
+        Pept2protCommunicator.inProgress = this.doProcess(peptide, equateIl, tryptic);
 
         let result: Pept2protResponse[];
 
@@ -32,10 +33,11 @@ export default class Pept2protCommunicator {
         return result;
     }
 
-    private async doProcess(peptide: string, equateIl: boolean): Promise<Pept2protResponse[]> {
+    private async doProcess(peptide: string, equateIl: boolean, tryptic: boolean): Promise<Pept2protResponse[]> {
         const data = JSON.stringify({
             input: [peptide],
             equate_il: equateIl,
+            tryptic,
             extra: true
         });
 

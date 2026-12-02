@@ -9,17 +9,24 @@ export default function useNcbiOntology(
 ) {
     const ontology = new Map<number, NcbiTaxon>();
 
+    /**
+     * Looks up the taxa that are not in the ontology yet, each once, and with withLineages also the taxa in their
+     * lineages.
+     */
     const update = async (
         ids: number[],
         withLineages = true
     ) => {
-        ids = ids.filter(id => !ontology.has(id) && id !== null);
+        ids = [...new Set(ids)].filter(id => !ontology.has(id) && id !== null);
+        if (ids.length === 0) {
+            return;
+        }
 
         const ncbiCommunicator = new NcbiResponseCommunicator(baseUrl, batchSize);
         const responses = await ncbiCommunicator.getResponses(ids);
 
         // Stores every taxon in the lineages of the requested taxa
-        const lineageIds = [];
+        const lineageIds = new Set<number>();
         for (const response of responses) {
             ontology.set(
                 response.id,
@@ -34,14 +41,14 @@ export default function useNcbiOntology(
             if (withLineages) {
                 for (const id of response.lineage) {
                     if (id !== null && id !== -1) {
-                        lineageIds.push(Math.abs(id));
+                        lineageIds.add(Math.abs(id));
                     }
                 }
             }
         }
 
         if (withLineages) {
-            await update(lineageIds, false);
+            await update([...lineageIds], false);
         }
     }
 

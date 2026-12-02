@@ -14,9 +14,9 @@ export default function useProteinProcessor(
     const lca: Ref<number> = ref(-1);
     const commonLineage: Ref<number[]> = ref([]);
 
-    const process = async (peptide: string, equate: boolean) => {
+    const process = async (peptide: string, equate: boolean, tryptic = false) => {
         const pept2protCommunicator = new Pept2protCommunicator(baseUrl);
-        const pept2protResponses = await pept2protCommunicator.getResponses(peptide, equate);
+        const pept2protResponses = await pept2protCommunicator.getResponses(peptide, equate, tryptic);
 
         if (!pept2protResponses || pept2protResponses.length === 0) {
             lca.value = -1;

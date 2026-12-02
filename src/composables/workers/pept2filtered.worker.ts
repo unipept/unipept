@@ -18,6 +18,7 @@ self.onmessage = async (event) => {
 const process = async ({
     peptides,
     equate,
+    tryptic,
     useCrap,
     filter,
     baseUrl,
@@ -33,6 +34,7 @@ const process = async ({
             const response = await NetworkUtils.postJSON(`${baseUrl}/mpa/pept2data`, JSON.stringify({
                 peptides: peptides.slice(i, i + batchSize),
                 equate_il: equate,
+                tryptic,
                 report_taxa: true,
                 ...constructFilterJson(filter)
             }));

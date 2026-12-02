@@ -15,7 +15,8 @@ import {ShareableMap} from "shared-memory-datastructures";
 const usePeptideAnalysisStore = (
     _id: string,
     _peptide: string,
-    _config: AnalysisConfig
+    _config: AnalysisConfig,
+    _tryptic = false
 ) => defineStore(`peptideAnalyssiStore/${_id}`, () => {
     const ontologyStore = useOntologyStore();
 
@@ -29,6 +30,8 @@ const usePeptideAnalysisStore = (
     const id = ref<string>(_id);
     const peptide = ref<string>(_peptide);
     const config = ref<AnalysisConfig>(_config);
+    /** Only matches at trypsin cleavage sites. Not part of the config, which projects store. */
+    const tryptic = ref<boolean>(_tryptic);
 
     // ===============================================================
     // ======================== PROCESSORS ===========================
@@ -51,14 +54,14 @@ const usePeptideAnalysisStore = (
         analysisError.value = "";
 
         try {
-            await processProteins(peptide.value, config.value.equate);
+            await processProteins(peptide.value, config.value.equate, tryptic.value);
 
             const peptideTableMap = new ShareableMap<string, number>();
             peptideTableMap.set(peptide.value, 1);
 
             const peptideTable: CountTable<string> = new CountTable(peptideTableMap);
 
-            await processPept2Filtered([peptide.value], config.value.equate, config.value.useCrap, undefined);
+            await processPept2Filtered([peptide.value], config.value.equate, config.value.useCrap, undefined, tryptic.value);
 
             await processEc(peptideTable, peptideToData.value!);
             await processGo(peptideTable, peptideToData.value!);
@@ -97,6 +100,7 @@ const usePeptideAnalysisStore = (
         id,
         peptide,
         config,
+        tryptic,
         status,
         analysisError,
 
