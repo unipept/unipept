@@ -154,6 +154,12 @@
                             v-else
                             :terms="goRows"
                         />
+                        <single-peptide-go-chart
+                            class="spa-report__thumb"
+                            :terms="selectedGoNamespace.rows"
+                            :namespace="selectedGoNamespace.title"
+                            :peptide="assay.peptide"
+                        />
                     </div>
                 </single-peptide-section>
 
@@ -311,6 +317,7 @@ import DocsCallout from "@/components/shared/DocsCallout.vue";
 import Treeview from "@/components/results/taxonomic/Treeview.vue";
 import RankedTermList, { type RankedTerm } from "@/components/analysis/single/RankedTermList.vue";
 import ProteinShare from "@/components/results/functional/ProteinShare.vue";
+import SinglePeptideGoChart from "@/components/analysis/single/SinglePeptideGoChart.vue";
 import useDataColors from "@/composables/useDataColors";
 import useEcTreeProcessor from "@/composables/processing/functional/useEcTreeProcessor";
 import type CountTable from "@/logic/processors/CountTable";
@@ -617,6 +624,27 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     color: var(--docs-text-muted);
 }
 
+/*
+ * The table starts at the top. The QuickGO chart is centred on a higher table, and at the top beside a lower one,
+ * because a row is as high as its highest cell.
+ */
+.spa-report__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    gap: 0 16px;
+    align-items: start;
+    padding-right: 16px;
+}
+
+.spa-report__thumb {
+    display: flex;
+    align-self: center;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 12px 0;
+}
+
 /* Between the header and the cards, with the same space above and below it. */
 .spa-report__divider {
     margin: -12px 0;
@@ -653,5 +681,19 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     font-size: 13px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .spa-report__split {
+        grid-template-columns: minmax(0, 1fr);
+        padding-right: 0;
+    }
+
+    .spa-report__thumb {
+        justify-self: center;
+        width: 100%;
+        max-width: 240px;
+        padding: 12px 0 16px;
+    }
 }
 </style>

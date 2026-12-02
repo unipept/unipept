@@ -280,6 +280,45 @@ test('Single Peptide Analysis disables the search and the settings while a pepti
     expect((await field.boundingBox())!.height).toBe(height);
 });
 
+test('Single Peptide Analysis enlarges the QuickGO chart in a dialog', async ({page}) => {
+    // A 1 x 1 PNG in the place of the charts of QuickGO.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const charts: string[] = [];
+    await page.route('**/QuickGO/services/ontology/go/terms/**', route => {
+        charts.push(route.request().url());
+        return route.fulfill({status: 200, contentType: 'image/png', body: png});
+    });
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    const thumb = page.getByRole('button', {name: 'Enlarge the QuickGO chart'});
+    await expect(thumb.locator('img')).toBeVisible({timeout: 30000});
+    expect(charts.every(url => url.endsWith('showKey=false'))).toBe(true);
+
+    await thumb.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', {name: 'GO term chart'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', {name: 'Close'})).toBeFocused();
+    await expect(dialog).toContainText(/Biological process · the (\d )?most frequent terms? and (their|its) ancestors/);
+    await expect(dialog.locator('img')).toBeVisible();
+    expect(charts.some(url => url.endsWith('showKey=true'))).toBe(true);
+
+    const tags = dialog.locator('.spa-go-chart__term a');
+    const count = await tags.count();
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThanOrEqual(3);
+    const codes = await tags.allTextContents();
+    codes.forEach(code => expect(code).toMatch(/^GO:\d{7}$/));
+    await expect(dialog.getByRole('link', {name: 'Open in QuickGO'}))
+        .toHaveAttribute('href', `https://www.ebi.ac.uk/QuickGO/annotations?goId=${codes.join(',')}`);
+    // The GO codes are the links of the GO list of the page.
+    await expect(tags.first()).toHaveClass(/docs-link/);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(thumb).toBeFocused();
+});
+
 test('Single Peptide Analysis rejects an invalid sequence in the URL', async ({page}) => {
     await page.goto('/spa/abc1');
 

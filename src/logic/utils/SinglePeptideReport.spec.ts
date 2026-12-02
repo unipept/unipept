@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analysisFailure, analysisFailureMessage, proteinCount, annotationCode, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter } from "@/logic/utils/SinglePeptideReport";
+import { analysisFailure, analysisFailureMessage, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, annotationCode, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter } from "@/logic/utils/SinglePeptideReport";
 
 describe("annotationSummary", () => {
     it("gives the share of annotated proteins", () => {
@@ -122,5 +122,23 @@ describe("analysisFailureMessage", () => {
         });
         expect(analysisFailureMessage("other", "AALTER").text)
             .toBe("Something went wrong while analysing AALTER. Try again.");
+    });
+});
+
+describe("QuickGO", () => {
+    it("links to the annotations of the terms", () => {
+        expect(quickGoUrl(["GO:0006096", "GO:0006094"]))
+            .toBe("https://www.ebi.ac.uk/QuickGO/annotations?goId=GO:0006096,GO:0006094");
+    });
+
+    it("asks the chart of the sorted terms, with or without the key", () => {
+        expect(quickGoChartUrl(["GO:0006096", "GO:0006094"], true))
+            .toBe("https://www.ebi.ac.uk/QuickGO/services/ontology/go/terms/GO:0006094,GO:0006096/chart?showKey=true");
+        expect(quickGoChartUrl(["GO:0006096"], false)).toMatch(/\/GO:0006096\/chart\?showKey=false$/);
+    });
+
+    it("says how many terms the chart shows", () => {
+        expect(goChartSubtitle("Biological process", 3)).toBe("Biological process · the 3 most frequent terms and their ancestors");
+        expect(goChartSubtitle("Molecular function", 1)).toBe("Molecular function · the most frequent term and its ancestors");
     });
 });
