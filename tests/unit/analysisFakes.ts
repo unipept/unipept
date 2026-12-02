@@ -6,6 +6,10 @@ import { ShareableMap } from "shared-memory-datastructures";
 import CountTable from "@/logic/processors/CountTable";
 import PeptideDataSerializer from "@/logic/ontology/peptides/PeptideDataSerializer";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
+import { AnalysisStatus } from "@/store/AnalysisStatus";
+import type { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
+import type Protein from "@/logic/ontology/proteins/Protein";
+import { peptideData, type TestPeptide } from "./peptideData";
 
 export const calls: string[] = [];
 export const failing = new Set<string>();
@@ -217,3 +221,42 @@ export const fakeSingleAnalysisStoreModule = {
     default: fakeAnalysis,
     useSingleAnalysisStoreImport: (storeImport: { id: string, name: string }) => fakeAnalysis(storeImport.id, storeImport.name),
 };
+
+// A finished single peptide analysis as the cards of the report read it, with the given proteins and peptide data
+export function fakePeptideAssay({
+    peptide = "MDGTEYIIVK",
+    proteins = [] as Protein[],
+    data = {} as TestPeptide,
+    lca = 1,
+    commonLineage = [] as (number | null)[],
+    ecCounts = {} as Record<string, number>,
+}) {
+    return {
+        peptide,
+        status: AnalysisStatus.Finished,
+        proteins,
+        lca,
+        commonLineage,
+        peptideToData: new Map([[peptide, peptideData(data)]]),
+        ecTable: new CountTable(shareable(ecCounts)),
+        ncbiTree: { id: 1, name: "Organism", count: proteins.length, selfCount: 0, children: [] },
+    } as unknown as PeptideAnalysisStore;
+}
+
+function shareable(counts: Record<string, number>) {
+    const map = new ShareableMap<string, number>();
+    Object.entries(counts).forEach(([code, count]) => map.set(code, count));
+    return map;
+}
+
+// A matched protein with the given annotations
+export const fakeProtein = (id: string, taxonId: number, references: Partial<Protein> = {}): Protein => ({
+    id,
+    name: `Protein ${id}`,
+    databaseType: "swissprot",
+    taxonId,
+    ecReferences: [],
+    goReferences: [],
+    interproReferences: [],
+    ...references,
+});
