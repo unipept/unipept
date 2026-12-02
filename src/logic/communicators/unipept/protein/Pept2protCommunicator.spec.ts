@@ -17,8 +17,16 @@ describe("Pept2protCommunicator", () => {
 
         const result = await new Pept2protCommunicator(API).getResponses("MDGTEYIIVK", true);
 
-        expect(postBodies(requests)).toEqual([{ input: ["MDGTEYIIVK"], equate_il: true, extra: true }]);
+        expect(postBodies(requests)).toEqual([{ input: ["MDGTEYIIVK"], equate_il: true, tryptic: false, extra: true }]);
         expect(result).toEqual(pept2prot);
+    });
+
+    it("posts the tryptic setting", async () => {
+        const { requests } = mockFetch([pept2protRoute()]);
+
+        await new Pept2protCommunicator(API).getResponses("MDGTEYIIVK", false, true);
+
+        expect(postBodies(requests)).toEqual([{ input: ["MDGTEYIIVK"], equate_il: false, tryptic: true, extra: true }]);
     });
 
     it("runs concurrent calls one at a time", async () => {

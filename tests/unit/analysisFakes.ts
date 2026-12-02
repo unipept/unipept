@@ -66,8 +66,9 @@ export const fakePept2filtered = () => {
     return {
         peptideData,
         crapFilteredPeptides,
-        process: async (peptides: string[], equate: boolean, useCrap: boolean, filter: unknown) => {
-            await run("pept2filtered", peptides, equate, useCrap, filter ?? null);
+        // The tryptic argument is logged only when the caller passes it
+        process: async (peptides: string[], equate: boolean, useCrap: boolean, filter: unknown, tryptic?: boolean) => {
+            await run("pept2filtered", peptides, equate, useCrap, filter ?? null, ...(tryptic === undefined ? [] : [tryptic]));
             const data = new ShareableMap<string, PeptideData>({ serializer: new PeptideDataSerializer() });
             pept2filteredData.forEach((value, key) => data.set(key, value));
             peptideData.value = data;
@@ -197,8 +198,8 @@ export const fakeProteinProcessor = () => {
     const proteins = shallowRef<{ id: string, taxonId: number }[]>([]);
     return {
         proteins,
-        process: async (peptide: string, equate: boolean) => {
-            await run("proteins", peptide, equate);
+        process: async (peptide: string, equate: boolean, tryptic?: boolean) => {
+            await run("proteins", peptide, equate, tryptic);
             proteins.value = [...proteinsToReturn];
         },
     };
