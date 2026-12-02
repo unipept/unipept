@@ -82,6 +82,27 @@
     --docs-data-text: #24507f;
     --docs-on-data: #111827;
 
+    /*
+     * Categories in a visualisation, such as the branches of a taxonomy, take these colours in order. A visualisation
+     * gets its colours from these tokens, not from its own defaults.
+     */
+    --docs-data-1: #1f77b4;
+    --docs-data-2: #ff7f0e;
+    --docs-data-3: #2ca02c;
+    --docs-data-4: #d62728;
+    --docs-data-5: #9467bd;
+    --docs-data-6: #8c564b;
+    --docs-data-7: #e377c2;
+    --docs-data-8: #bcbd22;
+    --docs-data-9: #17becf;
+    --docs-data-10: #393b79;
+    --docs-data-11: #6b6ecf;
+    --docs-data-12: #637939;
+    --docs-data-13: #b5cf6b;
+    --docs-data-14: #8c6d31;
+    --docs-data-15: #e7ba52;
+    --docs-data-16: #843c39;
+
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
     /* The height of the controls in a row: fields, selects, switches and buttons. */
@@ -807,6 +828,56 @@ button.docs-menu__item {
     text-align: left;
     color: var(--docs-link);
     cursor: pointer;
+}
+
+/*
+ * Rows of a list in a card, such as the terms of an annotation or the matched proteins: a line between the rows, the
+ * name on top and a small line below it with a code. The pager is below the rows.
+ */
+.docs-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.docs-rows > li + li {
+    border-top: 1px solid var(--docs-border);
+}
+
+.docs-row {
+    display: grid;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 52px;
+    padding: 8px 16px;
+}
+
+.docs-row__name {
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.docs-row__name > strong {
+    display: block;
+    font-weight: 500;
+    color: var(--docs-text-strong);
+    overflow-wrap: anywhere;
+}
+
+.docs-row__meta {
+    font-size: 12px;
+    color: var(--docs-text-muted);
+}
+
+.docs-row__code {
+    font-family: var(--docs-font-mono);
+    font-size: 12px;
+}
+
+.docs-rows__pager {
+    padding: 8px 16px;
+    border-top: 1px solid var(--docs-border);
 }
 
 /*

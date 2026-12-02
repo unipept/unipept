@@ -1,3 +1,80 @@
+import { formatNumber } from "@/logic/utils/Formatting";
+
+const plural = (count: number, singular: string, pluralForm: string) =>
+    `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
+
+/**
+ * How many of the matched proteins have an annotation, in one line, for example "3 of the 4 matched proteins have an
+ * annotation" or "1 of the 4 matched proteins has a GO term".
+ *
+ * @param item One annotation in running text, with its article, such as "a GO term".
+ * @param first The peptide matches more proteins than the API returns, and the counts are of the first proteins.
+ */
+export function annotationSummary(annotated: number, proteins: number, item = "an annotation", first = false): string {
+    const matched = `${first ? "first " : ""}${plural(proteins, "matched protein", "matched proteins")}`;
+
+    if (annotated === 0) {
+        return `No matched protein has ${item}`;
+    }
+    if (proteins === 1 && !first) {
+        return `The matched protein has ${item}`;
+    }
+    if (annotated === proteins && !first) {
+        return `All ${matched} have ${item}`;
+    }
+    return `${formatNumber(annotated)} of the ${matched} ${annotated === 1 ? "has" : "have"} ${item}`;
+}
+
+/**
+ * The number of matched proteins with one kind of annotation and the number of its terms, for example "7 697 proteins
+ * · 12 terms".
+ *
+ * @param term The singular and the plural of one annotation, such as ["term", "terms"].
+ */
+export function annotationCounts(proteins: number, terms: number, term: [string, string]): string {
+    return `${plural(proteins, "protein", "proteins")} · ${plural(terms, ...term)}`;
+}
+
+/** A number of proteins, for example "620 proteins" or "1 protein". */
+export function proteinCount(proteins: number): string {
+    return plural(proteins, "protein", "proteins");
+}
+
+/** A kind of functional annotation: GO terms, EC numbers or InterPro entries. */
+export type AnnotationKind = "go" | "ec" | "ipr";
+
+/** The page of an annotation, such as "GO:0005524", "EC:3.1.3.3" or "IPR:IPR020818", on an external site. */
+export function annotationUrl(kind: AnnotationKind, code: string): string {
+    switch (kind) {
+        case "go":
+            return `http://amigo.geneontology.org/amigo/search/ontology?q=${code}`;
+        case "ec":
+            return `https://www.uniprot.org/uniprot/?query=${code}`;
+        case "ipr":
+            return `https://www.ebi.ac.uk/interpro/search/text/${code.substring(4)}/#table`;
+    }
+}
+
+/** The code of an annotation as the report shows it: "IPR:020818" for "IPR:IPR020818", other codes as they are. */
+export function annotationCode(code: string): string {
+    return code.replace(":IPR", ":");
+}
+
+/** The name of an InterPro category in lower case, such as "domain", or with a capital, such as "Domain". PTM is in capitals. */
+export function interproCategoryName(category: string, capital = false): string {
+    const name = category.toLowerCase();
+    if (name === "ptm") {
+        return "PTM";
+    }
+    return capital ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+}
+
+/** Whether one of the texts contains the filter, ignoring case. An empty filter matches everything. */
+export function matchesFilter(texts: string[], filter: string): boolean {
+    const query = filter.trim().toLowerCase();
+    return query === "" || texts.some(text => text.toLowerCase().includes(query));
+}
+
 /**
  * The cause of a failed analysis, as far as the error text tells it:
  * - connection: no response, because the browser is offline or the request did not reach the service;
