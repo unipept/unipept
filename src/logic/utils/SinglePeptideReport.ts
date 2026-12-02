@@ -134,3 +134,19 @@ export function analysisFailureMessage(failure: AnalysisFailure, peptide: string
             };
     }
 }
+
+/** The page of QuickGO with the annotations of the given GO terms, such as "GO:0006096". */
+export function quickGoUrl(codes: string[]): string {
+    return `https://www.ebi.ac.uk/QuickGO/annotations?goId=${codes.join(",")}`;
+}
+
+/** The PNG chart of QuickGO of the given GO terms and their ancestors, with or without the key of the colours. */
+export function quickGoChartUrl(codes: string[], key: boolean): string {
+    return `https://www.ebi.ac.uk/QuickGO/services/ontology/go/terms/${[...codes].sort().join(",")}/chart?showKey=${key}`;
+}
+
+/** The line below the title of the GO chart, such as "Biological process · the 3 most frequent terms and their ancestors". */
+export function goChartSubtitle(namespace: string, terms: number): string {
+    const what = terms === 1 ? "the most frequent term and its ancestors" : `the ${terms} most frequent terms and their ancestors`;
+    return `${namespace} · ${what}`;
+}
