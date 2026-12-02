@@ -75,6 +75,100 @@
 
             <hr class="spa-report__divider">
 
+            <single-peptide-section
+                id="taxonomy"
+                title="Taxonomy"
+                :result="taxonomyLine"
+                :view="taxonomySectionView"
+            >
+                <template #actions="{ compact }">
+                    <control-switch
+                        key="switch"
+                        v-model="taxonomyView"
+                        :items="TAXONOMY_VIEWS"
+                        :collapsed="compact"
+                        aria-label="View of the taxonomy"
+                    />
+                    <control-table-download-menu
+                        v-if="taxonomyView === 'icicle'"
+                        key="download-lineage"
+                        label="Download the lineage table"
+                        :save="downloadLineage"
+                    />
+                    <control-image-download-menu
+                        key="download-image"
+                        :image="() => taxonomyChart?.image"
+                        :save="format => saveImage(taxonomyChart?.image, taxonomyView === 'icicle' ? 'icicle' : 'treeview', format)"
+                    />
+                    <control-icon-button
+                        key="reset"
+                        icon="mdi-restore"
+                        label="Reset the view"
+                        @click="taxonomyChart?.reset()"
+                    />
+                    <control-icon-button
+                        key="fullscreen"
+                        icon="mdi-fullscreen"
+                        label="Fullscreen"
+                        @click="taxonomyFullscreen?.toggle()"
+                    />
+                </template>
+
+                <single-peptide-fullscreen
+                    ref="taxonomyFullscreen"
+                    title="Taxonomy"
+                    :hint="taxonomyView === 'icicle' ? ICICLE_HINT : TREE_HINT"
+                >
+                    <template #controls="{ attach }">
+                        <control-switch
+                            v-model="taxonomyView"
+                            :items="TAXONOMY_VIEWS"
+                            aria-label="View of the taxonomy"
+                        />
+                        <control-table-download-menu
+                            v-if="taxonomyView === 'icicle'"
+                            :attach="attach"
+                            label="Download the lineage table"
+                            :save="downloadLineage"
+                        />
+                        <control-image-download-menu
+                            :attach="attach"
+                            :image="() => taxonomyChart?.image"
+                            :save="format => saveImage(taxonomyChart?.image, taxonomyView === 'icicle' ? 'icicle' : 'treeview', format)"
+                        />
+                        <control-icon-button
+                            icon="mdi-restore"
+                            label="Reset the view"
+                            @click="taxonomyChart?.reset()"
+                        />
+                    </template>
+                    <div class="spa-report__chart">
+                        <icicle
+                            v-if="taxonomyView === 'icicle'"
+                            ref="taxonomyChart"
+                            :ncbi-root="assay.ncbiTree!"
+                            external-controls
+                        />
+                        <treeview
+                            v-else
+                            ref="taxonomyChart"
+                            :ncbi-root="assay.ncbiTree!"
+                            :branch-colors="dataColors"
+                            external-controls
+                        />
+                    </div>
+                </single-peptide-fullscreen>
+
+                <template #footer>
+                    <template v-if="taxonomyView === 'icicle'">
+                        {{ ICICLE_HINT }}
+                    </template>
+                    <template v-else>
+                        {{ TREE_HINT }}
+                    </template>
+                </template>
+            </single-peptide-section>
+
             <div class="spa-report__group">
                 <single-peptide-section
                     id="function"
@@ -366,6 +460,7 @@ import ControlSwitch from "@/components/shared/ControlSwitch.vue";
 import ControlFilterField from "@/components/shared/ControlFilterField.vue";
 import DocsCallout from "@/components/shared/DocsCallout.vue";
 import MatchedProteinList from "@/components/analysis/single/MatchedProteinList.vue";
+import Icicle from "@/components/results/taxonomic/Icicle.vue";
 import Treeview from "@/components/results/taxonomic/Treeview.vue";
 import RankedTermList, { type RankedTerm } from "@/components/analysis/single/RankedTermList.vue";
 import ProteinShare from "@/components/results/functional/ProteinShare.vue";
@@ -392,7 +487,10 @@ import {
     analysisFailureMessage,
     matchesFilter,
     proteinSummary,
+    lineageTable,
+    taxonomySummary
 } from "@/logic/utils/SinglePeptideReport";
+import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 
 /** A term of a functional table, with its code as in the data and its namespace. */
 interface TermRow extends RankedTerm {
@@ -410,6 +508,7 @@ interface ChartActions {
 /** A visualisation that can fill the screen. */
 interface FullscreenActions {
     toggle(): void;
+    isFullscreen: boolean;
 }
 
 interface Annotation {
@@ -448,7 +547,7 @@ const assay = usePeptideAnalysisStore(
 assay.analyse();
 
 const route = useRoute();
-const { getGoDefinition, getEcDefinition, getIprDefinition } = useOntologyStore();
+const { getNcbiDefinition, getGoDefinition, getEcDefinition, getIprDefinition } = useOntologyStore();
 const { download } = useCsvDownload();
 const { downloadSvg } = useSvgDownload();
 const { downloadPng } = usePngDownload();
@@ -466,6 +565,11 @@ const saveImage = async (image: SVGSVGElement | undefined, filename: string, for
 };
 const { root: ecRoot, process: processEcTree } = useEcTreeProcessor();
 
+const TAXONOMY_VIEWS: { value: "icicle" | "tree", title: string }[] = [
+    { value: "icicle", title: "Icicle" },
+    { value: "tree", title: "Tree" }
+];
+
 const GO_NAMESPACES = [
     { namespace: GoNamespace.BiologicalProcess, title: "Biological process" },
     { namespace: GoNamespace.CellularComponent, title: "Cellular component" },
@@ -476,6 +580,9 @@ const EC_VIEWS: { value: "table" | "tree", title: string }[] = [
     { value: "table", title: "Table" },
     { value: "tree", title: "Tree" }
 ];
+
+/** How to use the icicle, on the page and in fullscreen, where Escape leaves fullscreen. */
+const ICICLE_HINT = "Click a cell to zoom in. Click the first column or right-click to zoom out.";
 
 const TREE_HINT = "Scroll to zoom and drag to move the tree. Click a node to open or close it. Right-click a node to "
     + "make it the root.";
@@ -496,8 +603,32 @@ const failureMessage = computed(() => analysisFailureMessage(
 const peptideData = computed(() => assay.peptideToData?.get(assay.peptide));
 const cutoffUsed = computed(() => peptideData.value?.cutoffUsed ?? false);
 
+// Taxonomy
+
+const taxonomyChart = useTemplateRef<ChartActions>("taxonomyChart");
+
 /** The colours of the branches of the trees, the same as those of the icicle. */
 const dataColors = useDataColors();
+const taxonomyView = ref<"icicle" | "tree">("icicle");
+const taxonomyFullscreen = useTemplateRef<FullscreenActions>("taxonomyFullscreen");
+
+/**
+ * The view of the taxonomy card, for its transition. In fullscreen it stays, so that a switch between the icicle and
+ * the tree there does not replace the element that fills the screen.
+ */
+const taxonomySectionView = ref(taxonomyView.value);
+watch([taxonomyView, () => taxonomyFullscreen.value?.isFullscreen], ([view, fullscreen]) => {
+    if (!fullscreen) {
+        taxonomySectionView.value = view;
+    }
+});
+
+const taxonomyLine = computed(() => taxonomySummary(
+    assay.proteins.length,
+    new Set(assay.proteins.map(protein => protein.taxonId)).size,
+    getNcbiDefinition(assay.lca),
+    cutoffUsed.value
+));
 
 // Function
 
@@ -633,6 +764,15 @@ const downloadTable = (annotation: Annotation, rows: TermRow[], format: TableFor
     );
 };
 
+/**
+ * Saves the lineage table: one row per organism of the matched proteins, with the name of its ancestor at each rank.
+ */
+const downloadLineage = (format: TableFormat) => download(
+    lineageTable(assay.proteins.map(protein => protein.taxonId), getNcbiDefinition, Object.values(NcbiRank)),
+    tableFileName(`unipept_${assay.peptide}_lineage_table`, format),
+    format.separator
+);
+
 watch(() => assay.ecTable, table => table && processEcTree(table), { immediate: true });
 
 // The sections are not on the page while the router follows the hash of the URL, so the page follows it once they are.
@@ -665,6 +805,7 @@ const header = (title: string, slug: string, level: number, children: MarkdownHe
 
 // "On this page" has the headings of the result, and none without a result.
 useSinglePeptideHeaders(computed(() => hasResult.value ? [
+    header("Taxonomy", "taxonomy", 2),
     header("Function", "function", 2, annotations.value.map(annotation => header(annotation.title, annotation.slug, 3))),
     header("Matched proteins", "proteins", 2)
 ] : []));

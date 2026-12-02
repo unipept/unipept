@@ -30,6 +30,138 @@ test('Single Peptide Analysis works', async ({page}) => {
     await expect(page.getByText('InterPro').first()).toBeVisible();
 });
 
+test('Single Peptide Analysis shows the taxonomy as an icicle, and as a tree on request', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const icicle = page.locator('.icicle svg');
+    await expect(icicle.locator('.cell').first()).toBeVisible({timeout: 30000});
+    await expect(icicle.locator('.header', {hasText: 'GENUS'})).toBeVisible();
+    await expect(icicle.locator('.cell', {hasText: 'Blautia'}).first()).toContainText('4 proteins');
+
+    // The chart buttons are in the header of the card, not in a bar above the chart
+    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    await expect(taxonomy.locator('.spa-section__actions').getByRole('button', {name: 'Reset the view'})).toBeVisible();
+    await expect(taxonomy.locator('.control-bar')).toBeHidden();
+    await expect(taxonomy).toContainText('4 proteins in 3 organisms, all in the genus Blautia');
+
+    const height = async () => (await taxonomy.boundingBox())!.height;
+    const first = await height();
+
+    // The chart buttons stay the same elements when the view changes
+    const reset = taxonomy.getByRole('button', {name: 'Reset the view'});
+    await reset.evaluate(button => button.dataset.before = 'switch');
+
+    await page.getByRole('button', {name: 'Tree', exact: true}).click();
+    await expect(reset).toHaveAttribute('data-before', 'switch');
+    await expect(icicle).toHaveCount(0);
+    await expect(page.locator('.spa-report__chart svg')).toBeVisible();
+    await expect.poll(() => fills(taxonomy)).toBe(true);
+
+    await page.getByRole('button', {name: 'Icicle', exact: true}).click();
+    await expect(icicle.locator('.cell').first()).toBeVisible();
+    await expect.poll(height).toBe(first);
+    await expect.poll(() => fills(taxonomy)).toBe(true);
+});
+
+test('Single Peptide Analysis shows a visualisation in fullscreen with the controls of the report', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    await expect(page.locator('.icicle svg .cell').first()).toBeVisible({timeout: 30000});
+    // The card gives the same instructions as the bar in fullscreen
+    await expect(taxonomy).toContainText('Click a cell to zoom in. Click the first column or right-click to zoom out.');
+    await taxonomy.getByRole('button', {name: 'Fullscreen'}).click();
+
+    const bar = page.locator('.spa-fullscreen__bar');
+    await expect(bar).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Taxonomy'})).toBeVisible();
+    // The bar shows how to use the icicle, with a right click instead of Escape, which leaves fullscreen
+    await expect(bar).toContainText('Click a cell to zoom in. Click the first column or right-click to zoom out.');
+    await expect(bar).not.toContainText('Escape');
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.classList.contains('spa-fullscreen'))).toBe(true);
+    // The old bar of the visualisation with its round buttons stays hidden
+    await expect(page.locator('.control-bar')).toBeHidden();
+
+    // The switch works in fullscreen, and the tree fills the screen below the bar
+    await bar.getByRole('button', {name: 'Tree', exact: true}).click();
+    await expect(bar).toContainText('Scroll to zoom and drag to move the tree.');
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.querySelector('.spa-report__chart svg')?.getBoundingClientRect().width))
+        .toBe(page.viewportSize()!.width);
+
+    await bar.getByRole('button', {name: 'Exit fullscreen'}).click();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+    await expect(bar).toHaveCount(0);
+    await expect.poll(() => fills(taxonomy)).toBe(true);
+});
+
+test('Single Peptide Analysis downloads a visualisation from a menu of image formats', async ({page}) => {
+    // Without the file system access API the export is a download that the test can read
+    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await page.setViewportSize({width: 1500, height: 900});
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    // A label of the icicle is cut with an ellipsis, a character outside Latin-1
+    await expect(page.locator('.icicle svg .cell', {hasText: '…'}).first()).toBeAttached({timeout: 30000});
+    const button = taxonomy.locator('.spa-section__head').getByRole('button', {name: 'Download as image'});
+    await expect(button).toHaveAttribute('aria-haspopup', 'menu');
+
+    // The keyboard opens the menu, moves through it, and Escape returns to the button
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', {name: 'Download as image'});
+    await expect(menu.getByRole('menuitem')).toHaveText([
+        /SVG\s*Vector image, can be edited/,
+        /PNG\s*1\s134 × 500 pixels/,
+        /PNG, high resolution\s*4\s536 × 2\s000 pixels/
+    ]);
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    // A line separates the vector image from the PNG images, and the arrow keys pass over it
+    await expect(menu.getByRole('separator')).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem').nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+
+    const choose = async (name: RegExp) => {
+        await button.click();
+        const downloading = page.waitForEvent('download');
+        await page.getByRole('menuitem', {name}).click();
+        const download = await downloading;
+        const content = await download.createReadStream().then(async stream => {
+            const chunks: Buffer[] = [];
+            for await (const chunk of stream) chunks.push(chunk as Buffer);
+            return Buffer.concat(chunks);
+        });
+        await expect(menu).toBeHidden();
+        return {name: download.suggestedFilename(), content};
+    };
+
+    const svg = await choose(/^SVG/);
+    expect(svg.name).toBe('icicle.svg');
+    expect(svg.content.toString('utf8').startsWith('<svg')).toBe(true);
+    expect(svg.content.toString('utf8')).toContain('…');
+
+    // The width of a PNG is in its header, at byte 16
+    const png = await choose(/^PNG, 1/);
+    const high = await choose(/^PNG, high resolution/);
+    expect(png.name).toBe('icicle.png');
+    expect(png.content.readUInt32BE(16)).toBe(1134);
+    expect(high.content.readUInt32BE(16)).toBe(4 * 1134);
+
+    // In fullscreen the menu opens in the element that fills the screen
+    await taxonomy.locator('.spa-section__head').getByRole('button', {name: 'Fullscreen'}).click();
+    await page.locator('.spa-fullscreen__bar').getByRole('button', {name: 'Download as image'}).click();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement?.querySelector('[role=menu]'))).toBe(true);
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name: /^SVG/}).click();
+    expect((await downloading).suggestedFilename()).toBe('icicle.svg');
+});
+
 /** Whether the visualisation of a card has the size of its box. */
 const fills = (card: Locator) => card.locator('.spa-report__chart').evaluate(box => {
     const svg = box.querySelector('svg')?.getBoundingClientRect();
@@ -97,6 +229,37 @@ test('Single Peptide Analysis filters a functional table and exports the rows th
     // The filter stays when the namespace changes
     await go.getByRole('button', {name: /Cellular component/}).click();
     await expect(go.getByLabel('Filter the GO terms')).toHaveValue('xyz');
+});
+
+test('Single Peptide Analysis exports the lineage table of the organisms', async ({page}) => {
+    // Without the file system access API the export is a download that the test can read
+    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const subtitle = taxonomy.locator('.spa-section__result');
+    await expect(subtitle).toContainText(/organisms/, {timeout: 30000});
+    const organisms = Number((await subtitle.textContent())!.match(/in ([\d\s]+) organisms/)![1].replace(/\s/g, ''));
+
+    await taxonomy.getByRole('button', {name: 'Download the lineage table'}).click();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name: 'Semicolon separated, CSV, European'}).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('unipept_VVGLSTLPEIYEK_lineage_table.csv');
+    const csv = await download.createReadStream().then(async stream => {
+        let text = '';
+        for await (const chunk of stream) text += chunk;
+        return text;
+    });
+    const lines = csv.trim().split('\n');
+    expect(lines[0]).toMatch(/^"?organism"?;"?ncbi taxon id"?;"?proteins"?;"?domain"?;"?realm"?;"?kingdom"?;/);
+    expect(lines[0]).toContain('genus');
+    expect(lines).toHaveLength(organisms + 1);
+
+    // Only the icicle has the lineage table
+    await taxonomy.getByRole('button', {name: 'Tree', exact: true}).click();
+    await expect(taxonomy.getByRole('button', {name: 'Download the lineage table'})).toHaveCount(0);
+    await expect(taxonomy.getByRole('button', {name: 'Download as image'})).toBeVisible();
 });
 
 test('Single Peptide Analysis puts the controls of a card in rows of their own on a phone', async ({page}) => {
@@ -426,6 +589,7 @@ test('Single Peptide Analysis shows the warning about the limit of the API only 
     // Below the warning and the facts, a line separates the header from the cards
     const line = (await page.locator('.spa-report__divider').boundingBox())!;
     expect(line.y).toBeGreaterThan((await warning.boundingBox())!.y);
+    expect(line.y).toBeLessThan((await page.locator('h2#taxonomy').boundingBox())!.y);
     expect((await page.locator('.docs-callout').boundingBox())!.width).toBeLessThanOrEqual(720);
 });
 
