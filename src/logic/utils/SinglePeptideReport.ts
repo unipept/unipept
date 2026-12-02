@@ -40,8 +40,25 @@ export function proteinCount(proteins: number): string {
     return plural(proteins, "protein", "proteins");
 }
 
+/** The number of matched proteins in one line, for example "4 UniProt entries". */
+export function proteinSummary(proteins: number, moreThan = false): string {
+    return `${moreThan ? "More than " : ""}${plural(proteins, "UniProt entry", "UniProt entries")}`;
+}
+
 /** A kind of functional annotation: GO terms, EC numbers or InterPro entries. */
 export type AnnotationKind = "go" | "ec" | "ipr";
+
+/**
+ * The codes of the references of a protein to one kind of annotation, each with the prefix of its kind, such as "EC" or
+ * "IPR". The API gives some references with the prefix ("EC:4.2.1.46", "GO:0005524") and some without ("IPR005888").
+ * Empty references are left out.
+ */
+export function annotationReferences(prefix: string, references: string[]): string[] {
+    return [...new Set(references
+        .map(reference => reference.trim())
+        .filter(reference => reference !== "")
+        .map(reference => reference.startsWith(`${prefix}:`) ? reference : `${prefix}:${reference}`))];
+}
 
 /** The page of an annotation, such as "GO:0005524", "EC:3.1.3.3" or "IPR:IPR020818", on an external site. */
 export function annotationUrl(kind: AnnotationKind, code: string): string {
@@ -67,6 +84,12 @@ export function interproCategoryName(category: string, capital = false): string 
         return "PTM";
     }
     return capital ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+}
+
+/** The proteins with the most annotations of all kinds first. Proteins with as many annotations keep their order. */
+export function byAnnotationCount<T extends { annotations: Record<AnnotationKind, unknown[]> }>(proteins: T[]): T[] {
+    const total = (protein: T) => Object.values(protein.annotations).reduce((sum, list) => sum + list.length, 0);
+    return [...proteins].sort((a, b) => total(b) - total(a));
 }
 
 /** Whether one of the texts contains the filter, ignoring case. An empty filter matches everything. */
