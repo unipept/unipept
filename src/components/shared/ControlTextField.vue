@@ -31,10 +31,10 @@ defineProps<{
 
 <style scoped>
 .control-field {
-    --v-input-control-height: var(--docs-control-height);
+    --v-input-control-height: var(--ui-control-height);
 }
 
 .control-field--large {
-    --v-input-control-height: var(--docs-control-height-large);
+    --v-input-control-height: var(--ui-control-height-large);
 }
 </style>

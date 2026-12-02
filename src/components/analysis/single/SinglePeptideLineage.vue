@@ -6,7 +6,7 @@
         >
             <v-sheet
                 :class="['spa-lineage__step', { 'spa-lineage__step--lca': step.lca }]"
-                :color="step.lca ? 'var(--docs-data)' : 'var(--docs-data-soft)'"
+                :color="step.lca ? 'var(--ui-data)' : 'var(--ui-data-soft)'"
                 rounded="lg"
             >
                 <span class="spa-lineage__label">{{ step.lca && step.id !== 1 ? `${step.rank} · LCA` : step.rank }}</span>
@@ -82,7 +82,7 @@ const ncbiUrl = (id: number) => `https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/w
     flex-direction: column;
     padding: 8px 16px;
     border: 1px solid transparent;
-    color: var(--docs-data-text);
+    color: var(--ui-data-text);
     line-height: 1.3;
 }
 
@@ -110,12 +110,12 @@ const ncbiUrl = (id: number) => `https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/w
 }
 
 .spa-lineage__step--lca {
-    color: var(--docs-on-data);
+    color: var(--ui-on-data);
 }
 
 .spa-lineage__below {
-    border: 1px dashed var(--docs-text-muted);
-    background: var(--docs-surface);
-    color: var(--docs-text-muted);
+    border: 1px dashed var(--ui-text-muted);
+    background: var(--ui-surface);
+    color: var(--ui-text-muted);
 }
 </style>

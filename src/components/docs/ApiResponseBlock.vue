@@ -90,9 +90,9 @@ const count = computed(() => {
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--docs-code-header);
+    border: 1px solid var(--ui-code-header);
     border-radius: 8px;
-    background: var(--docs-code-dark);
+    background: var(--ui-code-dark);
 }
 
 /* In a narrow panel, the count and the buttons go to a second line together instead of breaking their text. */
@@ -102,8 +102,8 @@ const count = computed(() => {
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
-    background: var(--docs-code-header);
-    color: var(--docs-code-label);
+    background: var(--ui-code-header);
+    color: var(--ui-code-label);
     font-size: 13px;
 }
 
@@ -115,7 +115,7 @@ const count = computed(() => {
 
 .api-response__dot--idle,
 .api-response__dot--loading {
-    background: var(--docs-status-idle);
+    background: var(--ui-status-idle);
 }
 
 .api-response__dot--loading {
@@ -129,11 +129,11 @@ const count = computed(() => {
 }
 
 .api-response__dot--done {
-    background: var(--docs-status-done);
+    background: var(--ui-status-done);
 }
 
 .api-response__dot--failed {
-    background: var(--docs-status-failed);
+    background: var(--ui-status-failed);
 }
 
 .api-response__label {
@@ -149,21 +149,21 @@ const count = computed(() => {
 }
 
 .api-response__count {
-    color: var(--docs-code-muted);
+    color: var(--ui-code-muted);
 }
 
 .api-response__expand {
     padding: 2px 8px;
     border: 0;
     border-radius: 6px;
-    background: var(--docs-code-button);
-    color: var(--docs-code-light);
+    background: var(--ui-code-button);
+    color: var(--ui-code-light);
     font: inherit;
     cursor: pointer;
 }
 
 .api-response__expand:focus-visible {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: 2px;
 }
 
@@ -172,8 +172,8 @@ const count = computed(() => {
     min-height: 0;
     padding: 12px 16px;
     overflow: auto;
-    color: var(--docs-code-text);
-    font-family: var(--docs-font-mono);
+    color: var(--ui-code-text);
+    font-family: var(--ui-font-mono);
     font-size: 13px;
     line-height: 1.6;
     transition: opacity 0.2s;

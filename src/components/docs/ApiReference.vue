@@ -105,7 +105,7 @@ watch(open, async isOpen => {
 .api-reference__bottom {
     justify-self: center;
     width: 100%;
-    max-width: var(--docs-text-width);
+    max-width: var(--ui-text-width);
 }
 
 .api-reference__top {
@@ -124,7 +124,7 @@ watch(open, async isOpen => {
     position: sticky;
     top: calc(var(--v-layout-top, 0px) + 16px);
     align-self: start;
-    max-height: var(--docs-sticky-max-height);
+    max-height: var(--ui-sticky-max-height);
     overflow-y: auto;
     /* Room for focus rings, which the scrolling panel would cut off. */
     margin: -4px;
@@ -145,12 +145,12 @@ watch(open, async isOpen => {
     background: none;
     font: inherit;
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     cursor: pointer;
 }
 
 .api-reference__close:hover {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .api-reference__endpoint {
@@ -162,13 +162,13 @@ watch(open, async isOpen => {
     gap: 8px;
     margin: 24px 0 8px;
     padding: 10px 14px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
+    background: var(--ui-surface);
 }
 
 .api-reference__endpoint code {
-    font-family: var(--docs-font-mono);
+    font-family: var(--ui-font-mono);
     font-size: 14px;
     overflow-wrap: anywhere;
 }
@@ -181,13 +181,13 @@ watch(open, async isOpen => {
 }
 
 .api-reference__method--post {
-    background: var(--docs-post);
-    color: var(--docs-code-bright);
+    background: var(--ui-post);
+    color: var(--ui-code-bright);
 }
 
 .api-reference__method--get {
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
+    background: var(--ui-selected);
+    color: var(--ui-selected-text);
 }
 
 /* Below 1488 px the main column of the docs layout is too narrow for 520 px of fields next to the panel. */
@@ -210,7 +210,7 @@ watch(open, async isOpen => {
         margin: 0;
         padding: 12px 20px 24px;
         background: rgb(var(--v-theme-mainBody));
-        box-shadow: 0 0 24px rgb(var(--docs-shadow) / 16%);
+        box-shadow: 0 0 24px rgb(var(--ui-shadow) / 16%);
         transform: translateX(100%);
         visibility: hidden;
         transition: transform 0.2s ease, visibility 0s 0.2s;

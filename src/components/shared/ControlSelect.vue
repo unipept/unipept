@@ -157,12 +157,12 @@ const move = (event: KeyboardEvent) => {
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: var(--docs-control-height);
+    height: var(--ui-control-height);
     padding: 0 10px 0 12px;
     font: inherit;
     font-size: 14px;
     text-align: left;
-    color: var(--docs-text);
+    color: var(--ui-text);
     cursor: pointer;
 }
 

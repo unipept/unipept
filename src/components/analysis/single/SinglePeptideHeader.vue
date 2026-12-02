@@ -99,6 +99,6 @@ const ncbiUrl = (id: number) => `https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/w
     margin-left: 8px;
     font-size: 14px;
     font-weight: 400;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

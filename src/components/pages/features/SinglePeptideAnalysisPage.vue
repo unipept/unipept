@@ -86,7 +86,7 @@ const progress = useDelayedFlag(loading, 250);
 <style scoped>
 .spa-page__title {
     margin: 0 0 16px;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-size: 32px;
     font-weight: 600;
     line-height: 1.25;
@@ -96,7 +96,7 @@ const progress = useDelayedFlag(loading, 250);
     max-width: 640px;
     margin: 0 !important;
     padding-bottom: 24px;
-    color: var(--docs-text-muted) !important;
+    color: var(--ui-text-muted) !important;
     font-size: 18px;
     line-height: 1.5;
 }

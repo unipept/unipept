@@ -49,16 +49,16 @@ const next = computed(() => adjacentDocsPages(props.section, props.page).next);
 .docs-pager__link {
     flex: 1 1 200px;
     padding: 12px 16px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
-    color: var(--docs-link);
+    background: var(--ui-surface);
+    color: var(--ui-link);
     font-weight: 500;
     text-decoration: none;
 }
 
 .docs-pager__link:hover {
-    border-color: var(--docs-selected-border);
+    border-color: var(--ui-selected-border);
 }
 
 .docs-pager__link--next {
@@ -70,6 +70,6 @@ const next = computed(() => adjacentDocsPages(props.section, props.page).next);
     display: block;
     font-size: 12px;
     font-weight: 400;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

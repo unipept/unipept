@@ -43,7 +43,7 @@ const isSelected = (value: unknown) => ([] as unknown[]).concat(attrs.modelValue
 
 <style scoped>
 .control-multi-select {
-    --v-input-control-height: var(--docs-control-height);
+    --v-input-control-height: var(--ui-control-height);
 }
 </style>
 

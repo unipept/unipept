@@ -53,15 +53,15 @@ const active = useActiveHeading(computed(() => headings.value.map(heading => hea
 .docs-toc__title {
     margin-bottom: 8px;
     font-weight: 600;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .docs-toc__link {
     display: block;
     padding: 4px 0 4px 12px;
-    border-left: 2px solid var(--docs-border);
+    border-left: 2px solid var(--ui-border);
     line-height: 24px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     text-decoration: none;
 }
 
@@ -70,12 +70,12 @@ const active = useActiveHeading(computed(() => headings.value.map(heading => hea
 }
 
 .docs-toc__link:hover {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .docs-toc__link--active {
-    border-left-color: var(--docs-selected-border);
-    color: var(--docs-selected-text);
+    border-left-color: var(--ui-selected-border);
+    color: var(--ui-selected-text);
     font-weight: 500;
 }
 </style>

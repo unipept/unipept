@@ -312,7 +312,7 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     margin: 0;
     padding: 14px 16px 16px;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .matched-proteins__row {
@@ -320,19 +320,19 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
 }
 
 .matched-proteins--open > .matched-proteins__row {
-    background: var(--docs-surface-hover);
+    background: var(--ui-surface-hover);
 }
 
 .matched-proteins--go {
-    --kind: var(--docs-go);
+    --kind: var(--ui-go);
 }
 
 .matched-proteins--ec {
-    --kind: var(--docs-ec);
+    --kind: var(--ui-ec);
 }
 
 .matched-proteins--ipr {
-    --kind: var(--docs-ipr);
+    --kind: var(--ui-ipr);
 }
 
 .matched-proteins__tags {
@@ -347,13 +347,13 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 4px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.04em;
     white-space: nowrap;
-    color: var(--docs-text);
+    color: var(--ui-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -368,17 +368,17 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
 
 .matched-proteins__tag--none {
     border-style: dashed;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     opacity: 0.55;
 }
 
 .matched-proteins__tag--none::before {
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--docs-text-muted);
+    box-shadow: inset 0 0 0 1px var(--ui-text-muted);
 }
 
 .matched-proteins__toggle {
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 /* The annotations of an open row: a column per kind, on the grey ground. */
@@ -387,11 +387,11 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px 20px;
     padding: 12px 16px 16px;
-    border-top: 1px solid var(--docs-border);
-    background: var(--docs-surface-hover);
+    border-top: 1px solid var(--ui-border);
+    background: var(--ui-surface-hover);
     font-size: 13px;
     line-height: 1.35;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .matched-proteins__label {
@@ -403,7 +403,7 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .matched-proteins__annotations {

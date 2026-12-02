@@ -52,7 +52,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 <style scoped>
 .spa-frame {
     container: spa-frame / inline-size;
-    color: var(--docs-text);
+    color: var(--ui-text);
 }
 
 /* The space between the top slot and the content: --spa-frame-gap, with a move when it changes. */
@@ -73,7 +73,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 }
 
 .spa-frame__grid--toc {
-    grid-template-columns: minmax(0, 1fr) var(--docs-toc-width);
+    grid-template-columns: minmax(0, 1fr) var(--ui-toc-width);
 }
 
 .spa-frame__main {
@@ -87,7 +87,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
  */
 @media (max-width: 1279.98px) {
     .spa-frame--toc {
-        --docs-bar-height: 44px;
+        --ui-bar-height: 44px;
     }
 
     .spa-frame__grid--toc {
@@ -100,9 +100,9 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 
     .spa-frame__bar {
         display: flex;
-        margin-right: calc(-1 * var(--docs-gutter));
-        margin-left: calc(-1 * var(--docs-gutter));
-        padding: 0 var(--docs-gutter);
+        margin-right: calc(-1 * var(--ui-gutter));
+        margin-left: calc(-1 * var(--ui-gutter));
+        padding: 0 var(--ui-gutter);
     }
 
     .spa-frame__bar--empty {

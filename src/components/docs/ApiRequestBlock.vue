@@ -60,22 +60,22 @@ watch(() => props.requests.length, length => {
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: var(--docs-code-muted);
+    color: var(--ui-code-muted);
     font: inherit;
     cursor: pointer;
 }
 
 .api-request__tab:hover {
-    color: var(--docs-code-light);
+    color: var(--ui-code-light);
 }
 
 .api-request__tab:focus-visible {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: 1px;
 }
 
 .api-request__tab--active {
-    background: var(--docs-code-dark);
-    color: var(--docs-code-bright);
+    background: var(--ui-code-dark);
+    color: var(--ui-code-bright);
 }
 </style>

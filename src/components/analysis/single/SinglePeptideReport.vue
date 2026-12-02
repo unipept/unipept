@@ -206,14 +206,14 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     margin: 0;
     padding: 14px 16px;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 /* Between the header and the cards, with the same space above and below it. */
 .spa-report__divider {
     margin: -12px 0;
     border: 0;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
 }
 
 /* While the peptide is analysed, the search bar shows the progress; this space keeps the footer down. */
@@ -232,7 +232,7 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
 }
 
 .spa-report__details summary:focus-visible {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: 2px;
 }
 
@@ -240,8 +240,8 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     margin: 8px 0 0;
     padding: 8px 10px;
     border-radius: 4px;
-    background: var(--docs-surface);
-    font-family: var(--docs-font-mono);
+    background: var(--ui-surface);
+    font-family: var(--ui-font-mono);
     font-size: 13px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

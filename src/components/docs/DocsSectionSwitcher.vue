@@ -95,7 +95,7 @@ const ordered = computed(() => orderDocsSections(props.sections));
     border-radius: 8px;
     font: inherit;
     text-align: left;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     cursor: pointer;
 }
 
@@ -107,8 +107,8 @@ const ordered = computed(() => orderDocsSections(props.sections));
     width: 36px;
     height: 36px;
     border-radius: 8px;
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
+    background: var(--ui-selected);
+    color: var(--ui-selected-text);
 }
 
 .docs-section-switcher__text {
@@ -120,7 +120,7 @@ const ordered = computed(() => orderDocsSections(props.sections));
 
 .docs-section-switcher__label {
     font-size: 12px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-section-switcher__title {
@@ -131,7 +131,7 @@ const ordered = computed(() => orderDocsSections(props.sections));
 .docs-section-switcher__note {
     font-size: 12px;
     font-weight: 400;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-section-switcher__check {
@@ -141,8 +141,8 @@ const ordered = computed(() => orderDocsSections(props.sections));
 .docs-section-switcher__all {
     margin-top: 4px;
     padding-top: 10px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     border-radius: 0 0 6px 6px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

@@ -191,9 +191,9 @@ const pinInPlace = (element: Element) => {
 <style scoped>
 .spa-section {
     overflow: hidden;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
+    background: var(--ui-surface);
 }
 
 .spa-section--3 > .spa-section__head:not(.spa-section__head--stacked) > .spa-section__title {
@@ -207,7 +207,7 @@ const pinInPlace = (element: Element) => {
     justify-content: space-between;
     gap: 8px 16px;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--docs-border);
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .spa-section__title {
@@ -241,8 +241,8 @@ const pinInPlace = (element: Element) => {
 .spa-section__heading {
     font-weight: 600;
     line-height: 1.3;
-    color: var(--docs-text-strong);
-    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--docs-bar-height, 0px) + 24px);
+    color: var(--ui-text-strong);
+    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--ui-bar-height, 0px) + 24px);
 }
 
 .spa-section__heading--2 {
@@ -256,7 +256,7 @@ const pinInPlace = (element: Element) => {
 .spa-section__result {
     margin-top: 2px;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .spa-section__actions {
@@ -296,8 +296,8 @@ const pinInPlace = (element: Element) => {
 
 .spa-section__footer {
     padding: 8px 16px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

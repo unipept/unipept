@@ -1,6 +1,6 @@
 /**
- * The colours of the categories of a visualisation, as in the tokens --docs-data-1 to --docs-data-16 of
- * docs-tokens.css.
+ * The colours of the categories of a visualisation, as in the tokens --ui-data-1 to --ui-data-16 of
+ * ui-tokens.css.
  */
 export const DATA_COLORS = [
     "#1f77b4",
@@ -29,8 +29,8 @@ const readRoot = (name: string) =>
  * The colours of the categories of a visualisation, in order, from the tokens of the page. A token that is not set
  * gives the colour of DATA_COLORS.
  *
- * @param read Reads a custom property, such as "--docs-data-1".
+ * @param read Reads a custom property, such as "--ui-data-1".
  */
 export default function useDataColors(read: (name: string) => string = readRoot): string[] {
-    return DATA_COLORS.map((fallback, index) => read(`--docs-data-${index + 1}`).trim() || fallback);
+    return DATA_COLORS.map((fallback, index) => read(`--ui-data-${index + 1}`).trim() || fallback);
 }

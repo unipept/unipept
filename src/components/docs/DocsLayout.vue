@@ -243,9 +243,9 @@ useEventListener("keydown", (event: KeyboardEvent) => {
  */
 .docs-layout {
     display: grid;
-    grid-template-columns: var(--docs-menu-width) minmax(0, 1fr) var(--docs-toc-width);
+    grid-template-columns: var(--ui-menu-width) minmax(0, 1fr) var(--ui-toc-width);
     gap: 32px;
-    color: var(--docs-text);
+    color: var(--ui-text);
 }
 
 .docs-layout__menu:focus {
@@ -266,7 +266,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
 /* The page is at most as wide as the text and centred in its column; the bar can be wider. */
 .docs-layout__main > :not(.docs-layout__bar) {
-    max-width: var(--docs-text-width);
+    max-width: var(--ui-text-width);
     margin-right: auto;
     margin-left: auto;
 }
@@ -280,7 +280,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     position: fixed;
     inset: var(--v-layout-top, 0px) 0 0;
     z-index: 1000;
-    background: rgb(var(--docs-shadow) / 40%);
+    background: rgb(var(--ui-shadow) / 40%);
 }
 
 .docs-layout__footer {
@@ -290,18 +290,18 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     gap: 8px 16px;
     margin-top: 48px;
     padding-top: 20px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     font-size: 14px;
 }
 
 .docs-layout__cite {
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 /* API pages: the main column holds the reference, with its own columns. */
 .docs-layout--api {
-    grid-template-columns: var(--docs-menu-width) minmax(0, 1fr);
+    grid-template-columns: var(--ui-menu-width) minmax(0, 1fr);
     max-width: 1680px;
 }
 
@@ -311,13 +311,13 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
 @media (max-width: 1487.98px) {
     .docs-layout--api {
-        --docs-bar-height: 44px;
+        --ui-bar-height: 44px;
     }
 
     .docs-layout--api .docs-layout__bar {
         display: flex;
-        margin-right: calc(-1 * var(--docs-gutter));
-        padding-right: var(--docs-gutter);
+        margin-right: calc(-1 * var(--ui-gutter));
+        padding-right: var(--ui-gutter);
     }
 
     .docs-layout--api .docs-layout__scrim--request {
@@ -326,14 +326,14 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
     /* With the request panel as a drawer, the page has the width of a normal page. */
     .docs-layout--api .docs-layout__main > :not(.docs-layout__bar) {
-        max-width: var(--docs-text-width);
+        max-width: var(--ui-text-width);
     }
 }
 
 @media (max-width: 1279.98px) {
     .docs-layout {
-        --docs-bar-height: 44px;
-        grid-template-columns: var(--docs-menu-width) minmax(0, 1fr);
+        --ui-bar-height: 44px;
+        grid-template-columns: var(--ui-menu-width) minmax(0, 1fr);
     }
 
     .docs-layout__toc {
@@ -343,13 +343,13 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     /* The bar reaches the right edge, and below 960 px the left edge too. */
     .docs-layout__bar {
         display: flex;
-        margin-right: calc(-1 * var(--docs-gutter));
-        padding-right: var(--docs-gutter);
+        margin-right: calc(-1 * var(--ui-gutter));
+        padding-right: var(--ui-gutter);
     }
 
     /* With the menu as a column, the bar only holds "On this page". */
     .docs-layout--no-toc {
-        --docs-bar-height: 0px;
+        --ui-bar-height: 0px;
     }
 
     .docs-layout--no-toc .docs-layout__bar {
@@ -360,14 +360,14 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 @media (max-width: 959.98px) {
     .docs-layout,
     .docs-layout--no-toc {
-        --docs-bar-height: 44px;
+        --ui-bar-height: 44px;
         grid-template-columns: minmax(0, 1fr);
     }
 
     .docs-layout .docs-layout__bar {
         display: flex;
-        margin-left: calc(-1 * var(--docs-gutter));
-        padding-left: var(--docs-gutter);
+        margin-left: calc(-1 * var(--ui-gutter));
+        padding-left: var(--ui-gutter);
     }
 
     .docs-layout__bar-menu {
@@ -386,7 +386,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         overscroll-behavior: contain;
         padding: 24px 16px;
         background: rgb(var(--v-theme-mainBody));
-        box-shadow: 0 0 24px rgb(var(--docs-shadow) / 16%);
+        box-shadow: 0 0 24px rgb(var(--ui-shadow) / 16%);
         transform: translateX(-100%);
         visibility: hidden;
         transition: transform 0.2s ease, visibility 0s 0.2s;

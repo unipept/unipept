@@ -53,7 +53,7 @@
                         <v-chip
                             v-if="section.deprecated"
                             size="x-small"
-                            color="var(--docs-selected)"
+                            color="var(--ui-selected)"
                             variant="flat"
                             class="docs-hub__badge"
                             label
@@ -146,18 +146,18 @@ const cited = computed(() => ordered.value.filter(section => section.publication
     max-width: 1200px;
     margin: 0 auto;
     padding: 40px 24px 72px;
-    color: var(--docs-text);
+    color: var(--ui-text);
     font-size: 15px;
     line-height: 1.6;
 }
 
 .docs-hub a {
-    color: var(--docs-link);
+    color: var(--ui-link);
     text-decoration: none;
 }
 
 .docs-hub a:hover {
-    color: var(--docs-selected-text);
+    color: var(--ui-selected-text);
     text-decoration: underline dotted currentColor;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -181,7 +181,7 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 
 .docs-hub__title {
     margin: 0;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-size: 32px;
     font-weight: 600;
     line-height: 1.25;
@@ -190,7 +190,7 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 .docs-hub__lead {
     max-width: 640px;
     margin: 12px 0 0;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 18px;
     line-height: 1.5;
 }
@@ -233,22 +233,22 @@ const cited = computed(() => ordered.value.filter(section => section.publication
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
+    background: var(--ui-selected);
+    color: var(--ui-selected-text);
 }
 
 .docs-hub .docs-hub__card-title a {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .docs-hub__badge {
-    color: var(--docs-selected-text);
+    color: var(--ui-selected-text);
     font-weight: 600;
 }
 
 .docs-hub__card-text {
     margin: 4px 0 0;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 14px;
 }
 
@@ -258,7 +258,7 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 
 .docs-hub__group {
     margin: 4px 0 6px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -285,7 +285,7 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 
 .docs-hub__cite-title {
     margin: 0 0 12px;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-size: 24px;
     font-weight: 600;
     line-height: 1.3;
@@ -300,13 +300,13 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 }
 
 .docs-hub__citations dt {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-weight: 600;
 }
 
 .docs-hub__citations dd {
     margin: 0;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 @media (max-width: 600px) {

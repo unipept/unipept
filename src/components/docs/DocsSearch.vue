@@ -210,7 +210,7 @@ function go(result: DocsSearchResult | undefined) {
 <style scoped>
 .docs-search {
     width: 100%;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-weight: 400;
     letter-spacing: normal;
 }
@@ -235,7 +235,7 @@ function go(result: DocsSearchResult | undefined) {
 
 .docs-search__key {
     padding: 0 6px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 4px;
     font-family: inherit;
     font-size: 12px;
@@ -248,6 +248,6 @@ function go(result: DocsSearchResult | undefined) {
 .docs-search__message {
     margin: 0;
     padding: 12px 16px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

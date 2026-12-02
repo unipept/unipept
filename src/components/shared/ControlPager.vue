@@ -45,7 +45,7 @@ const last = computed(() => Math.min(page.value * props.size, props.total));
     justify-content: flex-end;
     gap: 8px;
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .control-pager__range {

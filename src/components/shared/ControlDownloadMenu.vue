@@ -142,12 +142,12 @@ const move = (event: KeyboardEvent) => {
 }
 
 .control-download-menu__title {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .control-download-menu__subtitle {
     font-size: 12px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums;
 }
 </style>

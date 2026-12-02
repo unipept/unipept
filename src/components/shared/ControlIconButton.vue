@@ -42,10 +42,10 @@ watch([tooltip, () => props.tooltipDisabled], ([shown, disabled]) => {
 
 <style scoped>
 .control-icon-button {
-    width: var(--docs-control-height);
-    height: var(--docs-control-height);
-    border: 1px solid var(--docs-border);
-    border-radius: var(--docs-control-radius);
-    color: var(--docs-text-muted);
+    width: var(--ui-control-height);
+    height: var(--ui-control-height);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-control-radius);
+    color: var(--ui-text-muted);
 }
 </style>

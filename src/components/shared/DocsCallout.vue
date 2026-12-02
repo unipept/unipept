@@ -42,7 +42,7 @@ withDefaults(defineProps<{
 }
 
 .docs-callout__actions :deep(.v-btn) {
-    border-radius: var(--docs-control-radius);
+    border-radius: var(--ui-control-radius);
     letter-spacing: normal;
     text-transform: none;
 }

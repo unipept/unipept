@@ -81,6 +81,6 @@ const route = useRoute();
 .spa-report__overview-line :deep(.protein-share__text) {
     grid-area: 2 / 1;
     font-size: 12px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

@@ -1,0 +1,134 @@
+/*
+ * Colours of the docs pages and the single peptide pages, also of the search dialog, which is outside the layout.
+ * A colour shows what an element does:
+ * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, for the
+ *   progress of that action, such as the line on the search bar while a peptide is analysed, and for the focus
+ *   outline.
+ * - Selection and navigation: a soft amber background or amber text, for the active item of a switch, a chip or a
+ *   menu, for a button whose menu is open, and for links. A field has a grey border, darker under the pointer; the
+ *   focus does not change it.
+ * - Data: a blue ramp, for bars, charts and other data graphics.
+ * - Status: the colours of the callouts, for warnings, errors and information only.
+ * Everything else is grey.
+ */
+:root {
+    --ui-text: #1f2937;
+    --ui-text-strong: #111827;
+    --ui-text-muted: #4b5563;
+    --ui-border: #e3e8ef;
+    /* The border of a field under the pointer. */
+    --ui-border-strong: #a3adba;
+    --ui-surface: #ffffff;
+    --ui-surface-hover: #f3f6fa;
+
+    /* Action: a primary button, its progress and the focus outline, and the text on such a button. */
+    --ui-action: rgb(var(--v-theme-secondary));
+    --ui-on-action: #1f1300;
+
+    /* Selection and navigation: the background and text of the active item, the line beside it, and links. */
+    --ui-selected: #fff4d6;
+    --ui-selected-text: #5c3b00;
+    --ui-selected-border: rgb(var(--v-theme-secondary));
+    --ui-link: #8f5b00;
+    --ui-link-underline: rgb(143 91 0 / 45%);
+    --ui-inline-code-bg: #eef2f7;
+    /* Shadows and the scrim, as the red, green and blue of a colour. */
+    --ui-shadow: 15 23 42;
+
+    /* Code blocks and other dark panels. */
+    --ui-code-dark: #111827;
+    --ui-code-header: #1f2a37;
+    --ui-code-text: #e5e7eb;
+    --ui-code-label: #cbd5e1;
+    --ui-code-muted: #94a3b8;
+    --ui-code-light: #e2e8f0;
+    --ui-code-bright: #ffffff;
+    --ui-code-button: #334155;
+    --ui-code-button-hover: #475569;
+    --ui-code-success: #166534;
+    --ui-code-failure: #991b1b;
+
+    /* Callouts: border, background and title of each kind. */
+    --ui-tip-border: #ffe082;
+    --ui-tip-bg: #fff8e1;
+    --ui-info-border: #90caf9;
+    --ui-info-bg: #e3f2fd;
+    --ui-info-text: #0d47a1;
+    --ui-warning-border: #ffb74d;
+    --ui-warning-bg: #fff3e0;
+    --ui-warning-text: #8a3c00;
+    --ui-danger-border: #ef9a9a;
+    --ui-danger-bg: #ffebee;
+    --ui-danger-text: #b71c1c;
+
+    /* API pages: the request form, the POST label, the response status and the JSON of a response. */
+    --ui-input-border: #d5dce5;
+    --ui-post: #2e7d32;
+    --ui-status-idle: #9ca3af;
+    --ui-status-done: #4ade80;
+    --ui-status-failed: #f87171;
+    --ui-json-key: #7dd3fc;
+    --ui-json-string: #bef264;
+    --ui-json-number: #fdba74;
+    --ui-json-literal: #f9a8d4;
+
+    /*
+     * Data graphics, such as the bars of a ranking: the blue of the strongest cells of the taxonomy icicle, a little
+     * darker so that a thin bar stands out from its track, and the lightest blue of the icicle. Text on the soft blue
+     * is dark blue, and text on the strong blue is dark.
+     */
+    --ui-data: #5f8dc0;
+    --ui-data-soft: #e1e9f4;
+    --ui-data-text: #24507f;
+    --ui-on-data: #111827;
+
+    /*
+     * Categories in a visualisation, such as the branches of a taxonomy, take these colours in order. A visualisation
+     * gets its colours from these tokens, not from its own defaults.
+     */
+    --ui-data-1: #1f77b4;
+    --ui-data-2: #ff7f0e;
+    --ui-data-3: #2ca02c;
+    --ui-data-4: #d62728;
+    --ui-data-5: #9467bd;
+    --ui-data-6: #8c564b;
+    --ui-data-7: #e377c2;
+    --ui-data-8: #bcbd22;
+    --ui-data-9: #17becf;
+    --ui-data-10: #393b79;
+    --ui-data-11: #6b6ecf;
+    --ui-data-12: #637939;
+    --ui-data-13: #b5cf6b;
+    --ui-data-14: #8c6d31;
+    --ui-data-15: #e7ba52;
+    --ui-data-16: #843c39;
+
+    /*
+     * The kinds of functional annotation are categories: GO terms, EC numbers and InterPro entries take the data
+     * colours in order.
+     */
+    --ui-go: var(--ui-data-1);
+    --ui-ec: var(--ui-data-2);
+    --ui-ipr: var(--ui-data-3);
+
+    --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    /* The height of the controls in a row: fields, selects, switches and buttons. */
+    --ui-control-height: 40px;
+    --ui-control-height-large: 48px;
+    --ui-control-radius: 4px;
+}
+
+/* The roles and the data graphics on a dark surface. */
+.v-theme--dark {
+    --ui-action: rgb(var(--v-theme-secondary));
+    --ui-on-action: #1f1300;
+    --ui-selected: #3b2f0b;
+    --ui-selected-text: #ffdf80;
+    --ui-selected-border: rgb(var(--v-theme-secondary));
+    --ui-data: #8fb3da;
+    --ui-data-soft: #2c3b52;
+    --ui-data-text: #c9dbef;
+    --ui-on-data: #0b1b2e;
+    --ui-border-strong: #5b6675;
+}
