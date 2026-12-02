@@ -1,4 +1,7 @@
-/** The colours of the categories of a visualisation, as in the tokens --docs-data-1 to --docs-data-16 of docs.css. */
+/**
+ * The colours of the categories of a visualisation, as in the tokens --docs-data-1 to --docs-data-16 of
+ * docs-tokens.css.
+ */
 export const DATA_COLORS = [
     "#1f77b4",
     "#ff7f0e",

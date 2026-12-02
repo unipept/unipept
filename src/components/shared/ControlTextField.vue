@@ -18,7 +18,6 @@
 </template>
 
 <script setup lang="ts">
-import "@/styles/docs.css";
 
 /**
  * A text field, such as a search or filter field, with the look of the docs controls and the height of the other

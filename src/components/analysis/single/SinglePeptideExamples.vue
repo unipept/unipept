@@ -18,7 +18,6 @@
 
 <script setup lang="ts">
 import { singlePeptideRoute } from "@/logic/utils/PeptideSequence";
-import "@/styles/docs.css";
 
 defineProps<{
     /** The examples do not start a search, while a peptide is analysed. */

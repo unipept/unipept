@@ -45,7 +45,6 @@ import { computed, ref, watch } from "vue";
 import ProteinShare from "@/components/results/functional/ProteinShare.vue";
 import ControlPager from "@/components/shared/ControlPager.vue";
 import { proteinCount } from "@/logic/utils/SinglePeptideReport";
-import "@/styles/docs.css";
 
 export interface RankedTerm {
     code: string;

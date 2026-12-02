@@ -62,7 +62,6 @@ import { nextTick, ref, shallowRef, useId, watch } from "vue";
 import ControlMenu from "@/components/shared/ControlMenu.vue";
 import ControlIconButton from "@/components/shared/ControlIconButton.vue";
 import useDownloadMenu, { type DownloadChoice } from "@/composables/useDownloadMenu";
-import "@/styles/docs.css";
 
 /**
  * A download button that opens a menu of choices, such as file formats. A choice saves the file at once. While a file

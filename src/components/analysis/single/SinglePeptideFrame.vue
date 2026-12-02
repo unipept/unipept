@@ -33,7 +33,6 @@ import type { MarkdownHeader } from "virtual:docs-pages";
 import DocsToc from "@/components/docs/DocsToc.vue";
 import DocsTocMenu from "@/components/docs/DocsTocMenu.vue";
 import useScrollFade from "@/composables/docs/useScrollFade";
-import "@/styles/docs.css";
 
 /**
  * The frame of a single peptide page, with the width, padding and "On this page" of the docs pages: the top slot, such

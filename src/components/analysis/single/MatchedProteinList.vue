@@ -149,7 +149,6 @@ import {
     proteinTable
 } from "@/logic/utils/SinglePeptideReport";
 import useCsvDownload, { type TableFormat, tableFileName } from "@/composables/useCsvDownload";
-import "@/styles/docs.css";
 
 /**
  * An annotation of a protein, with its code as in the data and its namespace in lower case. Without a definition in

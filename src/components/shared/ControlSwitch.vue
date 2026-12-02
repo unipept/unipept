@@ -40,7 +40,6 @@
 import { type ComponentPublicInstance, computed, nextTick, onMounted, onUpdated, useTemplateRef, watch } from "vue";
 import ControlSelect from "@/components/shared/ControlSelect.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
-import "@/styles/docs.css";
 
 /**
  * A compact switch between a few views: a row of bordered segments, the selected one in the soft accent. A segment

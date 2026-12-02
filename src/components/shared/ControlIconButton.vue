@@ -20,7 +20,6 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import "@/styles/docs.css";
 
 /**
  * A bordered icon button with its label as tooltip, as high as the other controls in its row. Other attributes, such

@@ -9,7 +9,10 @@ declare module "vue-router" {
         title?: string;
         /** Set on the routes of Markdown docs pages. */
         docs?: { section: DocsSection; page: DocsPage };
-        /** The page sets its own width and padding with the frame of the docs pages (.docs-frame in docs.css). */
+        /**
+         * The page sets its own width and padding with the frame of the docs pages (.docs-frame in
+         * docs-controls.css).
+         */
         docsFrame?: boolean;
     }
 }

@@ -31,7 +31,6 @@
 
 <script setup lang="ts">
 import { useAttrs } from "vue";
-import "@/styles/docs.css";
 
 /**
  * A select of several values, shown as chips, with the look of the docs fields. Its menu is a docs menu, as that of
