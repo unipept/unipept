@@ -24,7 +24,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useTemplateRef } from "vue";
 import { useMediaQuery, useResizeObserver } from "@vueuse/core";
-import "@/styles/docs.css";
 
 /**
  * Content that changes with a view, such as a chart or a table. On a change of the view, the old content fades out,

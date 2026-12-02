@@ -35,7 +35,6 @@
 import { useTemplateRef } from "vue";
 import { useFullscreen } from "@vueuse/core";
 import ControlIconButton from "@/components/shared/ControlIconButton.vue";
-import "@/styles/docs.css";
 
 /**
  * A visualisation of the single peptide report that can fill the screen. In fullscreen, a bar above it has the

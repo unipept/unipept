@@ -17,7 +17,6 @@
 </template>
 
 <script setup lang="ts">
-import "@/styles/docs.css";
 
 /**
  * A tip, info, warning or danger block, with the markup and the look of such a block in the Markdown of the docs

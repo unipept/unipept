@@ -54,7 +54,6 @@ import ViewTransition from "@/components/shared/ViewTransition.vue";
 import { provideSinglePeptideHeaders } from "@/composables/useSinglePeptideHeaders";
 import { provideSinglePeptideLoading } from "@/composables/useSinglePeptideLoading";
 import useDelayedFlag from "@/composables/useDelayedFlag";
-import "@/styles/docs.css";
 
 /**
  * The single peptide pages, with and without a peptide. The title and the search bar stay on the page when the

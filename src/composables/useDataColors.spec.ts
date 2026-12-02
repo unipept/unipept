@@ -20,8 +20,8 @@ describe("useDataColors", () => {
         expect(useDataColors()).toEqual(DATA_COLORS);
     });
 
-    it("has the colours of the tokens in docs.css", () => {
-        const css = readFileSync(new URL("../styles/docs.css", import.meta.url), "utf8");
+    it("has the colours of the tokens in docs-tokens.css", () => {
+        const css = readFileSync(new URL("../styles/docs-tokens.css", import.meta.url), "utf8");
         const tokens = DATA_COLORS.map((_, i) => css.match(new RegExp(`--docs-data-${i + 1}:\\s*(#[0-9a-f]{6});`, "i"))?.[1]);
 
         expect(tokens).toEqual(DATA_COLORS);

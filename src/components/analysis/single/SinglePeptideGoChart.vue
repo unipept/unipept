@@ -170,7 +170,6 @@ import useQuickGo from "@/composables/communication/quick-go/useQuickGo";
 import useBlobDownload from "@/composables/useBlobDownload";
 import { formatNumber } from "@/logic/utils/Formatting";
 import { goChartFileName, goChartSubtitle, quickGoChartUrl, quickGoUrl } from "@/logic/utils/SinglePeptideReport";
-import "@/styles/docs.css";
 
 /** A GO term of the chart. */
 export interface GoChartTerm {
