@@ -1,8 +1,8 @@
 @font-face {
     font-family: "unipept-icons";
-    src: url("../fonts/unipept-icons/unipept-icons.ttf?7f54b6b8bf181fc9b51d937ddad43b04") format("truetype"),
-url("../fonts/unipept-icons/unipept-icons.woff?7f54b6b8bf181fc9b51d937ddad43b04") format("woff"),
-url("../fonts/unipept-icons/unipept-icons.woff2?7f54b6b8bf181fc9b51d937ddad43b04") format("woff2");
+    src: url("../fonts/unipept-icons/unipept-icons.ttf?2127e9f5a16a52802a3474dc906882b8") format("truetype"),
+url("../fonts/unipept-icons/unipept-icons.woff?2127e9f5a16a52802a3474dc906882b8") format("woff"),
+url("../fonts/unipept-icons/unipept-icons.woff2?2127e9f5a16a52802a3474dc906882b8") format("woff2");
 }
 
 i[class^="unipept-icon-"]:before, i[class*=" unipept-icon-"]:before {
@@ -24,4 +24,10 @@ i[class^="unipept-icon-"]:before, i[class*=" unipept-icon-"]:before {
 }
 .unipept-icon-file-lightning-outline-check:before {
     content: "\e802";
+}
+.unipept-icon-table-download:before {
+    content: "\e803";
+}
+.unipept-icon-image-download:before {
+    content: "\e804";
 }
