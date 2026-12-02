@@ -3933,10 +3933,10 @@ undici-types@~8.9.0:
   resolved "https://registry.yarnpkg.com/undici-types/-/undici-types-8.9.0.tgz#e240d97c8b5d85e5347ce73d25865c7906c1ec9f"
   integrity sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==
 
-unipept-visualizations@^3.0.0:
-  version "3.0.0"
-  resolved "https://registry.yarnpkg.com/unipept-visualizations/-/unipept-visualizations-3.0.0.tgz#879ad5ce5938bdcc4dc6f39fef84e57b4fe23ec1"
-  integrity sha512-qbue67xGio+fkDrowQDM8K68N4k0VB4dzQnoytsBtXTu14yaWRbHlGUQISLiu5FmKOMB2GSGjB2ouWBdzsusNA==
+unipept-visualizations@^3.1.0:
+  version "3.1.0"
+  resolved "https://registry.yarnpkg.com/unipept-visualizations/-/unipept-visualizations-3.1.0.tgz#9655f015c9870d018b18a7b69dc5445e6bdc9a83"
+  integrity sha512-DvHWR2s0ppzGTQyZO++v+9AscwXdWt69eW7J1g5dmwLF5b/r35E1ycxo5RpXT/fWVYYZhl8Nx7OTVgNmwT/g5g==
   dependencies:
     "@types/d3" "^7.4.3"
 

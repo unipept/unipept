@@ -1,7 +1,34 @@
 import { formatNumber } from "@/logic/utils/Formatting";
 
+const ROOT_ID = 1;
+
+/** Ranks that do not name a level, so that a sentence names only the taxon. */
+const UNNAMED_RANKS = ["", "no rank", "clade"];
+
 const plural = (count: number, singular: string, pluralForm: string) =>
     `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
+
+/**
+ * The result of the taxonomic analysis in one line, for example "4 proteins in 3 organisms, all in the genus
+ * Blautia". The line names the lowest common ancestor only when it is not the root.
+ *
+ * @param moreThan The peptide matches more proteins than the API returns, so `proteins` is a lower limit.
+ */
+export function taxonomySummary(
+    proteins: number,
+    organisms: number,
+    lca: { id: number, name: string, rank: string } | undefined,
+    moreThan = false
+): string {
+    const counts = `${moreThan ? "More than " : ""}${plural(proteins, "protein", "proteins")} in ${plural(organisms, "organism", "organisms")}`;
+
+    if (!lca || lca.id === ROOT_ID) {
+        return counts;
+    }
+
+    const rank = UNNAMED_RANKS.includes(lca.rank) ? "" : `the ${lca.rank} `;
+    return `${counts}, all in ${rank}${lca.name}`;
+}
 
 /**
  * How many of the matched proteins have an annotation, in one line, for example "3 of the 4 matched proteins have an
@@ -207,4 +234,49 @@ export function goChartFileName(peptide: string, namespace: string): string {
 export function goChartSubtitle(namespace: string, terms: number): string {
     const what = terms === 1 ? "the most frequent term and its ancestors" : `the ${terms} most frequent terms and their ancestors`;
     return `${namespace} · ${what}`;
+}
+
+/** A taxon as the lineage table needs it: its name, its rank and the ids of its lineage (null for a rank it has not). */
+export interface LineageTableTaxon {
+    name: string;
+    rank: string;
+    lineage: (number | null)[];
+}
+
+/**
+ * The rows of the lineage table of the matched proteins, with a header row: one row per organism (the taxon of a
+ * protein) with its name, its NCBI taxon id, its number of proteins and the name of its ancestor at each rank, in the
+ * order of `ranks`. A taxon of the lineage goes in the column of its own rank, as in the icicle; a rank without a taxon
+ * is an empty cell. Most proteins first, then by name.
+ *
+ * @param taxonIds The taxon id of every matched protein.
+ * @param definition The taxon of an id, if it is known.
+ * @param ranks The names of the ranks, in order from the top.
+ */
+export function lineageTable(
+    taxonIds: number[],
+    definition: (id: number) => LineageTableTaxon | undefined,
+    ranks: string[]
+): string[][] {
+    const counts = new Map<number, number>();
+    for (const id of taxonIds) {
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+
+    const rows = [...counts].map(([id, count]) => {
+        const taxon = definition(id);
+        const names = new Map<string, string>();
+        for (const ancestor of taxon?.lineage ?? []) {
+            const known = ancestor === null || ancestor < 0 ? undefined : definition(ancestor);
+            if (known && !names.has(known.rank)) {
+                names.set(known.rank, known.name);
+            }
+        }
+        return { name: taxon?.name ?? "", id, count, ranks: ranks.map(rank => names.get(rank) ?? "") };
+    }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    return [
+        ["organism", "ncbi taxon id", "proteins", ...ranks],
+        ...rows.map(row => [row.name, row.id.toString(), row.count.toString(), ...row.ranks])
+    ];
 }

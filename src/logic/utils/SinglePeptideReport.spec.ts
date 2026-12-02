@@ -1,5 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { analysisFailure, analysisFailureMessage, goChartFileName, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, proteinTable, annotationCode, annotationReferences, byAnnotationCount, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter, proteinSummary } from "@/logic/utils/SinglePeptideReport";
+import { analysisFailure, analysisFailureMessage, goChartFileName, lineageTable, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, proteinTable, annotationCode, annotationReferences, byAnnotationCount, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter, proteinSummary, taxonomySummary } from "@/logic/utils/SinglePeptideReport";
+
+const blautia = { id: 572511, name: "Blautia", rank: "genus" };
+
+describe("taxonomySummary", () => {
+    it("names the lowest common ancestor with its rank", () => {
+        expect(taxonomySummary(4, 3, blautia)).toBe("4 proteins in 3 organisms, all in the genus Blautia");
+    });
+
+    it("uses the singular for one protein and one organism", () => {
+        expect(taxonomySummary(1, 1, { id: 2, name: "Bacteria", rank: "domain" }))
+            .toBe("1 protein in 1 organism, all in the domain Bacteria");
+    });
+
+    it("leaves out the lowest common ancestor when it is the root or unknown", () => {
+        expect(taxonomySummary(9153, 6542, { id: 1, name: "root", rank: "no rank" })).toBe("9 153 proteins in 6 542 organisms");
+        expect(taxonomySummary(2, 2, undefined)).toBe("2 proteins in 2 organisms");
+    });
+
+    it("leaves out a rank that does not name a level", () => {
+        expect(taxonomySummary(5, 2, { id: 1783272, name: "Terrabacteria group", rank: "clade" }))
+            .toBe("5 proteins in 2 organisms, all in Terrabacteria group");
+    });
+
+    it("marks a lower limit", () => {
+        expect(taxonomySummary(10000, 20, blautia, true)).toBe("More than 10 000 proteins in 20 organisms, all in the genus Blautia");
+    });
+});
 
 describe("annotationSummary", () => {
     it("gives the share of annotated proteins", () => {
@@ -205,5 +232,50 @@ describe("QuickGO", () => {
     it("says how many terms the chart shows", () => {
         expect(goChartSubtitle("Biological process", 3)).toBe("Biological process · the 3 most frequent terms and their ancestors");
         expect(goChartSubtitle("Molecular function", 1)).toBe("Molecular function · the most frequent term and its ancestors");
+    });
+});
+
+describe("lineageTable", () => {
+    const ranks = ["domain", "kingdom", "phylum", "genus", "species"];
+    const taxa: Record<number, { name: string, rank: string, lineage: (number | null)[] }> = {
+        2: { name: "Bacteria", rank: "domain", lineage: [2, null, null, null, null] },
+        1239: { name: "Bacillota", rank: "phylum", lineage: [2, null, 1239, null, null] },
+        1350: { name: "Enterococcus", rank: "genus", lineage: [2, null, 1239, 1350, null] },
+        1351: { name: "Enterococcus faecalis", rank: "species", lineage: [2, null, 1239, 1350, 1351] },
+        562: { name: "Escherichia coli", rank: "species", lineage: [2, null, null, -1, 562] },
+        9606: { name: "Homo sapiens", rank: "species", lineage: [2759, 33208, null, 9605, 9606] },
+        2759: { name: "Eukaryota", rank: "domain", lineage: [2759] },
+        33208: { name: "Metazoa", rank: "kingdom", lineage: [2759, 33208] },
+        9605: { name: "Homo", rank: "genus", lineage: [2759, 33208, 9605] }
+    };
+    const definition = (id: number) => taxa[id];
+
+    it("gives one row per organism with its proteins and the name of its ancestor at each rank", () => {
+        const table = lineageTable([1351, 562, 1351, 9606, 562, 1351], definition, ranks);
+
+        expect(table[0]).toEqual(["organism", "ncbi taxon id", "proteins", "domain", "kingdom", "phylum", "genus", "species"]);
+        expect(table.slice(1)).toEqual([
+            ["Enterococcus faecalis", "1351", "3", "Bacteria", "", "Bacillota", "Enterococcus", "Enterococcus faecalis"],
+            ["Escherichia coli", "562", "2", "Bacteria", "", "", "", "Escherichia coli"],
+            ["Homo sapiens", "9606", "1", "Eukaryota", "Metazoa", "", "Homo", "Homo sapiens"]
+        ]);
+    });
+
+    it("orders organisms with the same number of proteins by name, and keeps an unknown organism", () => {
+        const table = lineageTable([9606, 1350, 7], definition, ranks);
+
+        expect(table.slice(1).map(row => row.slice(0, 3))).toEqual([
+            ["", "7", "1"],
+            ["Enterococcus", "1350", "1"],
+            ["Homo sapiens", "9606", "1"]
+        ]);
+        expect(table[1].slice(3)).toEqual(["", "", "", "", ""]);
+    });
+
+    it("puts a taxon in the column of its own rank", () => {
+        const odd: typeof taxa = { ...taxa, 99: { name: "Odd", rank: "species", lineage: [2, 1239, null, null, null] } };
+        const table = lineageTable([99], (id: number) => odd[id], ranks);
+
+        expect(table[1]).toEqual(["Odd", "99", "1", "Bacteria", "", "Bacillota", "", ""]);
     });
 });
