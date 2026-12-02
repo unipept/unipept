@@ -14,10 +14,11 @@ export default function useBlobDownload() {
                 await saveAs({ suggestedName: filename });
                 return true;
             } catch (error) {
-                if (!JSON.stringify(error).includes('The user aborted a request')) {
-                    throw error;
+                // A save dialog that the user cancels is no failure: nothing is saved.
+                if (error instanceof DOMException && error.name === "AbortError") {
+                    return false;
                 }
-                return false;
+                throw error;
             }
         } else {
             console.warn("Saving files is not supported by this browser. Falling back to direct download alternative...");
