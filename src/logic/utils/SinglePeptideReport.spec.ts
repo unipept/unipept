@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analysisFailure, analysisFailureMessage, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, annotationCode, annotationReferences, byAnnotationCount, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter, proteinSummary } from "@/logic/utils/SinglePeptideReport";
+import { analysisFailure, analysisFailureMessage, goChartFileName, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, proteinTable, annotationCode, annotationReferences, byAnnotationCount, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter, proteinSummary } from "@/logic/utils/SinglePeptideReport";
 
 describe("annotationSummary", () => {
     it("gives the share of annotated proteins", () => {
@@ -112,6 +112,33 @@ describe("proteinCount", () => {
     });
 });
 
+describe("proteinTable", () => {
+    const protein = (id: string, name: string, go: string[], ec: string[], ipr: string[]) => ({
+        id,
+        name,
+        organism: "Saccharomyces cerevisiae",
+        taxonId: 4932,
+        annotations: {
+            go: go.map(code => ({ code })),
+            ec: ec.map(code => ({ code })),
+            ipr: ipr.map(code => ({ code }))
+        }
+    });
+
+    it("has a header row and a row per protein, in the order of the proteins", () => {
+        const rows = proteinTable([
+            protein("P00330", "Alcohol dehydrogenase 1", ["GO:0005737", "GO:0004022"], ["EC:1.1.1.1"], ["IPR:IPR002328"]),
+            protein("S5RZC2", "alcohol dehydrogenase", [], [], [])
+        ]);
+
+        expect(rows).toEqual([
+            ["uniprot accession", "protein name", "organism", "ncbi taxon id", "go terms", "ec numbers", "interpro entries"],
+            ["P00330", "Alcohol dehydrogenase 1", "Saccharomyces cerevisiae", "4932", "GO:0005737; GO:0004022", "EC:1.1.1.1", "IPR:002328"],
+            ["S5RZC2", "alcohol dehydrogenase", "Saccharomyces cerevisiae", "4932", "", "", ""]
+        ]);
+    });
+});
+
 describe("analysisFailure", () => {
     it("finds no response in the fetch error of each browser", () => {
         expect(analysisFailure("TypeError: Failed to fetch", true)).toBe("connection");
@@ -169,6 +196,10 @@ describe("QuickGO", () => {
         expect(quickGoChartUrl(["GO:0006096", "GO:0006094"], true))
             .toBe("https://www.ebi.ac.uk/QuickGO/services/ontology/go/terms/GO:0006094,GO:0006096/chart?showKey=true");
         expect(quickGoChartUrl(["GO:0006096"], false)).toMatch(/\/GO:0006096\/chart\?showKey=false$/);
+    });
+
+    it("names the file of the chart after the peptide and the namespace", () => {
+        expect(goChartFileName("AALTER", "Biological process")).toBe("unipept_AALTER_go_biological_process_chart.png");
     });
 
     it("says how many terms the chart shows", () => {

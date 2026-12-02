@@ -98,6 +98,36 @@ export function matchesFilter(texts: string[], filter: string): boolean {
     return query === "" || texts.some(text => text.toLowerCase().includes(query));
 }
 
+/** A matched protein in a table: its annotations are the codes as the report shows them. */
+export interface ProteinTableEntry {
+    id: string;
+    name: string;
+    organism: string;
+    taxonId: number;
+    annotations: Record<AnnotationKind, { code: string }[]>;
+}
+
+/**
+ * The rows of the table of matched proteins, with a header row: UniProt accession, protein name, organism, NCBI taxon
+ * id, and the GO terms, EC numbers and InterPro entries, each list in one cell, separated by "; ". The proteins keep
+ * their order.
+ */
+export function proteinTable(proteins: ProteinTableEntry[]): string[][] {
+    const codes = (annotations: { code: string }[]) => annotations.map(annotation => annotationCode(annotation.code)).join("; ");
+    return [
+        ["uniprot accession", "protein name", "organism", "ncbi taxon id", "go terms", "ec numbers", "interpro entries"],
+        ...proteins.map(protein => [
+            protein.id,
+            protein.name,
+            protein.organism,
+            protein.taxonId.toString(),
+            codes(protein.annotations.go),
+            codes(protein.annotations.ec),
+            codes(protein.annotations.ipr)
+        ])
+    ];
+}
+
 /**
  * The cause of a failed analysis, as far as the error text tells it:
  * - connection: no response, because the browser is offline or the request did not reach the service;
@@ -166,6 +196,11 @@ export function quickGoUrl(codes: string[]): string {
 /** The PNG chart of QuickGO of the given GO terms and their ancestors, with or without the key of the colours. */
 export function quickGoChartUrl(codes: string[], key: boolean): string {
     return `https://www.ebi.ac.uk/QuickGO/services/ontology/go/terms/${[...codes].sort().join(",")}/chart?showKey=${key}`;
+}
+
+/** The file name of the GO chart of a peptide in a namespace, such as "unipept_AALTER_go_biological_process_chart.png". */
+export function goChartFileName(peptide: string, namespace: string): string {
+    return `unipept_${peptide}_go_${namespace.toLowerCase().replace(/\s+/g, "_")}_chart.png`;
 }
 
 /** The line below the title of the GO chart, such as "Biological process · the 3 most frequent terms and their ancestors". */
