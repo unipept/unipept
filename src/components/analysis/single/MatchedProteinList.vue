@@ -146,7 +146,9 @@ import {
     byAnnotationCount,
     interproCategoryName,
     matchesFilter,
+    proteinTable
 } from "@/logic/utils/SinglePeptideReport";
+import useCsvDownload, { type TableFormat, tableFileName } from "@/composables/useCsvDownload";
 import "@/styles/docs.css";
 
 /**
@@ -251,6 +253,17 @@ const filteredProteins = computed(() => proteins.value.filter(protein => matches
     protein.organism,
     ...Object.values(protein.annotations).flat().flatMap(annotation => [annotation.code, annotation.name ?? ""])
 ], filter.value)));
+
+const { download } = useCsvDownload();
+
+/** Saves the proteins of the filter, of all pages, in the order of the list, as a table in a format. */
+const downloadTable = (format: TableFormat) => download(
+    proteinTable(filteredProteins.value),
+    tableFileName(`unipept_${props.assay.peptide}_proteins_table`, format),
+    format.separator
+);
+
+defineExpose({ downloadTable });
 
 const current = ref(1);
 const page = computed(() => filteredProteins.value.slice((current.value - 1) * PAGE_SIZE, current.value * PAGE_SIZE));

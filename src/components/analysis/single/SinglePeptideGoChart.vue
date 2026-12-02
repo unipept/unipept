@@ -63,6 +63,14 @@
                         </p>
                     </div>
                     <div class="spa-go-chart__tools">
+                        <control-download-menu
+                            :choices="choices"
+                            :save="download"
+                            label="Download as image"
+                            icon="unipept:image-download"
+                            :disabled="!chart.blob"
+                            :attach="dialog ?? undefined"
+                        />
                         <v-btn
                             ref="closeButton"
                             class="spa-go-chart__close"
@@ -156,9 +164,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
+import ControlDownloadMenu from "@/components/shared/ControlDownloadMenu.vue";
+import type { DownloadChoice } from "@/composables/useDownloadMenu";
 import useQuickGo from "@/composables/communication/quick-go/useQuickGo";
+import useBlobDownload from "@/composables/useBlobDownload";
 import { formatNumber } from "@/logic/utils/Formatting";
-import { goChartSubtitle, quickGoChartUrl, quickGoUrl } from "@/logic/utils/SinglePeptideReport";
+import { goChartFileName, goChartSubtitle, quickGoChartUrl, quickGoUrl } from "@/logic/utils/SinglePeptideReport";
 import "@/styles/docs.css";
 
 /** A GO term of the chart. */
@@ -198,6 +209,7 @@ const props = withDefaults(defineProps<{
 });
 
 const quickGo = useQuickGo();
+const { saveBlobAs } = useBlobDownload();
 
 const titleId = useId();
 const open = ref(false);
@@ -294,6 +306,21 @@ const focusClose = () => closeButton.value?.$el.focus();
 const sizeOf = (event: Event) => {
     const image = event.target as HTMLImageElement;
     return { width: image.naturalWidth, height: image.naturalHeight };
+};
+
+/** QuickGO draws the chart as a PNG only: one choice, with the size of the large chart once it is loaded. */
+const choices = (): DownloadChoice[] => [{
+    key: "png",
+    title: "PNG",
+    subtitle: chart.size
+        ? `${formatNumber(chart.size.width)} × ${formatNumber(chart.size.height)} pixels`
+        : undefined
+}];
+
+const download = async () => {
+    if (chart.blob) {
+        await saveBlobAs(chart.blob, goChartFileName(props.peptide, props.namespace));
+    }
 };
 </script>
 

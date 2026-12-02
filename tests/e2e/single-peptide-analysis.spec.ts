@@ -67,6 +67,38 @@ test('Single Peptide Analysis shows the functional annotations in a part per kin
     await expect(ec.getByRole('button')).toHaveCount(0);
 });
 
+test('Single Peptide Analysis filters a functional table and exports the rows that are shown', async ({page}) => {
+    // Without the file system access API the export is a download that the test can read
+    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const go = part(page, 'go-terms');
+    await go.getByRole('button', {name: /Molecular function/}).click({timeout: 30000});
+    await expect(go.getByRole('listitem')).toHaveCount(4);
+    await go.getByLabel('Filter the GO terms').fill('binding');
+    await expect(go.getByRole('listitem')).toHaveCount(3);
+
+    await go.getByRole('button', {name: 'Download the table'}).click();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name: 'Semicolon separated, CSV, European'}).click();
+    const csv = await (await downloading).createReadStream().then(async stream => {
+        let text = '';
+        for await (const chunk of stream) text += chunk;
+        return text;
+    });
+    expect(csv.trim().split('\n')).toHaveLength(4);
+    expect(csv).toContain('ATP binding');
+    expect(csv).not.toContain('GO:0044183');
+
+    await go.getByLabel('Filter the GO terms').fill('xyz');
+    await expect(go.getByText('No GO term matches "xyz"')).toBeVisible();
+    await expect(go.getByRole('list')).toHaveCount(0);
+
+    // The filter stays when the namespace changes
+    await go.getByRole('button', {name: /Cellular component/}).click();
+    await expect(go.getByLabel('Filter the GO terms')).toHaveValue('xyz');
+});
+
 test('Single Peptide Analysis puts the controls of a card in rows of their own on a phone', async ({page}) => {
     await page.setViewportSize({width: 390, height: 900});
     await page.goto('/spa/MDGTEYIIVK?equate=true');
@@ -149,6 +181,8 @@ test('Single Peptide Analysis shows the EC numbers as a table or as a tree', asy
 
     const ec = part(page, 'ec-numbers');
     await expect(ec.getByRole('list')).toBeVisible({timeout: 60000});
+    await expect(ec.getByRole('button', {name: 'Download the table'})).toBeVisible();
+    await expect(ec.getByRole('button', {name: 'Download as image'})).toHaveCount(0);
 
     const height = async () => (await ec.boundingBox())!.height;
     const first = await height();
@@ -162,6 +196,8 @@ test('Single Peptide Analysis shows the EC numbers as a table or as a tree', asy
         .map(circle => getComputedStyle(circle).fill)
         .filter(fill => fill !== 'rgb(170, 170, 170)' && fill !== 'rgb(255, 255, 255)').length)).toBeGreaterThan(0);
     await expect(ec.locator('.spa-section__actions').getByRole('button', {name: 'Reset the view'})).toBeVisible();
+    await expect(ec.getByRole('button', {name: 'Download the table'})).toHaveCount(0);
+    await expect(ec.locator('.spa-section__head').getByRole('button', {name: 'Download as image'})).toBeVisible();
     await expect(ec.locator('.control-bar')).toBeHidden();
 
     // Back to the table, the card has its first height again
@@ -234,6 +270,50 @@ test('Single Peptide Analysis shows the annotations of a matched protein', async
 
     await toggle.click();
     await expect(details).toHaveCount(0);
+});
+
+test('Single Peptide Analysis exports all matched proteins as a table', async ({page}) => {
+    // Without the file system access API the export is a download that the test can read
+    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    await expect(proteins.locator('.docs-rows > li')).toHaveCount(5, {timeout: 60000});
+
+    // The menu offers comma, semicolon and tab separated files
+    const button = proteins.getByRole('button', {name: 'Download the table'});
+    await button.click();
+    await expect(page.getByRole('menu', {name: 'Download the table'}).getByRole('menuitem')).toHaveText([
+        /Comma separated\s*CSV, international/,
+        /Semicolon separated\s*CSV, European/,
+        /Tab separated\s*TSV/
+    ]);
+    const save = async (name: string) => {
+        if (!await page.getByRole('menu', {name: 'Download the table'}).isVisible()) {
+            await button.click();
+        }
+        const downloading = page.waitForEvent('download');
+        await page.getByRole('menuitem', {name}).click();
+        const download = await downloading;
+        const text = await download.createReadStream().then(async stream => {
+            let content = '';
+            for await (const chunk of stream) content += chunk;
+            return content;
+        });
+        await expect(page.getByRole('menu', {name: 'Download the table'})).toBeHidden();
+        return {name: download.suggestedFilename(), lines: text.trim().split('\n')};
+    };
+
+    const comma = await save('Comma separated, CSV, international');
+    expect(comma.name).toBe('unipept_VVGLSTLPEIYEK_proteins_table.csv');
+    expect(comma.lines[0]).toBe('uniprot accession,protein name,organism,ncbi taxon id,go terms,ec numbers,interpro entries');
+    // All proteins, not only those of the page
+    expect(comma.lines).toHaveLength(20);
+    expect(comma.lines.join('\n')).toContain('EC:1.1.1.1');
+
+    const tab = await save('Tab separated, TSV');
+    expect(tab.name).toBe('unipept_VVGLSTLPEIYEK_proteins_table.tsv');
+    expect(tab.lines[0]).toBe('uniprot accession\tprotein name\torganism\tncbi taxon id\tgo terms\tec numbers\tinterpro entries');
 });
 
 test('Single Peptide Analysis shows five matched proteins per page', async ({page}) => {
@@ -417,6 +497,16 @@ test('Single Peptide Analysis enlarges the QuickGO chart in a dialog', async ({p
         .toHaveAttribute('href', `https://www.ebi.ac.uk/QuickGO/annotations?goId=${codes.join(',')}`);
     // The GO codes are the links of the GO list of the page.
     await expect(tags.first()).toHaveClass(/docs-link/);
+
+    // The download menu opens above the dialog with one choice; Escape closes the menu, and then the dialog.
+    const download = dialog.getByRole('button', {name: 'Download as image'});
+    await expect(download).toBeEnabled();
+    await download.click();
+    const menu = page.getByRole('menu', {name: 'Download as image'});
+    await expect(menu.getByRole('menuitem')).toHaveText([/^PNG\s*1 × 1 pixels$/]);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(dialog).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

@@ -126,6 +126,10 @@
                             v-model="goFilter"
                             aria-label="Filter the GO terms"
                         />
+                        <control-table-download-menu
+                            key="csv"
+                            :save="format => downloadTable(annotations[0], goRows, format)"
+                        />
                     </template>
 
                     <p
@@ -187,8 +191,17 @@
                                 v-model="ecFilter"
                                 aria-label="Filter the EC numbers"
                             />
+                            <control-table-download-menu
+                                key="csv"
+                                :save="format => downloadTable(annotations[1], ecRows, format)"
+                            />
                         </template>
                         <template v-else>
+                            <control-image-download-menu
+                                key="download-image"
+                                :image="() => ecChart?.image"
+                                :save="format => saveImage(ecChart?.image, 'treeview', format)"
+                            />
                             <control-icon-button
                                 key="reset"
                                 icon="mdi-restore"
@@ -216,7 +229,12 @@
                         title="EC numbers"
                         :hint="TREE_HINT"
                     >
-                        <template #controls>
+                        <template #controls="{ attach }">
+                            <control-image-download-menu
+                                :attach="attach"
+                                :image="() => ecChart?.image"
+                                :save="format => saveImage(ecChart?.image, 'treeview', format)"
+                            />
                             <control-icon-button
                                 icon="mdi-restore"
                                 label="Reset the view"
@@ -275,6 +293,10 @@
                             v-model="iprFilter"
                             aria-label="Filter the InterPro entries"
                         />
+                        <control-table-download-menu
+                            key="csv"
+                            :save="format => downloadTable(annotations[2], iprRows, format)"
+                        />
                     </template>
 
                     <p
@@ -307,9 +329,14 @@
                         v-model="proteinFilter"
                         aria-label="Filter the matched proteins"
                     />
+                    <control-table-download-menu
+                        key="csv"
+                        :save="downloadProteins"
+                    />
                 </template>
 
                 <matched-protein-list
+                    ref="proteinList"
                     v-model:filter="proteinFilter"
                     :assay="assay"
                 />
@@ -329,6 +356,11 @@ import SinglePeptideHeader from "@/components/analysis/single/SinglePeptideHeade
 import SinglePeptideSection from "@/components/analysis/single/SinglePeptideSection.vue";
 import SinglePeptideFullscreen from "@/components/analysis/single/SinglePeptideFullscreen.vue";
 import ControlIconButton from "@/components/shared/ControlIconButton.vue";
+import ControlImageDownloadMenu from "@/components/shared/ControlImageDownloadMenu.vue";
+import ControlTableDownloadMenu from "@/components/shared/ControlTableDownloadMenu.vue";
+import useSvgDownload from "@/composables/useSvgDownload";
+import usePngDownload from "@/composables/usePngDownload";
+import type { ImageFormat } from "@/composables/useImageDownload";
 import ControlSelect from "@/components/shared/ControlSelect.vue";
 import ControlSwitch from "@/components/shared/ControlSwitch.vue";
 import ControlFilterField from "@/components/shared/ControlFilterField.vue";
@@ -340,6 +372,7 @@ import ProteinShare from "@/components/results/functional/ProteinShare.vue";
 import SinglePeptideGoChart from "@/components/analysis/single/SinglePeptideGoChart.vue";
 import useDataColors from "@/composables/useDataColors";
 import useEcTreeProcessor from "@/composables/processing/functional/useEcTreeProcessor";
+import useCsvDownload, { type TableFormat, tableFileName } from "@/composables/useCsvDownload";
 import type CountTable from "@/logic/processors/CountTable";
 import type { FunctionalDefinition, FunctionalNamespace } from "@/logic/communicators/unipept/functional/FunctionalDefinition";
 import { GoNamespace } from "@/logic/communicators/unipept/functional/GoResponse";
@@ -369,6 +402,8 @@ interface TermRow extends RankedTerm {
 
 /** The actions of a chart, which the buttons in the header of its card call. */
 interface ChartActions {
+    /** The SVG of the chart, for a download. */
+    image: SVGSVGElement | undefined;
     reset(): void;
 }
 
@@ -380,6 +415,9 @@ interface FullscreenActions {
 interface Annotation {
     slug: string;
     title: string;
+    /** The name of the code column and of the file of the CSV export. */
+    column: string;
+    file: string;
     /** The singular and the plural of one term. */
     term: [string, string];
     /** The number of matched proteins with at least one annotation of this kind, also as a line. */
@@ -411,6 +449,21 @@ assay.analyse();
 
 const route = useRoute();
 const { getGoDefinition, getEcDefinition, getIprDefinition } = useOntologyStore();
+const { download } = useCsvDownload();
+const { downloadSvg } = useSvgDownload();
+const { downloadPng } = usePngDownload();
+
+/** Saves the SVG of a chart as an SVG or a PNG file with the given name. */
+const saveImage = async (image: SVGSVGElement | undefined, filename: string, format: ImageFormat) => {
+    if (!image) {
+        throw new Error("The chart has no image.");
+    }
+    if (format.type === "svg") {
+        await downloadSvg(image, `${filename}.svg`);
+    } else {
+        await downloadPng(image, `${filename}.png`, format.scale);
+    }
+};
 const { root: ecRoot, process: processEcTree } = useEcTreeProcessor();
 
 const GO_NAMESPACES = [
@@ -493,6 +546,8 @@ const annotations = computed<Annotation[]>(() => [
     {
         slug: "go-terms",
         title: "GO terms",
+        column: "go term",
+        file: "go",
         term: ["term", "terms"],
         annotated: peptideData.value?.faCounts.go ?? 0,
         line: summaryLine(peptideData.value?.faCounts.go, "a GO term"),
@@ -501,6 +556,8 @@ const annotations = computed<Annotation[]>(() => [
     {
         slug: "ec-numbers",
         title: "EC numbers",
+        column: "ec number",
+        file: "ec",
         term: ["number", "numbers"],
         annotated: peptideData.value?.faCounts.ec ?? 0,
         line: summaryLine(peptideData.value?.faCounts.ec, "an EC number"),
@@ -509,6 +566,8 @@ const annotations = computed<Annotation[]>(() => [
     {
         slug: "interpro",
         title: "InterPro",
+        column: "ipr entry",
+        file: "ipr",
         term: ["entry", "entries"],
         annotated: peptideData.value?.faCounts.ipr ?? 0,
         line: summaryLine(peptideData.value?.faCounts.ipr, "an InterPro entry"),
@@ -564,6 +623,16 @@ const iprRows = computed(() => filterRows(
     true
 ));
 
+/** Exports the rows of a table as they are on screen, in a format. */
+const downloadTable = (annotation: Annotation, rows: TermRow[], format: TableFormat) => {
+    const lines = rows.map(row => [row.count.toString(), row.id, row.name]);
+    return download(
+        [["proteins", annotation.column, "name"], ...lines],
+        tableFileName(`unipept_${assay.peptide}_${annotation.file}_table`, format),
+        format.separator
+    );
+};
+
 watch(() => assay.ecTable, table => table && processEcTree(table), { immediate: true });
 
 // The sections are not on the page while the router follows the hash of the URL, so the page follows it once they are.
@@ -577,6 +646,15 @@ watch(hasResult, async result => {
 // Matched proteins
 
 const proteinFilter = ref("");
+const proteinList = useTemplateRef<{ downloadTable(format: TableFormat): Promise<void> }>("proteinList");
+
+/** Exports the matched proteins of the list in a format. */
+const downloadProteins = async (format: TableFormat) => {
+    if (!proteinList.value) {
+        throw new Error("The list of matched proteins is not on the page.");
+    }
+    await proteinList.value.downloadTable(format);
+};
 const proteinLine = computed(() => proteinSummary(assay.proteins.length, cutoffUsed.value));
 
 // On this page
