@@ -61,4 +61,13 @@ describe("useImageDownload", () => {
         await choose({ type: "svg" });
         expect(error.value).toBe("");
     });
+
+    it("shows no failure for a save that the user cancelled", async () => {
+        const { busy, error, choose } = useImageDownload(async () => false);
+
+        await choose({ type: "svg" });
+
+        expect(error.value).toBe("");
+        expect(busy.value).toBe(false);
+    });
 });

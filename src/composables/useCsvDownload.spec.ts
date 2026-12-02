@@ -1,5 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { createCsvString, TABLE_FORMATS, tableFileName } from "./useCsvDownload";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
+
+const access = vi.hoisted(() => ({ isSupported: true, saveAs: vi.fn(), data: undefined as unknown }));
+
+vi.mock("@vueuse/core", async importOriginal => ({
+    ...await importOriginal<typeof import("@vueuse/core")>(),
+    useFileSystemAccess: () => {
+        const data = ref<unknown>();
+        return {
+            isSupported: ref(access.isSupported),
+            data,
+            saveAs: (options: unknown) => {
+                access.data = data.value;
+                return access.saveAs(options);
+            }
+        };
+    }
+}));
+
+import useCsvDownload, { createCsvString, TABLE_FORMATS, tableFileName } from "./useCsvDownload";
 import { proteinTable } from "@/logic/utils/SinglePeptideReport";
 
 describe("createCsvString", () => {
@@ -53,5 +72,55 @@ describe("TABLE_FORMATS", () => {
         expect(line(",")).toBe("P1,\"Alcohol dehydrogenase, zinc-type\",Saccharomyces cerevisiae,4932,GO:1; GO:2,EC:1.1.1.1,");
         expect(line(";")).toBe("P1;Alcohol dehydrogenase, zinc-type;Saccharomyces cerevisiae;4932;\"GO:1; GO:2\";EC:1.1.1.1;");
         expect(line("\t")).toBe("P1\tAlcohol dehydrogenase, zinc-type\tSaccharomyces cerevisiae\t4932\tGO:1; GO:2\tEC:1.1.1.1\t");
+    });
+});
+
+describe("useCsvDownload", () => {
+    const rows = [["name", "count"], ["a;b", "1"]];
+
+    beforeEach(() => {
+        access.isSupported = true;
+        access.saveAs.mockReset();
+        access.data = undefined;
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it("saves the rows as CSV text with the separator under the suggested name", async () => {
+        access.saveAs.mockResolvedValue(undefined);
+
+        await useCsvDownload().download(rows, "table.tsv", "\t");
+
+        expect(access.saveAs).toHaveBeenCalledWith({ suggestedName: "table.tsv" });
+        expect(access.data).toBe("name\tcount\na;b\t1");
+    });
+
+    it("takes a cancelled save dialog as nothing saved", async () => {
+        access.saveAs.mockRejectedValue(new DOMException("The user aborted a request.", "AbortError"));
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        await expect(useCsvDownload().download(rows, "table.csv", ";")).resolves.toBeUndefined();
+    });
+
+    it("downloads the CSV text through a link without the file system access API", async () => {
+        access.isSupported = false;
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        const link = { href: "", download: "", click: vi.fn() };
+        vi.stubGlobal("document", {
+            createElement: () => link,
+            body: { appendChild: vi.fn(), removeChild: vi.fn() }
+        });
+        const blobs: Blob[] = [];
+        vi.stubGlobal("URL", { createObjectURL: (blob: Blob) => (blobs.push(blob), "blob:table") });
+
+        await useCsvDownload().download(rows, "table.csv", ";");
+
+        expect(link).toMatchObject({ href: "blob:table", download: "table.csv" });
+        expect(link.click).toHaveBeenCalledOnce();
+        expect(blobs[0].type).toBe("text/csv");
+        await expect(blobs[0].text()).resolves.toBe("name;count\n\"a;b\";1");
     });
 });
