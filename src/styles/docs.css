@@ -1,17 +1,34 @@
 /*
- * Colours of the docs pages, also of the search dialog, which is outside the layout. The accent is the Unipept
- * amber of the Vuetify theme.
+ * Colours of the docs pages and the single peptide pages, also of the search dialog, which is outside the layout.
+ * A colour shows what an element does:
+ * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, for the
+ *   progress of that action, such as the line on the search bar while a peptide is analysed, and for the focus
+ *   outline.
+ * - Selection and navigation: a soft amber background or amber text, for the active item of a switch, a chip or a
+ *   menu, for a button whose menu is open, and for links. A field has a grey border, darker under the pointer; the
+ *   focus does not change it.
+ * - Data: a blue ramp, for bars, charts and other data graphics.
+ * - Status: the colours of the callouts, for warnings, errors and information only.
+ * Everything else is grey.
  */
 :root {
     --docs-text: #1f2937;
     --docs-text-strong: #111827;
     --docs-text-muted: #4b5563;
     --docs-border: #e3e8ef;
+    /* The border of a field under the pointer. */
+    --docs-border-strong: #a3adba;
     --docs-surface: #ffffff;
     --docs-surface-hover: #f3f6fa;
-    --docs-accent: rgb(var(--v-theme-secondary));
-    --docs-accent-soft: #fff4d6;
-    --docs-accent-text: #5c3b00;
+
+    /* Action: a primary button, its progress and the focus outline, and the text on such a button. */
+    --docs-action: rgb(var(--v-theme-secondary));
+    --docs-on-action: #1f1300;
+
+    /* Selection and navigation: the background and text of the active item, the line beside it, and links. */
+    --docs-selected: #fff4d6;
+    --docs-selected-text: #5c3b00;
+    --docs-selected-border: rgb(var(--v-theme-secondary));
     --docs-link: #8f5b00;
     --docs-link-underline: rgb(143 91 0 / 45%);
     --docs-inline-code-bg: #eef2f7;
@@ -46,7 +63,6 @@
 
     /* API pages: the request form, the POST label, the response status and the JSON of a response. */
     --docs-input-border: #d5dce5;
-    --docs-on-accent: #1f1300;
     --docs-post: #2e7d32;
     --docs-status-idle: #9ca3af;
     --docs-status-done: #4ade80;
@@ -57,6 +73,18 @@
     --docs-json-literal: #f9a8d4;
 
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+    --docs-control-radius: 4px;
+}
+
+/* The roles and the data graphics on a dark surface. */
+.v-theme--dark {
+    --docs-action: rgb(var(--v-theme-secondary));
+    --docs-on-action: #1f1300;
+    --docs-selected: #3b2f0b;
+    --docs-selected-text: #ffdf80;
+    --docs-selected-border: rgb(var(--v-theme-secondary));
+    --docs-border-strong: #5b6675;
 }
 
 /* Text */
@@ -80,11 +108,19 @@
     margin-bottom: 16px !important;
 }
 
-.vp-doc .custom-block p {
+:is(.vp-doc .custom-block, .docs-callout) p {
+    color: inherit !important;
     margin-bottom: 8px !important;
 }
 
-.vp-doc .custom-block > p:last-child {
+/* A title that is a heading, as in DocsCallout, looks as the paragraph title of the Markdown. */
+:is(.vp-doc .custom-block, .docs-callout) .custom-block-title {
+    color: inherit !important;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+:is(.vp-doc .custom-block, .docs-callout) > p:last-child {
     margin-bottom: 0 !important;
 }
 
@@ -145,9 +181,27 @@
     opacity: 1;
 }
 
-/* Links: the colour, and a light dotted line that darkens on hover. */
+/*
+ * Controls: a white surface with a light border. A field, such as the search button, has a darker grey border under the
+ * pointer; the focus does not change it. A button that opens a menu, such as the section switcher, darkens its surface
+ * on hover. A text field or select of Vuetify gets the same look with docs-field; a field with an error keeps its red
+ * border.
+ */
+.docs-control {
+    border: 1px solid var(--docs-border);
+    border-radius: var(--docs-control-radius);
+    background: var(--docs-surface);
+}
+
+.docs-control--field:hover {
+    border-color: var(--docs-border-strong);
+}
+
+/* Links: the colour, and a light dotted line that darkens on hover. The docs-link class gives a link outside the docs
+   pages the same style. */
 .vp-doc a,
-.docs-layout__footer a {
+.docs-layout__footer a,
+.docs-link {
     color: var(--docs-link);
     text-decoration: underline dotted var(--docs-link-underline);
     text-decoration-thickness: 1px;
@@ -155,8 +209,9 @@
 }
 
 .vp-doc a:hover,
-.docs-layout__footer a:hover {
-    color: var(--docs-accent-text);
+.docs-layout__footer a:hover,
+.docs-link:hover {
+    color: var(--docs-selected-text);
     text-decoration-color: currentColor;
 }
 
@@ -247,7 +302,7 @@
 }
 
 .vp-doc .code-header button.copy:focus-visible {
-    outline: 2px solid var(--docs-accent);
+    outline: 2px solid var(--docs-action);
     outline-offset: 2px;
 }
 
@@ -319,7 +374,7 @@
 }
 
 .vp-doc .vp-code-group .tabs input:focus-visible + label {
-    outline: 2px solid var(--docs-accent);
+    outline: 2px solid var(--docs-action);
     outline-offset: -2px;
 }
 
@@ -346,102 +401,117 @@
     display: none;
 }
 
-/* Callouts */
+/* Callouts: the tip, info, warning and danger blocks of the Markdown, and the DocsCallout component. */
 
 .vp-doc .custom-block {
     margin: 16px 0;
+}
+
+:is(.vp-doc .custom-block, .docs-callout) {
     padding: 12px 16px;
     border: 1px solid;
     border-radius: 8px;
     font-size: 15px;
 }
 
-.vp-doc .custom-block > * {
+/* A callout outside the docs pages has the width of a readable line, from the left. */
+.docs-callout {
+    max-width: 720px;
+}
+
+:is(.vp-doc .custom-block, .docs-callout) > * {
     margin: 8px 0;
 }
 
-.vp-doc .custom-block > :first-child {
+:is(.vp-doc .custom-block, .docs-callout) > :first-child {
     margin-top: 0;
 }
 
-.vp-doc .custom-block > :last-child {
+:is(.vp-doc .custom-block, .docs-callout) > :last-child {
     margin-bottom: 0;
 }
 
-.vp-doc .custom-block .custom-block-title {
+/* The icon is in front of the first line of the title; a next line of the title starts under the text, not the icon. */
+:is(.vp-doc .custom-block, .docs-callout) .custom-block-title {
     margin: 0 0 4px;
+    padding-left: 24px;
     font-weight: 600;
+    text-indent: -24px;
 }
 
-.vp-doc .custom-block .custom-block-title::before {
+/* The centre of the icon is on the centre of the capitals of the title. */
+:is(.vp-doc .custom-block, .docs-callout) .custom-block-title::before {
+    display: inline-block;
+    width: 18px;
     margin-right: 6px;
     font: normal 18px/1 "Material Design Icons";
-    vertical-align: -3px;
+    text-indent: 0;
+    vertical-align: -1.5px;
 }
 
-.vp-doc .custom-block.tip .custom-block-title::before {
+:is(.vp-doc .custom-block, .docs-callout).tip .custom-block-title::before {
     content: "\F0336"; /* mdi-lightbulb-outline */
 }
 
-.vp-doc .custom-block.info .custom-block-title::before {
+:is(.vp-doc .custom-block, .docs-callout).info .custom-block-title::before {
     content: "\F02FD"; /* mdi-information-outline */
 }
 
-.vp-doc .custom-block.warning .custom-block-title::before {
+:is(.vp-doc .custom-block, .docs-callout).warning .custom-block-title::before {
     content: "\F002A"; /* mdi-alert-outline */
 }
 
-.vp-doc .custom-block.danger .custom-block-title::before {
+:is(.vp-doc .custom-block, .docs-callout).danger .custom-block-title::before {
     content: "\F0CE6"; /* mdi-alert-octagon-outline */
 }
 
-.vp-doc .custom-block.tip {
+:is(.vp-doc .custom-block, .docs-callout).tip {
     border-color: var(--docs-tip-border);
     background: var(--docs-tip-bg);
 }
 
-.vp-doc .custom-block.tip .custom-block-title {
-    color: var(--docs-accent-text);
+:is(.vp-doc .custom-block, .docs-callout).tip .custom-block-title {
+    color: var(--docs-selected-text);
 }
 
-.vp-doc .custom-block.info {
+:is(.vp-doc .custom-block, .docs-callout).info {
     border-color: var(--docs-info-border);
     background: var(--docs-info-bg);
 }
 
-.vp-doc .custom-block.info .custom-block-title {
+:is(.vp-doc .custom-block, .docs-callout).info .custom-block-title {
     color: var(--docs-info-text);
 }
 
-.vp-doc .custom-block.warning {
+:is(.vp-doc .custom-block, .docs-callout).warning {
     border-color: var(--docs-warning-border);
     background: var(--docs-warning-bg);
 }
 
-.vp-doc .custom-block.warning .custom-block-title {
+:is(.vp-doc .custom-block, .docs-callout).warning .custom-block-title {
     color: var(--docs-warning-text);
 }
 
-.vp-doc .custom-block.danger {
+:is(.vp-doc .custom-block, .docs-callout).danger {
     border-color: var(--docs-danger-border);
     background: var(--docs-danger-bg);
 }
 
-.vp-doc .custom-block.danger .custom-block-title {
+:is(.vp-doc .custom-block, .docs-callout).danger .custom-block-title {
     color: var(--docs-danger-text);
 }
 
-.vp-doc .custom-block.details {
+:is(.vp-doc .custom-block, .docs-callout).details {
     border-color: var(--docs-border);
     background: var(--docs-surface-hover);
 }
 
-.vp-doc .custom-block.details summary {
+:is(.vp-doc .custom-block, .docs-callout).details summary {
     font-weight: 600;
     cursor: pointer;
 }
 
-.vp-doc .custom-block.details:not([open]) > summary {
+:is(.vp-doc .custom-block, .docs-callout).details:not([open]) > summary {
     margin-bottom: 0;
 }
 

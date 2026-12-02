@@ -186,8 +186,8 @@ watch(open, async isOpen => {
 }
 
 .api-reference__method--get {
-    background: var(--docs-accent-soft);
-    color: var(--docs-accent-text);
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
 }
 
 /* Below 1488 px the main column of the docs layout is too narrow for 520 px of fields next to the panel. */

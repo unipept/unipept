@@ -115,8 +115,8 @@ const ordered = computed(() => orderDocsSections(props.sections));
     width: 36px;
     height: 36px;
     border-radius: 8px;
-    background: var(--docs-accent-soft);
-    color: var(--docs-accent-text);
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
 }
 
 .docs-section-switcher__text {
@@ -169,13 +169,13 @@ const ordered = computed(() => orderDocsSections(props.sections));
 }
 
 .docs-section-switcher__item--current {
-    background: var(--docs-accent-soft);
-    color: var(--docs-accent-text);
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
     font-weight: 600;
 }
 
 .docs-section-switcher__item--current:hover {
-    background: var(--docs-accent-soft);
+    background: var(--docs-selected);
 }
 
 .docs-section-switcher__note {

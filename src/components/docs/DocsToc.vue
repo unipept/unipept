@@ -72,8 +72,8 @@ const active = useActiveHeading(computed(() => headings.value.map(heading => hea
 }
 
 .docs-toc__link--active {
-    border-left-color: var(--docs-accent);
-    color: var(--docs-accent-text);
+    border-left-color: var(--docs-selected-border);
+    color: var(--docs-selected-text);
     font-weight: 500;
 }
 </style>
