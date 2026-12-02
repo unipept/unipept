@@ -9,6 +9,8 @@ declare module "vue-router" {
         title?: string;
         /** Set on the routes of Markdown docs pages. */
         docs?: { section: DocsSection; page: DocsPage };
+        /** The page sets its own width and padding with the frame of the docs pages (.docs-frame in docs.css). */
+        docsFrame?: boolean;
     }
 }
 
@@ -27,7 +29,7 @@ export function docsRoutes(sections: DocsSection[], layout: RouteComponent | (()
             children: section.pages.map(page => ({
                 path: page.path.slice(section.path.length + 1),
                 component: page.load,
-                meta: { ...publication, title: docsDocumentTitle(section, page), docs: { section, page } }
+                meta: { ...publication, title: docsDocumentTitle(section, page), docs: { section, page }, docsFrame: true }
             }))
         };
     });
