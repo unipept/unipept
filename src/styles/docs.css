@@ -103,6 +103,14 @@
     --docs-data-15: #e7ba52;
     --docs-data-16: #843c39;
 
+    /*
+     * The kinds of functional annotation are categories: GO terms, EC numbers and InterPro entries take the data
+     * colours in order.
+     */
+    --docs-go: var(--docs-data-1);
+    --docs-ec: var(--docs-data-2);
+    --docs-ipr: var(--docs-data-3);
+
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
     /* The height of the controls in a row: fields, selects, switches and buttons. */

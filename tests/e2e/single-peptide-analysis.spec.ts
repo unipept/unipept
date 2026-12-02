@@ -24,6 +24,7 @@ test('Single Peptide Analysis works', async ({page}) => {
     const lineage = page.getByRole('list', {name: 'Lineage'});
     await expect(lineage.getByRole('listitem').filter({hasText: 'family · LCA'})).toContainText('Saccharomycetaceae');
     await expect(lineage.getByRole('link', {name: /5 genera/})).toBeVisible();
+    await expect(page.getByText('Matched proteins').first()).toBeVisible();
     await expect(page.getByText('GO terms').first()).toBeVisible();
     await expect(page.getByText('EC numbers').first()).toBeVisible();
     await expect(page.getByText('InterPro').first()).toBeVisible();
@@ -89,6 +90,8 @@ test('Single Peptide Analysis puts the controls of a card in rows of their own o
     for (const head of await page.locator('.spa-section__head').all()) {
         expect(await head.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    await proteins.getByRole('button', {name: /^Annotations of/}).first().click();
     for (const card of await page.locator('.spa-section').all()) {
         expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
@@ -174,6 +177,14 @@ test('Single Peptide Analysis marks the links in its tables as the docs do', asy
     const code = ipr.getByRole('link', {name: 'IPR:020818'});
     await expect(code).toHaveClass(/docs-link/, {timeout: 30000});
     await expect(code).toHaveAttribute('target', '_blank');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const entry = proteins.getByRole('link', {name: 'A0ABR7IJG5'});
+    await expect(entry).toHaveClass(/docs-link/);
+    await expect(entry).toHaveAttribute('href', 'https://www.uniprot.org/uniprot/A0ABR7IJG5');
+
+    await proteins.getByLabel('Filter the matched proteins').fill('xyz');
+    await expect(proteins.getByText('No UniProt entry matches "xyz"')).toBeVisible();
 });
 
 test('Single Peptide Analysis follows a link to a part of the report after the analysis', async ({page}) => {
@@ -183,6 +194,99 @@ test('Single Peptide Analysis follows a link to a part of the report after the a
     await expect(heading).toBeVisible({timeout: 30000});
     await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(300);
     await expect(page.locator('.spa-frame__toc .docs-toc__link--active')).toHaveText('InterPro');
+});
+
+test('Single Peptide Analysis filters the matched proteins', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    await expect(proteins).toContainText('4 UniProt entries', {timeout: 30000});
+    await expect(proteins.locator('.docs-rows > li')).toHaveCount(4);
+    await expect(proteins.getByRole('button', {name: 'Next page'})).toHaveCount(0);
+    await proteins.getByLabel('Filter the matched proteins').fill('luti');
+    await expect(proteins.locator('.docs-rows > li')).toHaveCount(1);
+});
+
+test('Single Peptide Analysis shows the annotations of a matched protein', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const row = proteins.locator('.docs-rows > li').filter({hasText: 'A0ABR7IJG5'});
+    await expect(row).toContainText('Blautia difficilis', {timeout: 30000});
+    await expect(row.getByRole('img', {name: '5 GO terms'})).toHaveText('GO 5');
+    await expect(row.getByRole('img', {name: 'No EC numbers'})).toHaveText('EC');
+    await expect(row.getByRole('img', {name: '4 InterPro entries'})).toHaveText('IPR 4');
+
+    const toggle = row.getByRole('button', {name: 'Annotations of A0ABR7IJG5'});
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const details = page.locator(`#${await toggle.getAttribute('aria-controls')}`);
+    await expect(details.getByRole('link', {name: 'GO:0005524'})).toHaveAttribute('href', /amigo.*GO:0005524$/);
+    await expect(details).toContainText('molecular function · 3 of 4 proteins');
+    await expect(details.getByRole('link', {name: 'IPR:020818'})).toHaveAttribute('href', /interpro\/search\/text\/IPR020818/);
+    await expect(details.locator('section', {hasText: 'EC numbers'})).toContainText('None');
+
+    // A protein without annotations shows the three kinds, each with None
+    const bare = proteins.locator('.docs-rows > li').filter({hasText: 'A0ACT0YYS3'});
+    await bare.getByRole('button', {name: /^Annotations of/}).click();
+    await expect(bare.getByText('None')).toHaveCount(3);
+
+    await toggle.click();
+    await expect(details).toHaveCount(0);
+});
+
+test('Single Peptide Analysis shows five matched proteins per page', async ({page}) => {
+    await page.goto('/spa/AALTER?equate=true');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    await expect(proteins.locator('.docs-rows > li')).toHaveCount(5, {timeout: 60000});
+    await expect(proteins.getByText(/^1–5 of 10\s000$/)).toBeVisible();
+    await proteins.getByRole('button', {name: 'Next page'}).click();
+    await expect(proteins.getByText(/^6–10 of 10\s000$/)).toBeVisible();
+
+    // A filter starts at the first page
+    await proteins.getByLabel('Filter the matched proteins').fill('a');
+    await expect(proteins.getByText(/^1–5 of/)).toBeVisible();
+});
+
+test('Single Peptide Analysis shows the EC number of a matched protein', async ({page}) => {
+    await page.goto('/spa/AALTER?equate=true');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    await proteins.getByLabel('Filter the matched proteins').fill('A0A318LRF2', {timeout: 60000});
+    const row = proteins.locator('.docs-rows > li');
+    await expect(row).toHaveCount(1);
+    await expect(row.getByRole('img', {name: '1 EC number'})).toHaveText('EC 1');
+    await row.getByRole('button', {name: 'Annotations of A0A318LRF2'}).click();
+    await expect(row.getByRole('link', {name: 'EC:4.2.1.46'})).toHaveAttribute('href', /uniprot.*EC:4\.2\.1\.46$/);
+});
+
+test('Single Peptide Analysis shows the first five annotations of a kind and the others on request', async ({page}) => {
+    await page.goto('/spa/AALTER?equate=true');
+
+    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    // The protein with the most annotations is first
+    const row = proteins.locator('.docs-rows > li').first();
+    await expect(row.getByRole('img', {name: '33 GO terms'})).toBeVisible({timeout: 60000});
+    const toggle = row.getByRole('button', {name: /^Annotations of/});
+    await toggle.click();
+
+    const go = row.locator('section', {hasText: 'GO terms'});
+    await expect(go.getByRole('listitem')).toHaveCount(5);
+    const more = go.getByRole('button', {name: 'Show 28 more'});
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await more.click();
+    await expect(go.getByRole('listitem')).toHaveCount(33);
+    await expect(go.getByRole('button', {name: 'Show fewer'})).toHaveAttribute('aria-expanded', 'true');
+
+    // The annotations of the most matched proteins are first
+    await expect(go.getByRole('listitem').first()).toContainText('ATP binding');
+
+    // A row that opens again shows the first five annotations
+    await toggle.click();
+    await toggle.click();
+    await expect(row.locator('section', {hasText: 'GO terms'}).getByRole('listitem')).toHaveCount(5);
 });
 
 test('Single Peptide Analysis reports a peptide without matches', async ({page}) => {
@@ -479,5 +583,12 @@ test('Single Peptide Analysis moves On this page into a menu in the bar below 12
     await page.locator('.docs-layout__bar-toc').click();
     const menu = page.locator('.docs-layout__toc-menu');
     await expect(menu).toBeVisible();
+    await menu.getByRole('link', {name: 'Matched proteins'}).click();
+    await expect(menu).toBeHidden();
+    await expect(page).toHaveURL(/\/spa\/MDGTEYIIVK\?equate=true#proteins$/);
+
+    // The heading is below the bar, not under it
+    const bar = await page.locator('.docs-layout__bar').boundingBox();
+    await expect.poll(async () => (await page.locator('#proteins').boundingBox())!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll').toBe(true);
 });

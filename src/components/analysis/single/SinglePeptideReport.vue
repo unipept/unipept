@@ -295,6 +295,25 @@
                     />
                 </single-peptide-section>
             </div>
+
+            <single-peptide-section
+                id="proteins"
+                title="Matched proteins"
+                :result="proteinLine"
+            >
+                <template #actions>
+                    <control-filter-field
+                        key="filter"
+                        v-model="proteinFilter"
+                        aria-label="Filter the matched proteins"
+                    />
+                </template>
+
+                <matched-protein-list
+                    v-model:filter="proteinFilter"
+                    :assay="assay"
+                />
+            </single-peptide-section>
         </div>
     </div>
 </template>
@@ -314,6 +333,7 @@ import ControlSelect from "@/components/shared/ControlSelect.vue";
 import ControlSwitch from "@/components/shared/ControlSwitch.vue";
 import ControlFilterField from "@/components/shared/ControlFilterField.vue";
 import DocsCallout from "@/components/shared/DocsCallout.vue";
+import MatchedProteinList from "@/components/analysis/single/MatchedProteinList.vue";
 import Treeview from "@/components/results/taxonomic/Treeview.vue";
 import RankedTermList, { type RankedTerm } from "@/components/analysis/single/RankedTermList.vue";
 import ProteinShare from "@/components/results/functional/ProteinShare.vue";
@@ -338,6 +358,7 @@ import {
     analysisFailure,
     analysisFailureMessage,
     matchesFilter,
+    proteinSummary,
 } from "@/logic/utils/SinglePeptideReport";
 
 /** A term of a functional table, with its code as in the data and its namespace. */
@@ -553,6 +574,11 @@ watch(hasResult, async result => {
     }
 });
 
+// Matched proteins
+
+const proteinFilter = ref("");
+const proteinLine = computed(() => proteinSummary(assay.proteins.length, cutoffUsed.value));
+
 // On this page
 
 const header = (title: string, slug: string, level: number, children: MarkdownHeader[] = []): MarkdownHeader => ({
@@ -562,6 +588,7 @@ const header = (title: string, slug: string, level: number, children: MarkdownHe
 // "On this page" has the headings of the result, and none without a result.
 useSinglePeptideHeaders(computed(() => hasResult.value ? [
     header("Function", "function", 2, annotations.value.map(annotation => header(annotation.title, annotation.slug, 3))),
+    header("Matched proteins", "proteins", 2)
 ] : []));
 </script>
 

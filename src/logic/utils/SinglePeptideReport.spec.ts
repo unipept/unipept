@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analysisFailure, analysisFailureMessage, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, annotationCode, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter } from "@/logic/utils/SinglePeptideReport";
+import { analysisFailure, analysisFailureMessage, goChartSubtitle, quickGoChartUrl, quickGoUrl, proteinCount, annotationCode, annotationReferences, byAnnotationCount, annotationCounts, annotationSummary, annotationUrl, interproCategoryName, matchesFilter, proteinSummary } from "@/logic/utils/SinglePeptideReport";
 
 describe("annotationSummary", () => {
     it("gives the share of annotated proteins", () => {
@@ -20,6 +20,14 @@ describe("annotationSummary", () => {
     it("refers to the first proteins when the API limits the matches", () => {
         expect(annotationSummary(9153, 10000, "an annotation", true))
             .toBe("9\u2009153 of the first 10\u2009000 matched proteins have an annotation");
+    });
+});
+
+describe("proteinSummary", () => {
+    it("counts the UniProt entries", () => {
+        expect(proteinSummary(4)).toBe("4 UniProt entries");
+        expect(proteinSummary(1)).toBe("1 UniProt entry");
+        expect(proteinSummary(10000, true)).toBe("More than 10 000 UniProt entries");
     });
 });
 
@@ -67,6 +75,32 @@ describe("interproCategoryName", () => {
         expect(interproCategoryName("Homologous superfamily")).toBe("homologous superfamily");
         expect(interproCategoryName("domain", true)).toBe("Domain");
         expect(interproCategoryName("ptm")).toBe("PTM");
+    });
+});
+
+describe("byAnnotationCount", () => {
+    const protein = (id: string, go: number, ec: number, ipr: number) => ({
+        id,
+        annotations: { go: Array(go).fill("go"), ec: Array(ec).fill("ec"), ipr: Array(ipr).fill("ipr") }
+    });
+
+    it("puts the proteins with the most annotations first and keeps the order of a tie", () => {
+        const proteins = [protein("a", 0, 0, 0), protein("b", 1, 0, 1), protein("c", 2, 1, 0), protein("d", 0, 0, 2)];
+        expect(byAnnotationCount(proteins).map(p => p.id)).toEqual(["c", "b", "d", "a"]);
+        expect(proteins.map(p => p.id)).toEqual(["a", "b", "c", "d"]);
+    });
+});
+
+describe("annotationReferences", () => {
+    it("adds the prefix of the kind to a reference without it", () => {
+        expect(annotationReferences("EC", ["EC:4.2.1.46", "1.1.1.1"])).toEqual(["EC:4.2.1.46", "EC:1.1.1.1"]);
+        expect(annotationReferences("GO", ["GO:0005524"])).toEqual(["GO:0005524"]);
+        expect(annotationReferences("IPR", ["IPR005888"])).toEqual(["IPR:IPR005888"]);
+    });
+
+    it("leaves out empty and repeated references", () => {
+        expect(annotationReferences("EC", [""])).toEqual([]);
+        expect(annotationReferences("IPR", ["IPR005888", " ", "IPR005888"])).toEqual(["IPR:IPR005888"]);
     });
 });
 
