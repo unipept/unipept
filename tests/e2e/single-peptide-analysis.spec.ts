@@ -1,4 +1,8 @@
 import {test, expect} from './fixtures';
+import type {Locator, Page} from '@playwright/test';
+
+/** The card of a part of the function. */
+const part = (page: Page, id: string) => page.locator('section', {has: page.locator(`h3#${id}`)});
 
 test('Single Peptide Analysis works', async ({page}) => {
     await page.goto('/spa');
@@ -20,6 +24,165 @@ test('Single Peptide Analysis works', async ({page}) => {
     const lineage = page.getByRole('list', {name: 'Lineage'});
     await expect(lineage.getByRole('listitem').filter({hasText: 'family · LCA'})).toContainText('Saccharomycetaceae');
     await expect(lineage.getByRole('link', {name: /5 genera/})).toBeVisible();
+    await expect(page.getByText('GO terms').first()).toBeVisible();
+    await expect(page.getByText('EC numbers').first()).toBeVisible();
+    await expect(page.getByText('InterPro').first()).toBeVisible();
+});
+
+/** Whether the visualisation of a card has the size of its box. */
+const fills = (card: Locator) => card.locator('.spa-report__chart').evaluate(box => {
+    const svg = box.querySelector('svg')?.getBoundingClientRect();
+    const outer = box.getBoundingClientRect();
+    return !!svg && Math.abs(svg.width - outer.width) < 1 && Math.abs(svg.height - outer.height) < 1;
+});
+
+test('Single Peptide Analysis shows the functional annotations in a part per kind', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const fn = page.locator('section', {has: page.locator('h2#function')});
+    await expect(fn).toContainText('3 of the 4 matched proteins have an annotation', {timeout: 30000});
+
+    // The overview has a line per kind of annotation, with a link to its part
+    const overview = fn.locator('.spa-report__overview');
+    await expect(overview.getByRole('link', {name: 'GO terms'})).toHaveAttribute('href', /equate=true#go-terms$/);
+    await expect(overview).toContainText('3 proteins · 5 terms');
+    await expect(overview).toContainText('0 proteins · 0 numbers');
+    await expect(overview).toContainText('3 proteins · 4 entries');
+
+    // The parts are cards of their own below the Function card, as ranked rows without a header row
+    const go = part(page, 'go-terms');
+    await expect(fn.locator('h3')).toHaveCount(0);
+    await expect(go.locator('h3#go-terms')).toBeVisible();
+    await expect(go.locator('.spa-section__result')).toHaveText('3 proteins · 5 terms');
+    await expect(part(page, 'interpro').locator('.spa-section__result')).toHaveText('3 proteins · 4 entries');
+    await expect(go.getByRole('columnheader')).toHaveCount(0);
+    await expect(go.getByRole('listitem').first()).toContainText('3 proteins');
+    await go.getByRole('button', {name: /Molecular function/}).click();
+    await expect(go.getByText('ATP binding')).toBeVisible();
+
+    const ec = part(page, 'ec-numbers');
+    await expect(ec).toContainText('No matched protein has an EC number.');
+    await expect(ec.getByRole('list')).toHaveCount(0);
+    await expect(ec.getByRole('button')).toHaveCount(0);
+});
+
+test('Single Peptide Analysis puts the controls of a card in rows of their own on a phone', async ({page}) => {
+    await page.setViewportSize({width: 390, height: 900});
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const go = part(page, 'go-terms');
+    const namespace = go.getByRole('button', {name: /^GO namespace/});
+    await expect(namespace).toHaveAttribute('aria-haspopup', 'listbox', {timeout: 30000});
+    await expect(go.getByRole('button', {name: /^Molecular function/})).toHaveCount(0);
+
+    await namespace.click();
+    await page.getByRole('option', {name: 'Molecular function (4)'}).click();
+    await expect(go.getByRole('list')).toContainText('ATP binding');
+
+    // The bar and the count are below the name
+    const row = go.getByRole('listitem').first();
+    const name = await row.locator('strong').boundingBox();
+    const count = await row.getByText(/^\d+ proteins?$/).boundingBox();
+    expect(count!.y).toBeGreaterThan(name!.y + name!.height);
+
+    // No header or card content is wider than its card
+    for (const head of await page.locator('.spa-section__head').all()) {
+        expect(await head.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
+    for (const card of await page.locator('.spa-section').all()) {
+        expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
+
+    // With room, the namespaces are a switch again
+    await page.setViewportSize({width: 1500, height: 900});
+    await expect(go.getByRole('button', {name: /^Molecular function/})).toBeVisible();
+    await expect(go.locator('.control-select')).toHaveCount(0);
+});
+
+test('Single Peptide Analysis shows five rows per page in a functional table', async ({page}) => {
+    await page.goto('/spa/AALTER?equate=true');
+
+    const go = part(page, 'go-terms');
+    await go.getByRole('button', {name: /^Molecular function/}).click({timeout: 60000});
+    await expect(go.getByRole('listitem')).toHaveCount(5);
+    await expect(go.getByRole('listitem').first()).toContainText(/\d proteins$/);
+    await expect(go.getByText('1–5 of 6')).toBeVisible();
+    await expect(go.getByRole('button', {name: 'Previous page'})).toBeDisabled();
+
+    await go.getByRole('button', {name: 'Next page'}).click();
+    await expect(go.getByRole('listitem')).toHaveCount(1);
+    await expect(go.getByText('6–6 of 6')).toBeVisible();
+
+    // A filter starts at the first page, and a single page has no pager
+    await go.getByLabel('Filter the GO terms').fill('binding');
+    await expect(go.getByRole('button', {name: 'Next page'})).toHaveCount(0);
+
+    // Without more than five rows, a part has no pager
+    await expect(part(page, 'interpro').getByRole('listitem')).toHaveCount(3);
+    await expect(part(page, 'interpro').getByRole('button', {name: 'Next page'})).toHaveCount(0);
+});
+
+test('Single Peptide Analysis filters InterPro on a category', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const ipr = part(page, 'interpro');
+    await expect(ipr.getByRole('listitem')).toHaveCount(4, {timeout: 30000});
+    await ipr.getByRole('button', {name: /^InterPro category/}).click();
+    await expect(page.getByRole('option', {name: 'All categories (4)'})).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('option', {name: 'Active site (0)'})).toHaveAttribute('aria-disabled', 'true');
+    // The keys skip the categories without entries
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('option', {name: 'Family (1)'})).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(ipr.getByRole('button', {name: /^InterPro category/})).toBeFocused();
+    await expect(ipr.getByRole('listitem')).toHaveCount(1);
+    await expect(ipr.getByRole('list')).toContainText('GroES chaperonin family');
+    await expect(ipr.getByRole('listitem').locator('.ranked-terms__detail')).toHaveText('family');
+});
+
+test('Single Peptide Analysis shows the EC numbers as a table or as a tree', async ({page}) => {
+    await page.goto('/spa/AALTER?equate=true');
+
+    const ec = part(page, 'ec-numbers');
+    await expect(ec.getByRole('list')).toBeVisible({timeout: 60000});
+
+    const height = async () => (await ec.boundingBox())!.height;
+    const first = await height();
+
+    await ec.getByRole('button', {name: 'Tree', exact: true}).click();
+    await expect(ec.getByRole('list')).toHaveCount(0);
+    await expect(ec.locator('.spa-report__chart svg')).toBeVisible();
+    await expect.poll(() => fills(ec)).toBe(true);
+    // Each EC class has the colour of its branch, not the grey of a node without colour
+    await expect.poll(() => ec.locator('.spa-report__chart svg circle').evaluateAll(circles => circles
+        .map(circle => getComputedStyle(circle).fill)
+        .filter(fill => fill !== 'rgb(170, 170, 170)' && fill !== 'rgb(255, 255, 255)').length)).toBeGreaterThan(0);
+    await expect(ec.locator('.spa-section__actions').getByRole('button', {name: 'Reset the view'})).toBeVisible();
+    await expect(ec.locator('.control-bar')).toBeHidden();
+
+    // Back to the table, the card has its first height again
+    await ec.getByRole('button', {name: 'Table', exact: true}).click();
+    await expect(ec.getByRole('list')).toBeVisible();
+    await expect.poll(height).toBe(first);
+});
+
+test('Single Peptide Analysis marks the links in its tables as the docs do', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    const ipr = part(page, 'interpro');
+    const code = ipr.getByRole('link', {name: 'IPR:020818'});
+    await expect(code).toHaveClass(/docs-link/, {timeout: 30000});
+    await expect(code).toHaveAttribute('target', '_blank');
+});
+
+test('Single Peptide Analysis follows a link to a part of the report after the analysis', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true#interpro');
+
+    const heading = page.locator('h3#interpro');
+    await expect(heading).toBeVisible({timeout: 30000});
+    await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(300);
+    await expect(page.locator('.spa-frame__toc .docs-toc__link--active')).toHaveText('InterPro');
 });
 
 test('Single Peptide Analysis reports a peptide without matches', async ({page}) => {
@@ -76,6 +239,9 @@ test('Single Peptide Analysis shows the warning about the limit of the API only 
     release();
     await expect(warning).toBeVisible({timeout: 30000});
     await expect(page.locator('.spa-search__progress')).toHaveCount(0);
+    // Below the warning and the facts, a line separates the header from the cards
+    const line = (await page.locator('.spa-report__divider').boundingBox())!;
+    expect(line.y).toBeGreaterThan((await warning.boundingBox())!.y);
     expect((await page.locator('.docs-callout').boundingBox())!.width).toBeLessThanOrEqual(720);
 });
 
@@ -236,10 +402,43 @@ test('Single Peptide Analysis keeps the search bar from the home page to a resul
     // One h1, the page title, and no heading with the peptide, which is in the search bar
     await expect(page.getByRole('heading', {level: 1})).toHaveText('Single Peptide Analysis');
     await expect(page.getByRole('heading', {name: 'AALTER', exact: true})).toHaveCount(0);
+    await expect(page.locator('.spa-frame__toc')).toBeVisible();
+    const toc = (await page.locator('.spa-frame__toc').boundingBox())!;
+    expect(Math.abs(toc.y - (await title.boundingBox())!.y)).toBeLessThan(2);
 
     await page.goBack();
     await expect(page).toHaveURL(/.*\/spa$/);
     await expect(page.getByText('What you get')).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Single Peptide Analysis'})).toBeVisible();
     await expect(page.locator('.spa-search[data-test-mark="home"]')).toHaveCount(1);
+});
+
+test('Single Peptide Analysis moves On this page into a menu in the bar below 1280 px', async ({page}) => {
+    await page.setViewportSize({width: 1000, height: 900});
+    // The last data of the analysis comes later, so that the test sees the page while it loads
+    let release = () => {};
+    const held = new Promise<void>(resolve => release = resolve);
+    await page.route('**/private_api/interpros', async route => {
+        await held;
+        await route.continue();
+    });
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+
+    // The title has the same place while the peptide is analysed and with the result
+    const title = page.locator('.spa-page__title');
+    await expect(page.getByRole('status')).toHaveText('Analysing MDGTEYIIVK', {timeout: 30000});
+    const loading = (await title.boundingBox())!.y;
+    release();
+    await expect(page.getByText('Lowest common ancestor').first()).toBeVisible({timeout: 30000});
+    expect((await title.boundingBox())!.y).toBe(loading);
+
+    // The bar is at the top of the page, above the title
+    const top = (await page.locator('.docs-layout__bar').boundingBox())!;
+    expect(top.y + top.height).toBeLessThanOrEqual((await title.boundingBox())!.y);
+
+    await expect(page.locator('.spa-frame__toc')).toBeHidden();
+    await page.locator('.docs-layout__bar-toc').click();
+    const menu = page.locator('.docs-layout__toc-menu');
+    await expect(menu).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll').toBe(true);
 });

@@ -831,6 +831,56 @@ button.docs-menu__item {
 }
 
 /*
+ * Rows of a list in a card, such as the terms of an annotation or the matched proteins: a line between the rows, the
+ * name on top and a small line below it with a code. The pager is below the rows.
+ */
+.docs-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.docs-rows > li + li {
+    border-top: 1px solid var(--docs-border);
+}
+
+.docs-row {
+    display: grid;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 52px;
+    padding: 8px 16px;
+}
+
+.docs-row__name {
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.docs-row__name > strong {
+    display: block;
+    font-weight: 500;
+    color: var(--docs-text-strong);
+    overflow-wrap: anywhere;
+}
+
+.docs-row__meta {
+    font-size: 12px;
+    color: var(--docs-text-muted);
+}
+
+.docs-row__code {
+    font-family: var(--docs-font-mono);
+    font-size: 12px;
+}
+
+.docs-rows__pager {
+    padding: 8px 16px;
+    border-top: 1px solid var(--docs-border);
+}
+
+/*
  * Content that folds away: its height goes to zero and it fades out. A folded box keeps its content, hidden, also from
  * the keyboard and screen readers. Without motion, the content goes at once.
  */
