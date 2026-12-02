@@ -1,13 +1,15 @@
 <template>
     <div>
-        <v-menu
-            location="bottom start"
-            transition="docs-fade"
+        <control-menu
+            tag="nav"
+            menu-class="docs-section-switcher__menu"
+            :min-width="248"
+            menu-label="Documentation sections"
         >
             <template #activator="{ props: activator }">
                 <button
                     type="button"
-                    class="docs-section-switcher"
+                    class="docs-section-switcher docs-control docs-control--menu"
                     v-bind="activator"
                 >
                     <span
@@ -27,55 +29,51 @@
                     <v-icon
                         icon="mdi-unfold-more-horizontal"
                         size="18"
-                        class="docs-section-switcher__toggle"
+                        class="docs-control__toggle"
                     />
                 </button>
             </template>
-            <nav
-                aria-label="Documentation sections"
-                class="docs-section-switcher__menu"
+            <router-link
+                v-for="other in ordered"
+                :key="other.name"
+                :to="other.path"
+                :class="['docs-menu__item', { 'docs-menu__item--current': other.name === section.name }]"
+                :aria-current="other.name === section.name ? 'true' : undefined"
             >
-                <router-link
-                    v-for="other in ordered"
-                    :key="other.name"
-                    :to="other.path"
-                    :class="['docs-section-switcher__item', { 'docs-section-switcher__item--current': other.name === section.name }]"
-                    :aria-current="other.name === section.name ? 'true' : undefined"
-                >
-                    <v-icon
-                        v-if="other.icon"
-                        :icon="other.icon"
-                        size="18"
-                    />
-                    <span>{{ other.title }}</span>
-                    <span
-                        v-if="other.deprecated"
-                        class="docs-section-switcher__note"
-                    >Deprecated</span>
-                    <v-icon
-                        v-if="other.name === section.name"
-                        icon="mdi-check"
-                        size="16"
-                        class="docs-section-switcher__check"
-                    />
-                </router-link>
-                <router-link
-                    :to="docsHubBreadcrumb.path!"
-                    class="docs-section-switcher__item docs-section-switcher__all"
-                >
-                    <v-icon
-                        icon="mdi-view-grid-outline"
-                        size="18"
-                    />
-                    <span>All documentation</span>
-                </router-link>
-            </nav>
-        </v-menu>
+                <v-icon
+                    v-if="other.icon"
+                    :icon="other.icon"
+                    size="18"
+                />
+                <span>{{ other.title }}</span>
+                <span
+                    v-if="other.deprecated"
+                    class="docs-section-switcher__note"
+                >Deprecated</span>
+                <v-icon
+                    v-if="other.name === section.name"
+                    icon="mdi-check"
+                    size="16"
+                    class="docs-section-switcher__check"
+                />
+            </router-link>
+            <router-link
+                :to="docsHubBreadcrumb.path!"
+                class="docs-menu__item docs-section-switcher__all"
+            >
+                <v-icon
+                    icon="mdi-view-grid-outline"
+                    size="18"
+                />
+                <span>All documentation</span>
+            </router-link>
+        </control-menu>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import ControlMenu from "@/components/shared/ControlMenu.vue";
 import { docsHubBreadcrumb, orderDocsSections, type DocsSection } from "@/logic/docs/DocsSections";
 
 const props = defineProps<{
@@ -94,17 +92,11 @@ const ordered = computed(() => orderDocsSections(props.sections));
     gap: 10px;
     width: 100%;
     padding: 8px 10px;
-    border: 1px solid var(--docs-border);
     border-radius: 8px;
-    background: var(--docs-surface);
     font: inherit;
     text-align: left;
     color: var(--docs-text-strong);
     cursor: pointer;
-}
-
-.docs-section-switcher:hover {
-    background: var(--docs-surface-hover);
 }
 
 .docs-section-switcher__icon {
@@ -134,48 +126,6 @@ const ordered = computed(() => orderDocsSections(props.sections));
 .docs-section-switcher__title {
     font-size: 16px;
     font-weight: 600;
-}
-
-.docs-section-switcher__toggle {
-    margin-left: auto;
-    color: var(--docs-text-muted);
-}
-
-.docs-section-switcher__menu {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 248px;
-    padding: 6px;
-    border: 1px solid var(--docs-border);
-    border-radius: 8px;
-    background: var(--docs-surface);
-    box-shadow: 0 8px 24px rgb(var(--docs-shadow) / 12%);
-    font-size: 14px;
-}
-
-.docs-section-switcher__item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 6px;
-    color: var(--docs-text);
-    text-decoration: none;
-}
-
-.docs-section-switcher__item:hover {
-    background: var(--docs-surface-hover);
-}
-
-.docs-section-switcher__item--current {
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
-    font-weight: 600;
-}
-
-.docs-section-switcher__item--current:hover {
-    background: var(--docs-selected);
 }
 
 .docs-section-switcher__note {
