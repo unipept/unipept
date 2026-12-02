@@ -9,19 +9,19 @@
         v-else
         class="matched-proteins"
     >
-        <ul class="docs-rows">
+        <ul class="ui-rows">
             <li
                 v-for="protein of page"
                 :key="protein.id"
                 :class="{ 'matched-proteins--open': isOpen(protein.id) }"
             >
-                <div class="docs-row matched-proteins__row">
-                    <div class="docs-row__name matched-proteins__name">
+                <div class="ui-row matched-proteins__row">
+                    <div class="ui-row__name matched-proteins__name">
                         <strong>{{ protein.name }}</strong>
-                        <span class="docs-row__meta">
+                        <span class="ui-row__meta">
                             <a
                                 :href="`https://www.uniprot.org/uniprot/${protein.id}`"
-                                class="docs-link docs-row__code"
+                                class="ui-link ui-row__code"
                                 target="_blank"
                                 rel="noreferrer"
                             >{{ protein.id }}</a>
@@ -84,14 +84,14 @@
                             >
                                 <a
                                     :href="annotationUrl(kind.key, annotation.code)"
-                                    class="docs-link docs-row__code"
+                                    class="ui-link ui-row__code"
                                     target="_blank"
                                     rel="noreferrer"
                                 >{{ annotationCode(annotation.code) }}</a>
                                 {{ annotation.name }}
                                 <span
                                     v-if="annotation.namespace || proteinCount(kind.key, annotation.code) !== undefined"
-                                    class="docs-row__meta matched-proteins__share"
+                                    class="ui-row__meta matched-proteins__share"
                                 >
                                     {{ [
                                         annotation.namespace,
@@ -102,14 +102,14 @@
                         </ul>
                         <div
                             v-else
-                            class="docs-row__meta"
+                            class="ui-row__meta"
                         >
                             None
                         </div>
                         <button
                             v-if="protein.annotations[kind.key].length > SHOWN_ANNOTATIONS"
                             type="button"
-                            class="docs-link matched-proteins__more"
+                            class="ui-link matched-proteins__more"
                             :aria-expanded="showsAll(protein.id, kind.key)"
                             @click="toggleAll(protein.id, kind.key)"
                         >
@@ -124,7 +124,7 @@
         <control-pager
             v-if="filteredProteins.length > PAGE_SIZE"
             v-model="current"
-            class="docs-rows__pager"
+            class="ui-rows__pager"
             :total="filteredProteins.length"
             :size="PAGE_SIZE"
         />
@@ -312,7 +312,7 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     margin: 0;
     padding: 14px 16px 16px;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .matched-proteins__row {
@@ -320,19 +320,19 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
 }
 
 .matched-proteins--open > .matched-proteins__row {
-    background: var(--docs-surface-hover);
+    background: var(--ui-surface-hover);
 }
 
 .matched-proteins--go {
-    --kind: var(--docs-go);
+    --kind: var(--ui-go);
 }
 
 .matched-proteins--ec {
-    --kind: var(--docs-ec);
+    --kind: var(--ui-ec);
 }
 
 .matched-proteins--ipr {
-    --kind: var(--docs-ipr);
+    --kind: var(--ui-ipr);
 }
 
 .matched-proteins__tags {
@@ -347,13 +347,13 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 4px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.04em;
     white-space: nowrap;
-    color: var(--docs-text);
+    color: var(--ui-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -368,17 +368,17 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
 
 .matched-proteins__tag--none {
     border-style: dashed;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     opacity: 0.55;
 }
 
 .matched-proteins__tag--none::before {
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--docs-text-muted);
+    box-shadow: inset 0 0 0 1px var(--ui-text-muted);
 }
 
 .matched-proteins__toggle {
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 /* The annotations of an open row: a column per kind, on the grey ground. */
@@ -387,11 +387,11 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px 20px;
     padding: 12px 16px 16px;
-    border-top: 1px solid var(--docs-border);
-    background: var(--docs-surface-hover);
+    border-top: 1px solid var(--ui-border);
+    background: var(--ui-surface-hover);
     font-size: 13px;
     line-height: 1.35;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .matched-proteins__label {
@@ -403,7 +403,7 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
     font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .matched-proteins__annotations {

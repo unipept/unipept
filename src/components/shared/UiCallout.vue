@@ -1,5 +1,5 @@
 <template>
-    <div :class="['docs-callout', type, 'custom-block']">
+    <div :class="['ui-callout', type, 'custom-block']">
         <component
             :is="titleTag"
             class="custom-block-title"
@@ -9,7 +9,7 @@
         <slot />
         <div
             v-if="$slots.actions"
-            class="docs-callout__actions"
+            class="ui-callout__actions"
         >
             <slot name="actions" />
         </div>
@@ -34,15 +34,15 @@ withDefaults(defineProps<{
 </script>
 
 <style scoped>
-.docs-callout__actions {
+.ui-callout__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 12px;
 }
 
-.docs-callout__actions :deep(.v-btn) {
-    border-radius: var(--docs-control-radius);
+.ui-callout__actions :deep(.v-btn) {
+    border-radius: var(--ui-control-radius);
     letter-spacing: normal;
     text-transform: none;
 }

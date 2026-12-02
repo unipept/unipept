@@ -31,7 +31,7 @@
                 :key="parameter.name"
                 v-model="own.lists[parameter.name]"
                 :label="`${parameter.name}, one per line`"
-                class="api-panel__list docs-field"
+                class="api-panel__list ui-field"
                 density="compact"
                 variant="outlined"
                 rows="3"
@@ -240,7 +240,7 @@ onMounted(() => {
 .api-panel__label {
     display: block;
     margin-bottom: 6px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -249,12 +249,12 @@ onMounted(() => {
 
 /* Lists are typed in a monospace font, as in a request. */
 .api-panel__list :deep(textarea) {
-    font-family: var(--docs-font-mono);
+    font-family: var(--ui-font-mono);
     font-size: 13px;
 }
 
 .api-panel__description {
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 13px;
 }
 
@@ -267,9 +267,9 @@ onMounted(() => {
     flex-direction: column;
     gap: 12px;
     padding: 12px 14px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
+    background: var(--ui-surface);
 }
 
 .api-panel__checks {
@@ -286,7 +286,7 @@ onMounted(() => {
 
 .api-panel__hint {
     margin: 0 !important;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 12px;
 }
 
@@ -295,15 +295,15 @@ onMounted(() => {
     padding: 4px 12px;
     border: 0;
     border-radius: 6px;
-    background: var(--docs-action);
-    color: var(--docs-on-action);
+    background: var(--ui-action);
+    color: var(--ui-on-action);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
 }
 
 .api-panel__try:focus-visible {
-    outline: 2px solid var(--docs-code-bright);
+    outline: 2px solid var(--ui-code-bright);
     outline-offset: 2px;
 }
 </style>

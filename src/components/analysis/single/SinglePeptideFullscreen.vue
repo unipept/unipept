@@ -58,7 +58,7 @@ defineExpose({ toggle, isFullscreen });
 .spa-fullscreen--on {
     display: flex;
     flex-direction: column;
-    background: var(--docs-surface);
+    background: var(--ui-surface);
 }
 
 .spa-fullscreen__bar {
@@ -68,8 +68,8 @@ defineExpose({ toggle, isFullscreen });
     justify-content: space-between;
     gap: 16px;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--docs-border);
-    background: var(--docs-surface);
+    border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-surface);
 }
 
 /* One line, cut off with an ellipsis; the title attribute holds the full text. */
@@ -79,7 +79,7 @@ defineExpose({ toggle, isFullscreen });
     font-size: 14px;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .spa-fullscreen__controls {

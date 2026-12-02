@@ -19,7 +19,7 @@ describe("SinglePeptideInterproCard", () => {
 
         expect(html).toContain("3 proteins · 3 entries");
         expect(html).toContain('aria-label="InterPro category, All categories (3)"');
-        expect([...html.matchAll(/<a [^>]*class="docs-link docs-row__code"[^>]*>([^<]+)</g)].map(m => m[1]))
+        expect([...html.matchAll(/<a [^>]*class="ui-link ui-row__code"[^>]*>([^<]+)</g)].map(m => m[1]))
             .toEqual(["IPR:020818", "IPR:011032", "IPR:037124"]);
         expect([...html.matchAll(/ranked-terms__detail[^>]*>([^<]+)</g)].map(m => m[1].trim()))
             .toEqual(["family", "homologous superfamily", "homologous superfamily"]);

@@ -37,7 +37,7 @@ describe("SinglePeptideHeader", () => {
         const assay = fakePeptideAssay({ proteins, lca: 1, data: { cutoffUsed: true } });
         const html = await renderComponent(SinglePeptideHeader, { assay }, {}, [ontologyWith({ taxa })]);
 
-        expect(html).toMatch(/<div class="docs-callout warning custom-block"[^>]*><p class="custom-block-title"[^>]*>Not all matched proteins<\/p>/);
+        expect(html).toMatch(/<div class="ui-callout warning custom-block"[^>]*><p class="custom-block-title"[^>]*>Not all matched proteins<\/p>/);
         expect(html).toContain("The results below use the first 3 matched proteins");
         expect(fact(html, "Lowest common ancestor")).toBe("root");
         expect(fact(html, "UniProt entries")).toBe("&gt; 3");

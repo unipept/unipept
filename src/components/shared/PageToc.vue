@@ -3,12 +3,12 @@
         v-if="headings.length > 0"
         :aria-labelledby="title ? titleId : undefined"
         :aria-label="title ? undefined : 'On this page'"
-        class="docs-toc"
+        class="page-toc"
     >
         <div
             v-if="title"
             :id="titleId"
-            class="docs-toc__title"
+            class="page-toc__title"
         >
             On this page
         </div>
@@ -16,7 +16,7 @@
             v-for="heading in headings"
             :key="heading.slug"
             :to="{ query: route.query, hash: `#${heading.slug}` }"
-            :class="['docs-toc__link', `docs-toc__link--level-${heading.level}`, { 'docs-toc__link--active': heading.slug === active }]"
+            :class="['page-toc__link', `page-toc__link--level-${heading.level}`, { 'page-toc__link--active': heading.slug === active }]"
             :aria-current="heading.slug === active ? 'location' : undefined"
         >
             {{ heading.title }}
@@ -46,36 +46,36 @@ const active = useActiveHeading(computed(() => headings.value.map(heading => hea
 </script>
 
 <style scoped>
-.docs-toc {
+.page-toc {
     font-size: 14px;
 }
 
-.docs-toc__title {
+.page-toc__title {
     margin-bottom: 8px;
     font-weight: 600;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
-.docs-toc__link {
+.page-toc__link {
     display: block;
     padding: 4px 0 4px 12px;
-    border-left: 2px solid var(--docs-border);
+    border-left: 2px solid var(--ui-border);
     line-height: 24px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     text-decoration: none;
 }
 
-.docs-toc__link--level-3 {
+.page-toc__link--level-3 {
     padding-left: 24px;
 }
 
-.docs-toc__link:hover {
-    color: var(--docs-text-strong);
+.page-toc__link:hover {
+    color: var(--ui-text-strong);
 }
 
-.docs-toc__link--active {
-    border-left-color: var(--docs-selected-border);
-    color: var(--docs-selected-text);
+.page-toc__link--active {
+    border-left-color: var(--ui-selected-border);
+    color: var(--ui-selected-text);
     font-weight: 500;
 }
 </style>

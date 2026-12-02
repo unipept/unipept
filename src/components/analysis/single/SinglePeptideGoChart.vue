@@ -24,7 +24,7 @@
             <v-progress-circular
                 v-else
                 class="spa-go-chart__spinner"
-                color="var(--docs-text-muted)"
+                color="var(--ui-text-muted)"
                 indeterminate
                 size="20"
                 width="2"
@@ -98,7 +98,7 @@
                         >
                             The QuickGO chart is not available.
                             <a
-                                class="docs-link"
+                                class="ui-link"
                                 :href="quickGoUrl(codes)"
                                 target="_blank"
                                 rel="noopener"
@@ -117,7 +117,7 @@
                         <v-progress-circular
                             v-else
                             class="spa-go-chart__spinner"
-                            color="var(--docs-text-muted)"
+                            color="var(--ui-text-muted)"
                             indeterminate
                             size="24"
                             width="2"
@@ -131,7 +131,7 @@
                             class="spa-go-chart__term"
                         >
                             <a
-                                class="docs-link docs-row__code"
+                                class="ui-link ui-row__code"
                                 :href="term.url"
                                 target="_blank"
                                 rel="noreferrer"
@@ -150,7 +150,7 @@
                 >
                     <span>Chart by QuickGO, EMBL-EBI</span>
                     <a
-                        class="docs-link"
+                        class="ui-link"
                         :href="quickGoUrl(codes)"
                         target="_blank"
                         rel="noopener"
@@ -333,7 +333,7 @@ const download = async () => {
     margin-top: 6px;
     font-size: 12px;
     line-height: 1.4;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     text-align: center;
 }
 
@@ -345,15 +345,15 @@ const download = async () => {
     width: 100%;
     min-height: 120px;
     padding: 6px;
-    border: 1px solid var(--docs-border);
-    border-radius: var(--docs-control-radius);
-    background: var(--docs-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-control-radius);
+    background: var(--ui-surface);
     cursor: zoom-in;
     transition: background-color 0.15s;
 }
 
 .spa-go-chart__thumb:hover {
-    background: var(--docs-surface-hover);
+    background: var(--ui-surface-hover);
 }
 
 .spa-go-chart__thumb:focus-visible {
@@ -372,7 +372,7 @@ const download = async () => {
     margin: 0 !important;
     padding: 12px 0;
     font-size: 13px;
-    color: var(--docs-text-muted) !important;
+    color: var(--ui-text-muted) !important;
     text-align: center;
 }
 
@@ -381,11 +381,11 @@ const download = async () => {
     flex-direction: column;
     max-height: calc(100vh - 32px);
     overflow: hidden;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
-    box-shadow: 0 8px 24px rgb(var(--docs-shadow) / 12%);
-    color: var(--docs-text);
+    background: var(--ui-surface);
+    box-shadow: 0 8px 24px rgb(var(--ui-shadow) / 12%);
+    color: var(--ui-text);
 }
 
 .spa-go-chart__head {
@@ -395,7 +395,7 @@ const download = async () => {
     justify-content: space-between;
     gap: 12px;
     padding: 12px 12px 12px 20px;
-    border-bottom: 1px solid var(--docs-border);
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .spa-go-chart__heading {
@@ -407,14 +407,14 @@ const download = async () => {
     font-size: 17px;
     font-weight: 500;
     line-height: 1.4;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .spa-go-chart__subtitle {
     margin: 0 !important;
     font-size: 13px;
     line-height: 1.4;
-    color: var(--docs-text-muted) !important;
+    color: var(--ui-text-muted) !important;
 }
 
 .spa-go-chart__tools {
@@ -424,10 +424,10 @@ const download = async () => {
 }
 
 .spa-go-chart__close {
-    width: var(--docs-control-height);
-    height: var(--docs-control-height);
-    border-radius: var(--docs-control-radius);
-    color: var(--docs-text-muted);
+    width: var(--ui-control-height);
+    height: var(--ui-control-height);
+    border-radius: var(--ui-control-radius);
+    color: var(--ui-text-muted);
 }
 
 .spa-go-chart__body {
@@ -450,7 +450,7 @@ const download = async () => {
     justify-content: center;
     min-height: 160px;
     padding: 12px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 6px;
     background: #ffffff;
 }
@@ -484,7 +484,7 @@ const download = async () => {
 }
 
 .spa-go-chart__count {
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -497,9 +497,9 @@ const download = async () => {
     justify-content: space-between;
     gap: 8px 16px;
     padding: 12px 20px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>
 

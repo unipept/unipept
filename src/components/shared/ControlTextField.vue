@@ -1,6 +1,6 @@
 <template>
     <v-text-field
-        :class="['control-field', 'docs-field', { 'control-field--large': large }]"
+        :class="['control-field', 'ui-field', { 'control-field--large': large }]"
         density="compact"
         variant="outlined"
         hide-details
@@ -31,10 +31,10 @@ defineProps<{
 
 <style scoped>
 .control-field {
-    --v-input-control-height: var(--docs-control-height);
+    --v-input-control-height: var(--ui-control-height);
 }
 
 .control-field--large {
-    --v-input-control-height: var(--docs-control-height-large);
+    --v-input-control-height: var(--ui-control-height-large);
 }
 </style>

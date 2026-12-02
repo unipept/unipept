@@ -1,6 +1,6 @@
 /*
  * The content of a Markdown page of the docs: text, tables, code blocks, code groups, and the parts of callouts that
- * only the Markdown has. The tokens and the shared styles are in docs-tokens.css and docs-controls.css.
+ * only the Markdown has. The tokens and the shared styles are in ui-tokens.css and ui.css.
  */
 
 /* Text */
@@ -34,16 +34,16 @@
 
 .vp-doc :is(h2, h3, h4) {
     position: relative;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-weight: 600;
     line-height: 1.3;
-    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--docs-bar-height, 0px) + 24px);
+    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--ui-bar-height, 0px) + 24px);
 }
 
 .vp-doc h2 {
     margin: 48px 0 16px;
     padding-top: 24px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     font-size: 24px;
 }
 
@@ -63,7 +63,7 @@
     left: 0;
     margin-left: -0.87em;
     padding-right: 0.23em;
-    color: var(--docs-link);
+    color: var(--ui-link);
     text-decoration: none;
     opacity: 0;
 }
@@ -88,14 +88,14 @@
 
 .vp-doc blockquote {
     padding-left: 16px;
-    border-left: 4px solid var(--docs-border);
-    color: var(--docs-text-muted);
+    border-left: 4px solid var(--ui-border);
+    color: var(--ui-text-muted);
 }
 
 .vp-doc hr {
     margin: 32px 0;
     border: 0;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
 }
 
 /* Tables */
@@ -110,13 +110,13 @@
 
 .vp-doc :is(th, td) {
     padding: 8px 14px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     text-align: left;
     vertical-align: top;
 }
 
 .vp-doc th {
-    background: var(--docs-surface-hover);
+    background: var(--ui-surface-hover);
     font-weight: 600;
 }
 
@@ -126,17 +126,17 @@
     overflow-wrap: anywhere;
     padding: 2px 6px;
     border-radius: 4px;
-    background: var(--docs-inline-code-bg);
-    font-family: var(--docs-font-mono);
+    background: var(--ui-inline-code-bg);
+    font-family: var(--ui-font-mono);
     font-size: 0.875em;
 }
 
 .vp-doc div[class*="language-"] {
     margin: 16px 0;
     overflow: hidden;
-    border: 1px solid var(--docs-code-header);
+    border: 1px solid var(--ui-code-header);
     border-radius: 8px;
-    background: var(--docs-code-dark);
+    background: var(--ui-code-dark);
 }
 
 .vp-doc .code-header {
@@ -146,8 +146,8 @@
     gap: 8px;
     min-height: 40px;
     padding: 6px 8px 6px 14px;
-    background: var(--docs-code-header);
-    color: var(--docs-code-label);
+    background: var(--ui-code-header);
+    color: var(--ui-code-label);
     font-size: 13px;
 }
 
@@ -157,27 +157,27 @@
     padding: 4px 10px;
     border: 0;
     border-radius: 6px;
-    background: var(--docs-code-button);
-    color: var(--docs-code-light);
+    background: var(--ui-code-button);
+    color: var(--ui-code-light);
     font: inherit;
     cursor: pointer;
 }
 
 .vp-doc .code-header button.copy:hover {
-    background: var(--docs-code-button-hover);
+    background: var(--ui-code-button-hover);
 }
 
 .vp-doc .code-header button.copy:focus-visible {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: 2px;
 }
 
 .vp-doc .code-header button.copy.copied {
-    background: var(--docs-code-success);
+    background: var(--ui-code-success);
 }
 
 .vp-doc .code-header button.copy.failed {
-    background: var(--docs-code-failure);
+    background: var(--ui-code-failure);
 }
 
 .vp-doc div[class*="language-"] pre {
@@ -185,8 +185,8 @@
     padding: 14px 18px 16px;
     overflow-x: auto;
     background: transparent !important;
-    color: var(--docs-code-text);
-    font-family: var(--docs-font-mono);
+    color: var(--ui-code-text);
+    font-family: var(--ui-font-mono);
     font-size: 13.5px;
     line-height: 1.6;
 }
@@ -201,9 +201,9 @@
     position: relative;
     margin: 16px 0;
     overflow: hidden;
-    border: 1px solid var(--docs-code-header);
+    border: 1px solid var(--ui-code-header);
     border-radius: 8px;
-    background: var(--docs-code-dark);
+    background: var(--ui-code-dark);
 }
 
 .vp-doc .vp-code-group .tabs {
@@ -211,7 +211,7 @@
     flex-wrap: wrap;
     gap: 2px;
     padding: 6px 96px 0 6px;
-    background: var(--docs-code-header);
+    background: var(--ui-code-header);
 }
 
 .vp-doc .vp-code-group .tabs input {
@@ -225,22 +225,22 @@
 .vp-doc .vp-code-group .tabs label {
     padding: 8px 14px;
     border-radius: 6px 6px 0 0;
-    color: var(--docs-code-muted);
+    color: var(--ui-code-muted);
     font-size: 13px;
     cursor: pointer;
 }
 
 .vp-doc .vp-code-group .tabs label:hover {
-    color: var(--docs-code-light);
+    color: var(--ui-code-light);
 }
 
 .vp-doc .vp-code-group .tabs input:checked + label {
-    background: var(--docs-code-dark);
-    color: var(--docs-code-bright);
+    background: var(--ui-code-dark);
+    color: var(--ui-code-bright);
 }
 
 .vp-doc .vp-code-group .tabs input:focus-visible + label {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: -2px;
 }
 

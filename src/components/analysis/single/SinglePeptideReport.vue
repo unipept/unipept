@@ -5,7 +5,7 @@
             class="d-sr-only"
         >{{ loading ? `Analysing ${peptide}` : "" }}</span>
 
-        <docs-callout
+        <ui-callout
             v-if="assay.status === AnalysisStatus.Failed"
             type="danger"
             :title="failureMessage.title"
@@ -25,16 +25,16 @@
                     Try again
                 </v-btn>
             </template>
-        </docs-callout>
+        </ui-callout>
 
         <div
             v-else-if="loading"
             class="spa-report__loading"
         />
 
-        <docs-callout
+        <ui-callout
             v-else-if="assay.proteins.length === 0"
-            class="docs-fade-in"
+            class="ui-fade-in"
             type="info"
             :title="`No UniProt entry contains ${peptide}`"
             title-tag="h2"
@@ -65,11 +65,11 @@
                     Search without the tryptic restriction
                 </v-btn>
             </template>
-        </docs-callout>
+        </ui-callout>
 
         <div
             v-else
-            class="spa-report docs-fade-in"
+            class="spa-report ui-fade-in"
         >
             <single-peptide-header :assay="assay" />
 
@@ -115,7 +115,7 @@ import SinglePeptideGoCard from "@/components/analysis/single/SinglePeptideGoCar
 import SinglePeptideEcCard from "@/components/analysis/single/SinglePeptideEcCard.vue";
 import SinglePeptideInterproCard from "@/components/analysis/single/SinglePeptideInterproCard.vue";
 import SinglePeptideProteinsCard from "@/components/analysis/single/SinglePeptideProteinsCard.vue";
-import DocsCallout from "@/components/shared/DocsCallout.vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
 import useReportAnnotations from "@/composables/useReportAnnotations";
 import { singlePeptideRoute } from "@/logic/utils/PeptideSequence";
 import { useSinglePeptideHeaders } from "@/composables/useSinglePeptideHeaders";
@@ -206,14 +206,14 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     margin: 0;
     padding: 14px 16px;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 /* Between the header and the cards, with the same space above and below it. */
 .spa-report__divider {
     margin: -12px 0;
     border: 0;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
 }
 
 /* While the peptide is analysed, the search bar shows the progress; this space keeps the footer down. */
@@ -221,7 +221,7 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     min-height: 360px;
 }
 
-.docs-callout .spa-report__details {
+.ui-callout .spa-report__details {
     margin: 16px 0 20px;
 }
 
@@ -232,7 +232,7 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
 }
 
 .spa-report__details summary:focus-visible {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: 2px;
 }
 
@@ -240,8 +240,8 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
     margin: 8px 0 0;
     padding: 8px 10px;
     border-radius: 4px;
-    background: var(--docs-surface);
-    font-family: var(--docs-font-mono);
+    background: var(--ui-surface);
+    font-family: var(--ui-font-mono);
     font-size: 13px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

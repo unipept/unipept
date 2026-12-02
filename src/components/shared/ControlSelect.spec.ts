@@ -14,7 +14,7 @@ describe("ControlSelect", () => {
     it("is a button that opens a listbox, named after its label and the chosen value", async () => {
         const html = await renderComponent(ControlSelect, { modelValue: 3, items, ariaLabel: "Request" });
 
-        expect(html).toMatch(/<button type="button" class="control-select docs-control docs-control--menu" aria-haspopup="listbox" aria-expanded="false"/);
+        expect(html).toMatch(/<button type="button" class="control-select ui-control ui-control--menu" aria-haspopup="listbox" aria-expanded="false"/);
         expect(html).toContain('aria-label="Request, Your own input…"');
         expect(html).toMatch(/control-select__text[^>]*>Your own input…<\/span>/);
     });

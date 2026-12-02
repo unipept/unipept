@@ -31,14 +31,14 @@
             >
                 <div
                     v-if="choice.dividerBefore && index > 0"
-                    class="docs-menu__divider"
+                    class="ui-menu__divider"
                     role="separator"
                 />
                 <button
                     type="button"
                     role="menuitem"
                     :aria-label="choice.subtitle ? `${choice.title}, ${choice.subtitle}` : choice.title"
-                    class="docs-menu__item control-download-menu__item"
+                    class="ui-menu__item control-download-menu__item"
                     @click="select(choice)"
                     @keydown="move"
                 >
@@ -142,12 +142,12 @@ const move = (event: KeyboardEvent) => {
 }
 
 .control-download-menu__title {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .control-download-menu__subtitle {
     font-size: 12px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums;
 }
 </style>

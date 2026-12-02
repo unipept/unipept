@@ -34,7 +34,7 @@ withDefaults(defineProps<{
     line-height: 18px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .spa-fact dd {
@@ -42,7 +42,7 @@ withDefaults(defineProps<{
     font-size: 22px;
     font-weight: 600;
     line-height: 1.3;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-variant-numeric: tabular-nums;
 }
 

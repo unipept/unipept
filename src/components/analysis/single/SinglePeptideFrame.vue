@@ -1,7 +1,7 @@
 <template>
-    <div :class="['docs-frame', 'spa-frame', { 'spa-frame--toc': hasToc }]">
-        <div :class="['docs-layout__bar', 'spa-frame__bar', { 'spa-frame__bar--empty': !hasToc }]">
-            <docs-toc-menu
+    <div :class="['ui-frame', 'spa-frame', { 'spa-frame--toc': hasToc }]">
+        <div :class="['ui-layout__bar', 'spa-frame__bar', { 'spa-frame__bar--empty': !hasToc }]">
+            <page-toc-menu
                 v-if="hasToc"
                 :headers="headers!"
             />
@@ -19,9 +19,9 @@
             <aside
                 v-if="hasToc"
                 ref="toc"
-                :class="['spa-frame__toc', 'docs-sticky-column', tocFade]"
+                :class="['spa-frame__toc', 'ui-sticky-column', tocFade]"
             >
-                <docs-toc :headers="headers!" />
+                <page-toc :headers="headers!" />
             </aside>
         </div>
     </div>
@@ -30,8 +30,8 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import type { MarkdownHeader } from "virtual:docs-pages";
-import DocsToc from "@/components/docs/DocsToc.vue";
-import DocsTocMenu from "@/components/docs/DocsTocMenu.vue";
+import PageToc from "@/components/shared/PageToc.vue";
+import PageTocMenu from "@/components/shared/PageTocMenu.vue";
 import useScrollFade from "@/composables/docs/useScrollFade";
 
 /**
@@ -52,7 +52,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 <style scoped>
 .spa-frame {
     container: spa-frame / inline-size;
-    color: var(--docs-text);
+    color: var(--ui-text);
 }
 
 /* The space between the top slot and the content: --spa-frame-gap, with a move when it changes. */
@@ -73,7 +73,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 }
 
 .spa-frame__grid--toc {
-    grid-template-columns: minmax(0, 1fr) var(--docs-toc-width);
+    grid-template-columns: minmax(0, 1fr) var(--ui-toc-width);
 }
 
 .spa-frame__main {
@@ -87,7 +87,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
  */
 @media (max-width: 1279.98px) {
     .spa-frame--toc {
-        --docs-bar-height: 44px;
+        --ui-bar-height: 44px;
     }
 
     .spa-frame__grid--toc {
@@ -100,9 +100,9 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 
     .spa-frame__bar {
         display: flex;
-        margin-right: calc(-1 * var(--docs-gutter));
-        margin-left: calc(-1 * var(--docs-gutter));
-        padding: 0 var(--docs-gutter);
+        margin-right: calc(-1 * var(--ui-gutter));
+        margin-left: calc(-1 * var(--ui-gutter));
+        padding: 0 var(--ui-gutter);
     }
 
     .spa-frame__bar--empty {

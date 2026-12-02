@@ -47,7 +47,7 @@ defineProps<{
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-side-menu__group:first-child {
@@ -58,7 +58,7 @@ defineProps<{
     display: block;
     padding: 6px 12px;
     border-radius: 6px;
-    color: var(--docs-text);
+    color: var(--ui-text);
     text-decoration: none;
 }
 
@@ -69,7 +69,7 @@ defineProps<{
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-side-menu__link--top + .docs-side-menu__group {
@@ -77,12 +77,12 @@ defineProps<{
 }
 
 .docs-side-menu__link:hover {
-    background: var(--docs-surface-hover);
+    background: var(--ui-surface-hover);
 }
 
 .docs-side-menu__link--active {
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
+    background: var(--ui-selected);
+    color: var(--ui-selected-text);
     font-weight: 600;
 }
 </style>

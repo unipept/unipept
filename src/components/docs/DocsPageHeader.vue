@@ -53,11 +53,11 @@ const breadcrumb = computed(() => docsBreadcrumb(props.section, props.page));
 .docs-page-header__breadcrumb {
     margin-bottom: 12px;
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-page-header__breadcrumb a {
-    color: var(--docs-link);
+    color: var(--ui-link);
     text-decoration: none;
 }
 
@@ -70,12 +70,12 @@ const breadcrumb = computed(() => docsBreadcrumb(props.section, props.page));
     font-size: 32px;
     font-weight: 600;
     line-height: 1.25;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .docs-page-header__subtitle {
     margin: 8px 0 0 !important;
     font-size: 18px;
-    color: var(--docs-text-muted) !important;
+    color: var(--ui-text-muted) !important;
 }
 </style>

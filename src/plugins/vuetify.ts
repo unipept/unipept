@@ -9,8 +9,8 @@ import "@mdi/font/css/materialdesignicons.css";
 import "@/styles/base.css";
 import "@/styles/main.scss";
 import "@/styles/unipept-icons.css";
-import "@/styles/docs-tokens.css";
-import "@/styles/docs-controls.css";
+import "@/styles/ui-tokens.css";
+import "@/styles/ui.css";
 
 // Composables
 import {createVuetify} from "vuetify"

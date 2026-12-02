@@ -14,14 +14,14 @@ test.describe('Documentation layout', () => {
 
         await expect(page.locator('.docs-layout__menu')).toBeVisible();
         await expect(page.locator('.docs-layout__toc')).toBeVisible();
-        await expect(page.locator('.docs-layout__bar')).toBeHidden();
+        await expect(page.locator('.ui-layout__bar')).toBeHidden();
     });
 
     test('shows the request panel next to the fields of an API page on a wide screen', async ({page}) => {
         await open(page, 1600, '/apidocs/pept2lca');
 
         await expect(page.locator('#api-panel')).toBeVisible();
-        await expect(page.locator('.docs-layout__bar')).toBeHidden();
+        await expect(page.locator('.ui-layout__bar')).toBeHidden();
     });
 
     test('moves On this page into a menu in the bar below 1280 px', async ({page}) => {
@@ -29,8 +29,8 @@ test.describe('Documentation layout', () => {
 
         await expect(page.locator('.docs-layout__toc')).toBeHidden();
         await expect(page.locator('.docs-layout__menu')).toBeVisible();
-        await page.locator('.docs-layout__bar-toc').click();
-        const menu = page.locator('.docs-layout__toc-menu');
+        await page.locator('.ui-layout__bar-toc').click();
+        const menu = page.locator('.ui-layout__toc-menu');
         await expect(menu).toBeVisible();
         await menu.getByRole('link', {name: 'Large requests'}).click();
         await expect(menu).toBeHidden();
@@ -80,11 +80,11 @@ test.describe('Documentation layout', () => {
         const menu = page.locator('.docs-layout__menu');
 
         expect(await menu.evaluate(element => getComputedStyle(element).scrollbarWidth)).toBe('none');
-        await expect(menu).toHaveClass(/docs-scroll-fade--bottom/);
-        await expect(menu).not.toHaveClass(/docs-scroll-fade--top/);
+        await expect(menu).toHaveClass(/ui-scroll-fade--bottom/);
+        await expect(menu).not.toHaveClass(/ui-scroll-fade--top/);
 
         await menu.evaluate(element => element.scrollTop = element.scrollHeight);
-        await expect(menu).toHaveClass(/docs-scroll-fade--top/);
-        await expect(menu).not.toHaveClass(/docs-scroll-fade--bottom/);
+        await expect(menu).toHaveClass(/ui-scroll-fade--top/);
+        await expect(menu).not.toHaveClass(/ui-scroll-fade--bottom/);
     });
 });
