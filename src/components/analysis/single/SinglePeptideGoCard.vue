@@ -1,0 +1,142 @@
+<template>
+    <single-peptide-section
+        id="go-terms"
+        :result="annotationCounts(annotation.annotated, annotation.rows.length, annotation.term)"
+        title="GO terms"
+        :level="3"
+        :view="goNamespace"
+    >
+        <template
+            v-if="annotation.rows.length > 0"
+            #actions="{ compact }"
+        >
+            <control-switch
+                key="switch"
+                v-model="goNamespace"
+                :items="goNamespaces.map(namespace => ({ value: namespace.namespace, title: namespace.title, count: namespace.rows.length }))"
+                :collapsed="compact"
+                aria-label="GO namespace"
+            />
+            <control-filter-field
+                key="filter"
+                v-model="goFilter"
+                aria-label="Filter the GO terms"
+            />
+            <control-table-download-menu
+                key="csv"
+                :save="format => downloadTable(peptide, annotation, goRows, format)"
+            />
+        </template>
+
+        <p
+            v-if="annotation.rows.length === 0"
+            class="spa-report__empty"
+        >
+            {{ annotation.line }}.
+        </p>
+        <p
+            v-else-if="selectedGoNamespace.rows.length === 0"
+            class="spa-report__empty"
+        >
+            No matched protein has a GO term for {{ selectedGoNamespace.title.toLowerCase() }}.
+        </p>
+        <div
+            v-else
+            class="spa-report__split"
+        >
+            <p
+                v-if="goRows.length === 0"
+                class="spa-report__empty"
+            >
+                No GO term matches "{{ goFilter }}"
+            </p>
+            <ranked-term-list
+                v-else
+                :terms="goRows"
+            />
+            <single-peptide-go-chart
+                class="spa-report__thumb"
+                :terms="selectedGoNamespace.rows"
+                :namespace="selectedGoNamespace.title"
+                :peptide="peptide"
+            />
+        </div>
+    </single-peptide-section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import SinglePeptideSection from "@/components/analysis/single/SinglePeptideSection.vue";
+import SinglePeptideGoChart from "@/components/analysis/single/SinglePeptideGoChart.vue";
+import RankedTermList from "@/components/analysis/single/RankedTermList.vue";
+import ControlSwitch from "@/components/shared/ControlSwitch.vue";
+import ControlFilterField from "@/components/shared/ControlFilterField.vue";
+import ControlTableDownloadMenu from "@/components/shared/ControlTableDownloadMenu.vue";
+import { type Annotation, filterRows, GO_NAMESPACES, useTermTableDownload } from "@/composables/useReportAnnotations";
+import { GoNamespace } from "@/logic/communicators/unipept/functional/GoResponse";
+import { annotationCounts } from "@/logic/utils/SinglePeptideReport";
+
+/**
+ * The GO terms card of the single peptide report: the terms of one namespace at a time as a ranked list with a filter,
+ * beside the QuickGO chart of the most frequent ones.
+ */
+const props = defineProps<{
+    annotation: Annotation;
+    peptide: string;
+}>();
+
+const { downloadTable } = useTermTableDownload();
+
+const goNamespaces = computed(() => GO_NAMESPACES.map(namespace => ({
+    ...namespace,
+    rows: props.annotation.rows.filter(row => row.namespace === namespace.namespace)
+})));
+
+const chosenGoNamespace = ref<GoNamespace>();
+const goNamespace = computed<GoNamespace>({
+    get: () => chosenGoNamespace.value
+        ?? (goNamespaces.value.find(namespace => namespace.rows.length > 0) ?? goNamespaces.value[0]).namespace,
+    set: namespace => chosenGoNamespace.value = namespace
+});
+const selectedGoNamespace = computed(() => goNamespaces.value.find(namespace => namespace.namespace === goNamespace.value)!);
+
+const goFilter = ref("");
+const goRows = computed(() => filterRows(selectedGoNamespace.value.rows, goFilter.value));
+</script>
+
+<style scoped>
+/*
+ * The table starts at the top. The QuickGO chart is centred on a higher table, and at the top beside a lower one,
+ * because a row is as high as its highest cell.
+ */
+.spa-report__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    gap: 0 16px;
+    align-items: start;
+    padding-right: 16px;
+}
+
+.spa-report__thumb {
+    display: flex;
+    align-self: center;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 12px 0;
+}
+
+@media (max-width: 640px) {
+    .spa-report__split {
+        grid-template-columns: minmax(0, 1fr);
+        padding-right: 0;
+    }
+
+    .spa-report__thumb {
+        justify-self: center;
+        width: 100%;
+        max-width: 240px;
+        padding: 12px 0 16px;
+    }
+}
+</style>
