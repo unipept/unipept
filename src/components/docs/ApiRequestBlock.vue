@@ -70,7 +70,7 @@ watch(() => props.requests.length, length => {
 }
 
 .api-request__tab:focus-visible {
-    outline: 2px solid var(--docs-accent);
+    outline: 2px solid var(--docs-action);
     outline-offset: 1px;
 }
 
