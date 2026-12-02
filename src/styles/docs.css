@@ -74,6 +74,9 @@
 
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
+    /* The height of the controls in a row: fields, selects, switches and buttons. */
+    --docs-control-height: 40px;
+    --docs-control-height-large: 48px;
     --docs-control-radius: 4px;
 }
 
@@ -195,6 +198,134 @@
 
 .docs-control--field:hover {
     border-color: var(--docs-border-strong);
+}
+
+.docs-control--menu:hover {
+    background: var(--docs-surface-hover);
+}
+
+/*
+ * A button whose menu is open is a selection: the soft amber, as the active item of a switch, also under the pointer.
+ * A button of the bar of a narrow page has no surface, so only its text takes the amber (see docs-layout__bar-button).
+ */
+.docs-control.docs-control--menu[aria-expanded="true"],
+.v-btn.control-icon-button[aria-expanded="true"] {
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
+}
+
+.v-btn.control-icon-button[aria-expanded="true"] .v-btn__overlay {
+    opacity: 0;
+}
+
+.docs-control--menu[aria-expanded="true"] .docs-control__toggle {
+    color: var(--docs-selected-text);
+}
+
+.docs-control__toggle {
+    margin-left: auto;
+    color: var(--docs-text-muted);
+}
+
+.docs-field .v-field {
+    border-radius: var(--docs-control-radius);
+    background: var(--docs-surface);
+}
+
+.docs-field .v-field__outline {
+    --v-field-border-opacity: 1;
+    color: var(--docs-border);
+}
+
+.docs-field .v-field:hover .v-field__outline {
+    color: var(--docs-border-strong);
+}
+
+.docs-field .v-field--focused .v-field__outline {
+    --v-field-border-width: 1px;
+}
+
+.docs-field.v-input--error .v-field .v-field__outline,
+.docs-field.v-input--error .v-field:hover .v-field__outline {
+    color: rgb(var(--v-theme-error));
+}
+
+/* The floating label is in the outline, but keeps the colour of text. */
+.docs-field .v-field__outline .v-label {
+    color: var(--docs-text-muted);
+}
+
+/* A menu of choices, such as the sections of the docs. The current choice is in the soft accent. */
+.docs-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--docs-border);
+    border-radius: 8px;
+    background: var(--docs-surface);
+    box-shadow: 0 8px 24px rgb(var(--docs-shadow) / 12%);
+    font-size: 14px;
+}
+
+.docs-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: var(--docs-text);
+    text-decoration: none;
+}
+
+/* An item that is a button looks as the other items. */
+button.docs-menu__item {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.docs-menu__item:hover {
+    background: var(--docs-surface-hover);
+}
+
+.docs-menu__item:active {
+    background: var(--docs-border);
+}
+
+.docs-menu__item:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-secondary));
+    outline-offset: -2px;
+}
+
+.docs-menu__item[aria-disabled="true"] {
+    color: var(--docs-text-muted);
+    opacity: 0.6;
+}
+
+.docs-menu__item[aria-disabled="true"]:hover {
+    background: none;
+}
+
+.docs-menu__item--current,
+.docs-menu__item--current:hover {
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
+    font-weight: 600;
+}
+
+.docs-menu__heading {
+    padding: 6px 10px 2px;
+    font-size: 12px;
+    color: var(--docs-text-muted);
+}
+
+.docs-menu__divider {
+    margin: 4px 0;
+    border-top: 1px solid var(--docs-border);
 }
 
 /* Links: the colour, and a light dotted line that darkens on hover. The docs-link class gives a link outside the docs
