@@ -11,6 +11,7 @@ const docsSections = buildDocsSections(
 const spaMeta = {
     publication: "Vande Moortele et al. (2025) Journal of Proteome Research",
     publicationLink: "doi.org/10.1021/acs.jproteome.4c00848",
+    docsFrame: true
 };
 
 const mpaMeta = {
@@ -38,17 +39,24 @@ export const routes: RouteRecordRaw[] = [
         meta: {}
     },
     {
+        // One page for the start page and the results, which keeps the search bar when the peptide changes
         path: "/spa",
         alias: "/tpa",
         component: () => import("@/components/pages/features/SinglePeptideAnalysisPage.vue"),
-        meta: spaMeta
-    },
-    {
-        path: "/spa/:sequence",
-        alias: "/tpa/:sequence",
-        name: "spaResult",
-        component: () => import("@/components/pages/features/SinglePeptideAnalysisResultPage.vue"),
-        meta: spaMeta
+        meta: spaMeta,
+        children: [
+            {
+                path: "",
+                component: () => import("@/components/analysis/single/SinglePeptideHome.vue"),
+                meta: spaMeta
+            },
+            {
+                path: ":sequence",
+                name: "spaResult",
+                component: () => import("@/components/pages/features/SinglePeptideAnalysisResultPage.vue"),
+                meta: spaMeta
+            }
+        ]
     },
     {
         path: "/mpa",

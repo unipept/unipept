@@ -72,6 +72,16 @@
     --docs-json-number: #fdba74;
     --docs-json-literal: #f9a8d4;
 
+    /*
+     * Data graphics, such as the bars of a ranking: the blue of the strongest cells of the taxonomy icicle, a little
+     * darker so that a thin bar stands out from its track, and the lightest blue of the icicle. Text on the soft blue
+     * is dark blue, and text on the strong blue is dark.
+     */
+    --docs-data: #5f8dc0;
+    --docs-data-soft: #e1e9f4;
+    --docs-data-text: #24507f;
+    --docs-on-data: #111827;
+
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
     /* The height of the controls in a row: fields, selects, switches and buttons. */
@@ -87,6 +97,10 @@
     --docs-selected: #3b2f0b;
     --docs-selected-text: #ffdf80;
     --docs-selected-border: rgb(var(--v-theme-secondary));
+    --docs-data: #8fb3da;
+    --docs-data-soft: #2c3b52;
+    --docs-data-text: #c9dbef;
+    --docs-on-data: #0b1b2e;
     --docs-border-strong: #5b6675;
 }
 
@@ -793,4 +807,64 @@ button.docs-menu__item {
     text-align: left;
     color: var(--docs-link);
     cursor: pointer;
+}
+
+/*
+ * Content that folds away: its height goes to zero and it fades out. A folded box keeps its content, hidden, also from
+ * the keyboard and screen readers. Without motion, the content goes at once.
+ */
+.docs-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+
+.docs-fold > * {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.docs-fold--closed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+}
+
+.docs-fold--closed > * {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .docs-fold {
+        transition: grid-template-rows 0.3s ease, opacity 0.15s ease;
+    }
+
+    .docs-fold > * {
+        transition: visibility 0s;
+    }
+
+    .docs-fold--closed > * {
+        transition-delay: 0.3s;
+    }
+}
+
+/* Content that fades in when it appears, such as a report in the place of the empty space of its analysis. */
+@media (prefers-reduced-motion: no-preference) {
+    .docs-fade-in {
+        animation: docs-fade-in 0.2s ease;
+    }
+}
+
+@keyframes docs-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* A small label above a group, such as "What you get" above the tiles. */
+.docs-label {
+    margin: 0;
+    color: var(--docs-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
