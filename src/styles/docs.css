@@ -82,6 +82,27 @@
     --docs-data-text: #24507f;
     --docs-on-data: #111827;
 
+    /*
+     * Categories in a visualisation, such as the branches of a taxonomy, take these colours in order. A visualisation
+     * gets its colours from these tokens, not from its own defaults.
+     */
+    --docs-data-1: #1f77b4;
+    --docs-data-2: #ff7f0e;
+    --docs-data-3: #2ca02c;
+    --docs-data-4: #d62728;
+    --docs-data-5: #9467bd;
+    --docs-data-6: #8c564b;
+    --docs-data-7: #e377c2;
+    --docs-data-8: #bcbd22;
+    --docs-data-9: #17becf;
+    --docs-data-10: #393b79;
+    --docs-data-11: #6b6ecf;
+    --docs-data-12: #637939;
+    --docs-data-13: #b5cf6b;
+    --docs-data-14: #8c6d31;
+    --docs-data-15: #e7ba52;
+    --docs-data-16: #843c39;
+
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
     /* The height of the controls in a row: fields, selects, switches and buttons. */
