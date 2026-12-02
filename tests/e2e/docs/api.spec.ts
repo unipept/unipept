@@ -41,7 +41,7 @@ test.describe('API reference', () => {
         await open(page, '/apidocs/pept2lca');
 
         await page.locator('.api-panel__picker button').click();
-        await expect(page.locator('.docs-menu__heading', {hasText: 'Examples'})).toBeVisible();
+        await expect(page.locator('.ui-menu__heading', {hasText: 'Examples'})).toBeVisible();
         await expect(page.getByRole('option')).toHaveText(['One peptide', 'Multiple peptides', 'Equating I and L', 'With the lineage', 'With lineage names', 'Your own input…']);
     });
 

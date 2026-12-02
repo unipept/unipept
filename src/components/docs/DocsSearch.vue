@@ -2,7 +2,7 @@
     <div>
         <v-btn
             ref="button"
-            :class="['docs-search', 'docs-control', 'docs-control--field', 'text-none', { 'docs-search--large': large }]"
+            :class="['docs-search', 'ui-control', 'ui-control--field', 'text-none', { 'docs-search--large': large }]"
             variant="flat"
             :size="large ? 'large' : 'default'"
             prepend-icon="mdi-magnify"

@@ -9,19 +9,19 @@
         v-else
         class="matched-proteins"
     >
-        <ul class="docs-rows">
+        <ul class="ui-rows">
             <li
                 v-for="protein of page"
                 :key="protein.id"
                 :class="{ 'matched-proteins--open': isOpen(protein.id) }"
             >
-                <div class="docs-row matched-proteins__row">
-                    <div class="docs-row__name matched-proteins__name">
+                <div class="ui-row matched-proteins__row">
+                    <div class="ui-row__name matched-proteins__name">
                         <strong>{{ protein.name }}</strong>
-                        <span class="docs-row__meta">
+                        <span class="ui-row__meta">
                             <a
                                 :href="`https://www.uniprot.org/uniprot/${protein.id}`"
-                                class="docs-link docs-row__code"
+                                class="ui-link ui-row__code"
                                 target="_blank"
                                 rel="noreferrer"
                             >{{ protein.id }}</a>
@@ -84,14 +84,14 @@
                             >
                                 <a
                                     :href="annotationUrl(kind.key, annotation.code)"
-                                    class="docs-link docs-row__code"
+                                    class="ui-link ui-row__code"
                                     target="_blank"
                                     rel="noreferrer"
                                 >{{ annotationCode(annotation.code) }}</a>
                                 {{ annotation.name }}
                                 <span
                                     v-if="annotation.namespace || proteinCount(kind.key, annotation.code) !== undefined"
-                                    class="docs-row__meta matched-proteins__share"
+                                    class="ui-row__meta matched-proteins__share"
                                 >
                                     {{ [
                                         annotation.namespace,
@@ -102,14 +102,14 @@
                         </ul>
                         <div
                             v-else
-                            class="docs-row__meta"
+                            class="ui-row__meta"
                         >
                             None
                         </div>
                         <button
                             v-if="protein.annotations[kind.key].length > SHOWN_ANNOTATIONS"
                             type="button"
-                            class="docs-link matched-proteins__more"
+                            class="ui-link matched-proteins__more"
                             :aria-expanded="showsAll(protein.id, kind.key)"
                             @click="toggleAll(protein.id, kind.key)"
                         >
@@ -124,7 +124,7 @@
         <control-pager
             v-if="filteredProteins.length > PAGE_SIZE"
             v-model="current"
-            class="docs-rows__pager"
+            class="ui-rows__pager"
             :total="filteredProteins.length"
             :size="PAGE_SIZE"
         />

@@ -1,17 +1,17 @@
 <template>
     <div class="ranked-terms">
-        <ol class="docs-rows ranked-terms__list">
+        <ol class="ui-rows ranked-terms__list">
             <li
                 v-for="term of page"
                 :key="term.code"
-                class="docs-row ranked-terms__row"
+                class="ui-row ranked-terms__row"
             >
-                <div class="docs-row__name ranked-terms__name">
+                <div class="ui-row__name ranked-terms__name">
                     <strong>{{ term.name }}</strong>
-                    <span class="docs-row__meta">
+                    <span class="ui-row__meta">
                         <a
                             :href="term.url"
-                            class="docs-link docs-row__code"
+                            class="ui-link ui-row__code"
                             target="_blank"
                             rel="noreferrer"
                         >{{ term.code }}</a>
@@ -33,7 +33,7 @@
         <control-pager
             v-if="terms.length > PAGE_SIZE"
             v-model="current"
-            class="docs-rows__pager"
+            class="ui-rows__pager"
             :total="terms.length"
             :size="PAGE_SIZE"
         />

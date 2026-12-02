@@ -31,7 +31,7 @@
                 :key="parameter.name"
                 v-model="own.lists[parameter.name]"
                 :label="`${parameter.name}, one per line`"
-                class="api-panel__list docs-field"
+                class="api-panel__list ui-field"
                 density="compact"
                 variant="outlined"
                 rows="3"

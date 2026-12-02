@@ -21,7 +21,7 @@ describe("SinglePeptideFunctionCard", () => {
 
         expect(html).toMatch(/<h2 id="function"[^>]*>Function<\/h2>/);
         expect(html).toContain("3 of the 4 matched proteins have an annotation");
-        const links = [...html.matchAll(/<a [^>]*href="([^"]+)" class="[^"]*docs-link"[^>]*>([^<]+)</g)].map(m => [m[1], m[2].trim()]);
+        const links = [...html.matchAll(/<a [^>]*href="([^"]+)" class="[^"]*ui-link"[^>]*>([^<]+)</g)].map(m => [m[1], m[2].trim()]);
         expect(links).toEqual([
             ["/spa/MDGTEYIIVK?equate=true#go-terms", "GO terms"],
             ["/spa/MDGTEYIIVK?equate=true#ec-numbers", "EC numbers"],

@@ -98,7 +98,7 @@
                         >
                             The QuickGO chart is not available.
                             <a
-                                class="docs-link"
+                                class="ui-link"
                                 :href="quickGoUrl(codes)"
                                 target="_blank"
                                 rel="noopener"
@@ -131,7 +131,7 @@
                             class="spa-go-chart__term"
                         >
                             <a
-                                class="docs-link docs-row__code"
+                                class="ui-link ui-row__code"
                                 :href="term.url"
                                 target="_blank"
                                 rel="noreferrer"
@@ -150,7 +150,7 @@
                 >
                     <span>Chart by QuickGO, EMBL-EBI</span>
                     <a
-                        class="docs-link"
+                        class="ui-link"
                         :href="quickGoUrl(codes)"
                         target="_blank"
                         rel="noopener"

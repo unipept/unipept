@@ -1,17 +1,17 @@
 <template>
     <div
         v-if="docs"
-        :class="['docs-frame', 'docs-layout', {
+        :class="['ui-frame', 'docs-layout', {
             'docs-layout--api': isApi,
             'docs-layout--no-toc': !isApi && !hasToc,
             'docs-layout--menu-open': menuOpen
         }]"
     >
         <aside
-            id="docs-menu"
+            id="ui-menu"
             ref="menu"
             tabindex="-1"
-            :class="['docs-layout__menu', 'docs-sticky-column', menuFade]"
+            :class="['docs-layout__menu', 'ui-sticky-column', menuFade]"
             @click="closeMenuOnLink"
         >
             <docs-section-switcher
@@ -25,7 +25,7 @@
             />
             <docs-side-menu :section="docs.section" />
         </aside>
-        <transition name="docs-fade">
+        <transition name="ui-fade">
             <div
                 v-if="menuOpen || requestOpen"
                 :class="['docs-layout__scrim', `docs-layout__scrim--${scrimFor}`]"
@@ -34,12 +34,12 @@
         </transition>
 
         <article class="docs-layout__main">
-            <div class="docs-layout__bar">
+            <div class="ui-layout__bar">
                 <button
                     ref="menuButton"
                     type="button"
-                    class="docs-layout__bar-button docs-layout__bar-menu"
-                    aria-controls="docs-menu"
+                    class="ui-layout__bar-button docs-layout__bar-menu"
+                    aria-controls="ui-menu"
                     :aria-expanded="menuOpen"
                     @click="toggleMenu"
                 >
@@ -53,7 +53,7 @@
                     v-if="isApi"
                     ref="requestButton"
                     type="button"
-                    class="docs-layout__bar-button docs-layout__bar-end"
+                    class="ui-layout__bar-button ui-layout__bar-end"
                     aria-controls="api-panel"
                     :aria-expanded="requestOpen"
                     @click="requestOpen = !requestOpen"
@@ -64,7 +64,7 @@
                         size="16"
                     />
                 </button>
-                <docs-toc-menu
+                <page-toc-menu
                     v-else-if="hasToc"
                     :headers="docs.page.headers"
                 />
@@ -111,9 +111,9 @@
         <aside
             v-if="!isApi && hasToc"
             ref="toc"
-            :class="['docs-layout__toc', 'docs-sticky-column', tocFade]"
+            :class="['docs-layout__toc', 'ui-sticky-column', tocFade]"
         >
-            <docs-toc :headers="docs.page.headers" />
+            <page-toc :headers="docs.page.headers" />
         </aside>
     </div>
 </template>
@@ -125,8 +125,8 @@ import { useEventListener, useScrollLock } from "@vueuse/core";
 import DocsSearch from "./DocsSearch.vue";
 import DocsSectionSwitcher from "./DocsSectionSwitcher.vue";
 import DocsSideMenu from "./DocsSideMenu.vue";
-import DocsToc from "./DocsToc.vue";
-import DocsTocMenu from "./DocsTocMenu.vue";
+import PageToc from "@/components/shared/PageToc.vue";
+import PageTocMenu from "@/components/shared/PageTocMenu.vue";
 import DocsPager from "./DocsPager.vue";
 import DocsPageHeader from "./DocsPageHeader.vue";
 import useDocsContent from "@/composables/docs/useDocsContent";
@@ -235,7 +235,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
 <style scoped>
 /*
- * The frame (.docs-frame in docs-controls.css) sets the sizes, the width and the padding. Below 1280 px "On this page"
+ * The frame (.ui-frame in ui.css) sets the sizes, the width and the padding. Below 1280 px "On this page"
  * is a menu in the bar, and below 960 px the menu is a drawer, so the page has one column. The text stays at most 688
  * px wide, centred between the menu and "On this page". An API page is at most 1680 px wide, so that its request panel
  * fits next to the fields from 1488 px; below that the panel is a drawer. ApiReference.vue uses the same 1488 px
@@ -265,7 +265,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 }
 
 /* The page is at most as wide as the text and centred in its column; the bar can be wider. */
-.docs-layout__main > :not(.docs-layout__bar) {
+.docs-layout__main > :not(.ui-layout__bar) {
     max-width: var(--ui-text-width);
     margin-right: auto;
     margin-left: auto;
@@ -314,7 +314,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         --ui-bar-height: 44px;
     }
 
-    .docs-layout--api .docs-layout__bar {
+    .docs-layout--api .ui-layout__bar {
         display: flex;
         margin-right: calc(-1 * var(--ui-gutter));
         padding-right: var(--ui-gutter);
@@ -325,7 +325,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     }
 
     /* With the request panel as a drawer, the page has the width of a normal page. */
-    .docs-layout--api .docs-layout__main > :not(.docs-layout__bar) {
+    .docs-layout--api .docs-layout__main > :not(.ui-layout__bar) {
         max-width: var(--ui-text-width);
     }
 }
@@ -341,7 +341,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     }
 
     /* The bar reaches the right edge, and below 960 px the left edge too. */
-    .docs-layout__bar {
+    .ui-layout__bar {
         display: flex;
         margin-right: calc(-1 * var(--ui-gutter));
         padding-right: var(--ui-gutter);
@@ -352,7 +352,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         --ui-bar-height: 0px;
     }
 
-    .docs-layout--no-toc .docs-layout__bar {
+    .docs-layout--no-toc .ui-layout__bar {
         display: none;
     }
 }
@@ -364,7 +364,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .docs-layout .docs-layout__bar {
+    .docs-layout .ui-layout__bar {
         display: flex;
         margin-left: calc(-1 * var(--ui-gutter));
         padding-left: var(--ui-gutter);

@@ -6,7 +6,7 @@ describe("ControlMultiSelect", () => {
     it("is a combobox in the look of the docs fields with a chip per chosen value", async () => {
         const html = await renderComponent(ControlMultiSelect, { modelValue: ["genus", "species"], items: ["family", "genus", "species"], label: "ranks" });
 
-        expect(html).toMatch(/class="v-input[^"]*v-select--multiple[^"]*control-multi-select docs-field"/);
+        expect(html).toMatch(/class="v-input[^"]*v-select--multiple[^"]*control-multi-select ui-field"/);
         expect(html).toContain('role="combobox"');
         expect(html).toMatch(/v-field-label--floating[^>]*for="input-[^"]+"><!---->(<!--\[-->)?ranks/);
         expect(html).toMatch(/<input value="genus, species"[^>]*role="combobox"[^>]*aria-expanded="false"/);

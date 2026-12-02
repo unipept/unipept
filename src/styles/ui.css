@@ -4,47 +4,47 @@
  * ui-tokens.css.
  */
 
-:is(.vp-doc .custom-block, .docs-callout) p {
+:is(.vp-doc .custom-block, .ui-callout) p {
     color: inherit !important;
     margin-bottom: 8px !important;
 }
 
-/* A title that is a heading, as in DocsCallout, looks as the paragraph title of the Markdown. */
-:is(.vp-doc .custom-block, .docs-callout) .custom-block-title {
+/* A title that is a heading, as in UiCallout, looks as the paragraph title of the Markdown. */
+:is(.vp-doc .custom-block, .ui-callout) .custom-block-title {
     color: inherit !important;
     font-size: inherit;
     line-height: inherit;
 }
 
-:is(.vp-doc .custom-block, .docs-callout) > p:last-child {
+:is(.vp-doc .custom-block, .ui-callout) > p:last-child {
     margin-bottom: 0 !important;
 }
 
 /*
  * Controls: a white surface with a light border. A field, such as the search button, has a darker grey border under the
  * pointer; the focus does not change it. A button that opens a menu, such as the section switcher, darkens its surface
- * on hover. A text field or select of Vuetify gets the same look with docs-field; a field with an error keeps its red
+ * on hover. A text field or select of Vuetify gets the same look with ui-field; a field with an error keeps its red
  * border.
  */
-.docs-control {
+.ui-control {
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-control-radius);
     background: var(--ui-surface);
 }
 
-.docs-control--field:hover {
+.ui-control--field:hover {
     border-color: var(--ui-border-strong);
 }
 
-.docs-control--menu:hover {
+.ui-control--menu:hover {
     background: var(--ui-surface-hover);
 }
 
 /*
  * A button whose menu is open is a selection: the soft amber, as the active item of a switch, also under the pointer.
- * A button of the bar of a narrow page has no surface, so only its text takes the amber (see docs-layout__bar-button).
+ * A button of the bar of a narrow page has no surface, so only its text takes the amber (see ui-layout__bar-button).
  */
-.docs-control.docs-control--menu[aria-expanded="true"],
+.ui-control.ui-control--menu[aria-expanded="true"],
 .v-btn.control-icon-button[aria-expanded="true"] {
     background: var(--ui-selected);
     color: var(--ui-selected-text);
@@ -54,45 +54,45 @@
     opacity: 0;
 }
 
-.docs-control--menu[aria-expanded="true"] .docs-control__toggle {
+.ui-control--menu[aria-expanded="true"] .ui-control__toggle {
     color: var(--ui-selected-text);
 }
 
-.docs-control__toggle {
+.ui-control__toggle {
     margin-left: auto;
     color: var(--ui-text-muted);
 }
 
-.docs-field .v-field {
+.ui-field .v-field {
     border-radius: var(--ui-control-radius);
     background: var(--ui-surface);
 }
 
-.docs-field .v-field__outline {
+.ui-field .v-field__outline {
     --v-field-border-opacity: 1;
     color: var(--ui-border);
 }
 
-.docs-field .v-field:hover .v-field__outline {
+.ui-field .v-field:hover .v-field__outline {
     color: var(--ui-border-strong);
 }
 
-.docs-field .v-field--focused .v-field__outline {
+.ui-field .v-field--focused .v-field__outline {
     --v-field-border-width: 1px;
 }
 
-.docs-field.v-input--error .v-field .v-field__outline,
-.docs-field.v-input--error .v-field:hover .v-field__outline {
+.ui-field.v-input--error .v-field .v-field__outline,
+.ui-field.v-input--error .v-field:hover .v-field__outline {
     color: rgb(var(--v-theme-error));
 }
 
 /* The floating label is in the outline, but keeps the colour of text. */
-.docs-field .v-field__outline .v-label {
+.ui-field .v-field__outline .v-label {
     color: var(--ui-text-muted);
 }
 
 /* A menu of choices, such as the sections of the docs. The current choice is in the soft accent. */
-.docs-menu {
+.ui-menu {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -104,7 +104,7 @@
     font-size: 14px;
 }
 
-.docs-menu__item {
+.ui-menu__item {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -115,7 +115,7 @@
 }
 
 /* An item that is a button looks as the other items. */
-button.docs-menu__item {
+button.ui-menu__item {
     width: 100%;
     border: 0;
     background: none;
@@ -124,51 +124,51 @@ button.docs-menu__item {
     cursor: pointer;
 }
 
-.docs-menu__item:hover {
+.ui-menu__item:hover {
     background: var(--ui-surface-hover);
 }
 
-.docs-menu__item:active {
+.ui-menu__item:active {
     background: var(--ui-border);
 }
 
-.docs-menu__item:focus-visible {
+.ui-menu__item:focus-visible {
     outline: 2px solid rgb(var(--v-theme-secondary));
     outline-offset: -2px;
 }
 
-.docs-menu__item[aria-disabled="true"] {
+.ui-menu__item[aria-disabled="true"] {
     color: var(--ui-text-muted);
     opacity: 0.6;
 }
 
-.docs-menu__item[aria-disabled="true"]:hover {
+.ui-menu__item[aria-disabled="true"]:hover {
     background: none;
 }
 
-.docs-menu__item--current,
-.docs-menu__item--current:hover {
+.ui-menu__item--current,
+.ui-menu__item--current:hover {
     background: var(--ui-selected);
     color: var(--ui-selected-text);
     font-weight: 600;
 }
 
-.docs-menu__heading {
+.ui-menu__heading {
     padding: 6px 10px 2px;
     font-size: 12px;
     color: var(--ui-text-muted);
 }
 
-.docs-menu__divider {
+.ui-menu__divider {
     margin: 4px 0;
     border-top: 1px solid var(--ui-border);
 }
 
-/* Links: the colour, and a light dotted line that darkens on hover. The docs-link class gives a link outside the docs
+/* Links: the colour, and a light dotted line that darkens on hover. The ui-link class gives a link outside the docs
    pages the same style. */
 .vp-doc a,
 .docs-layout__footer a,
-.docs-link {
+.ui-link {
     color: var(--ui-link);
     text-decoration: underline dotted var(--ui-link-underline);
     text-decoration-thickness: 1px;
@@ -177,14 +177,14 @@ button.docs-menu__item {
 
 .vp-doc a:hover,
 .docs-layout__footer a:hover,
-.docs-link:hover {
+.ui-link:hover {
     color: var(--ui-selected-text);
     text-decoration-color: currentColor;
 }
 
-/* Callouts: the tip, info, warning and danger blocks of the Markdown, and the DocsCallout component. */
+/* Callouts: the tip, info, warning and danger blocks of the Markdown, and the UiCallout component. */
 
-:is(.vp-doc .custom-block, .docs-callout) {
+:is(.vp-doc .custom-block, .ui-callout) {
     padding: 12px 16px;
     border: 1px solid;
     border-radius: 8px;
@@ -192,24 +192,24 @@ button.docs-menu__item {
 }
 
 /* A callout outside the docs pages has the width of a readable line, from the left. */
-.docs-callout {
+.ui-callout {
     max-width: 720px;
 }
 
-:is(.vp-doc .custom-block, .docs-callout) > * {
+:is(.vp-doc .custom-block, .ui-callout) > * {
     margin: 8px 0;
 }
 
-:is(.vp-doc .custom-block, .docs-callout) > :first-child {
+:is(.vp-doc .custom-block, .ui-callout) > :first-child {
     margin-top: 0;
 }
 
-:is(.vp-doc .custom-block, .docs-callout) > :last-child {
+:is(.vp-doc .custom-block, .ui-callout) > :last-child {
     margin-bottom: 0;
 }
 
 /* The icon is in front of the first line of the title; a next line of the title starts under the text, not the icon. */
-:is(.vp-doc .custom-block, .docs-callout) .custom-block-title {
+:is(.vp-doc .custom-block, .ui-callout) .custom-block-title {
     margin: 0 0 4px;
     padding-left: 24px;
     font-weight: 600;
@@ -217,7 +217,7 @@ button.docs-menu__item {
 }
 
 /* The centre of the icon is on the centre of the capitals of the title. */
-:is(.vp-doc .custom-block, .docs-callout) .custom-block-title::before {
+:is(.vp-doc .custom-block, .ui-callout) .custom-block-title::before {
     display: inline-block;
     width: 18px;
     margin-right: 6px;
@@ -226,94 +226,94 @@ button.docs-menu__item {
     vertical-align: -1.5px;
 }
 
-:is(.vp-doc .custom-block, .docs-callout).tip .custom-block-title::before {
+:is(.vp-doc .custom-block, .ui-callout).tip .custom-block-title::before {
     content: "\F0336"; /* mdi-lightbulb-outline */
 }
 
-:is(.vp-doc .custom-block, .docs-callout).info .custom-block-title::before {
+:is(.vp-doc .custom-block, .ui-callout).info .custom-block-title::before {
     content: "\F02FD"; /* mdi-information-outline */
 }
 
-:is(.vp-doc .custom-block, .docs-callout).warning .custom-block-title::before {
+:is(.vp-doc .custom-block, .ui-callout).warning .custom-block-title::before {
     content: "\F002A"; /* mdi-alert-outline */
 }
 
-:is(.vp-doc .custom-block, .docs-callout).danger .custom-block-title::before {
+:is(.vp-doc .custom-block, .ui-callout).danger .custom-block-title::before {
     content: "\F0CE6"; /* mdi-alert-octagon-outline */
 }
 
-:is(.vp-doc .custom-block, .docs-callout).tip {
+:is(.vp-doc .custom-block, .ui-callout).tip {
     border-color: var(--ui-tip-border);
     background: var(--ui-tip-bg);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).tip .custom-block-title {
+:is(.vp-doc .custom-block, .ui-callout).tip .custom-block-title {
     color: var(--ui-selected-text);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).info {
+:is(.vp-doc .custom-block, .ui-callout).info {
     border-color: var(--ui-info-border);
     background: var(--ui-info-bg);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).info .custom-block-title {
+:is(.vp-doc .custom-block, .ui-callout).info .custom-block-title {
     color: var(--ui-info-text);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).warning {
+:is(.vp-doc .custom-block, .ui-callout).warning {
     border-color: var(--ui-warning-border);
     background: var(--ui-warning-bg);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).warning .custom-block-title {
+:is(.vp-doc .custom-block, .ui-callout).warning .custom-block-title {
     color: var(--ui-warning-text);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).danger {
+:is(.vp-doc .custom-block, .ui-callout).danger {
     border-color: var(--ui-danger-border);
     background: var(--ui-danger-bg);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).danger .custom-block-title {
+:is(.vp-doc .custom-block, .ui-callout).danger .custom-block-title {
     color: var(--ui-danger-text);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).details {
+:is(.vp-doc .custom-block, .ui-callout).details {
     border-color: var(--ui-border);
     background: var(--ui-surface-hover);
 }
 
-:is(.vp-doc .custom-block, .docs-callout).details summary {
+:is(.vp-doc .custom-block, .ui-callout).details summary {
     font-weight: 600;
     cursor: pointer;
 }
 
-:is(.vp-doc .custom-block, .docs-callout).details:not([open]) > summary {
+:is(.vp-doc .custom-block, .ui-callout).details:not([open]) > summary {
     margin-bottom: 0;
 }
 
 /* Fade of the scrim behind a drawer and of the "On this page" menu. The menu's outer element comes from Vuetify,
    so this is not scoped. */
 
-.docs-fade-enter-active,
-.docs-fade-leave-active {
+.ui-fade-enter-active,
+.ui-fade-leave-active {
     transition: opacity 0.2s ease;
 }
 
-.docs-fade-enter-from,
-.docs-fade-leave-to {
+.ui-fade-enter-from,
+.ui-fade-leave-to {
     opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .docs-fade-enter-active,
-    .docs-fade-leave-active {
+    .ui-fade-enter-active,
+    .ui-fade-leave-active {
         transition: none;
     }
 }
 
 /* An element that scrolls without a scrollbar; useScrollFade sets the edges that fade out. */
-.docs-scroll-fade {
+.ui-scroll-fade {
     --ui-fade-top: 0px;
     --ui-fade-bottom: 0px;
     scrollbar-width: none;
@@ -326,15 +326,15 @@ button.docs-menu__item {
     );
 }
 
-.docs-scroll-fade::-webkit-scrollbar {
+.ui-scroll-fade::-webkit-scrollbar {
     display: none;
 }
 
-.docs-scroll-fade--top {
+.ui-scroll-fade--top {
     --ui-fade-top: 40px;
 }
 
-.docs-scroll-fade--bottom {
+.ui-scroll-fade--bottom {
     --ui-fade-bottom: 40px;
 }
 
@@ -342,7 +342,7 @@ button.docs-menu__item {
  * The frame of a page: the sizes of the columns, and the width, gutter and padding of the page. The breakpoints and
  * sizes are those of the Dolos docs (VitePress). The layout is at most 1440 px wide and centred.
  */
-.docs-frame {
+.ui-frame {
     --ui-menu-width: 272px;
     --ui-toc-width: 224px;
     --ui-text-width: 688px;
@@ -361,7 +361,7 @@ button.docs-menu__item {
 }
 
 /* A column next to the page, such as "On this page", that stays in view. */
-.docs-sticky-column {
+.ui-sticky-column {
     position: sticky;
     top: calc(var(--v-layout-top, 0px) + 16px);
     align-self: start;
@@ -370,7 +370,7 @@ button.docs-menu__item {
 }
 
 /* The bar at the top of the page, which holds the menus that replace the columns on a narrow screen. */
-.docs-layout__bar {
+.ui-layout__bar {
     display: none;
     position: sticky;
     top: var(--v-layout-top, 0px);
@@ -384,7 +384,7 @@ button.docs-menu__item {
     background: rgb(var(--v-theme-mainBody));
 }
 
-.docs-layout__bar-button {
+.ui-layout__bar-button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -397,20 +397,20 @@ button.docs-menu__item {
     cursor: pointer;
 }
 
-.docs-layout__bar-button:hover {
+.ui-layout__bar-button:hover {
     color: var(--ui-text-strong);
 }
 
 /* The menu or panel of the button is open. */
-.docs-layout__bar-button[aria-expanded="true"] {
+.ui-layout__bar-button[aria-expanded="true"] {
     color: var(--ui-selected-text);
 }
 
-.docs-layout__bar-end {
+.ui-layout__bar-end {
     margin-left: auto;
 }
 
-.docs-layout__toc-menu {
+.ui-layout__toc-menu {
     width: min(320px, calc(100vw - 32px));
     max-height: 60vh;
     overflow-y: auto;
@@ -421,7 +421,7 @@ button.docs-menu__item {
     box-shadow: 0 8px 24px rgb(var(--ui-shadow) / 12%);
 }
 
-.docs-layout__back-to-top {
+.ui-layout__back-to-top {
     display: block;
     width: 100%;
     margin-bottom: 8px;
@@ -440,18 +440,18 @@ button.docs-menu__item {
  * Rows of a list in a card, such as the terms of an annotation or the matched proteins: a line between the rows, the
  * name on top and a small line below it with a code. The pager is below the rows.
  */
-.docs-rows {
+.ui-rows {
     margin: 0;
     padding: 0;
     list-style: none;
     font-size: 14px;
 }
 
-.docs-rows > li + li {
+.ui-rows > li + li {
     border-top: 1px solid var(--ui-border);
 }
 
-.docs-row {
+.ui-row {
     display: grid;
     align-items: center;
     gap: 4px 12px;
@@ -459,29 +459,29 @@ button.docs-menu__item {
     padding: 8px 16px;
 }
 
-.docs-row__name {
+.ui-row__name {
     min-width: 0;
     line-height: 1.3;
 }
 
-.docs-row__name > strong {
+.ui-row__name > strong {
     display: block;
     font-weight: 500;
     color: var(--ui-text-strong);
     overflow-wrap: anywhere;
 }
 
-.docs-row__meta {
+.ui-row__meta {
     font-size: 12px;
     color: var(--ui-text-muted);
 }
 
-.docs-row__code {
+.ui-row__code {
     font-family: var(--ui-font-mono);
     font-size: 12px;
 }
 
-.docs-rows__pager {
+.ui-rows__pager {
     padding: 8px 16px;
     border-top: 1px solid var(--ui-border);
 }
@@ -490,54 +490,54 @@ button.docs-menu__item {
  * Content that folds away: its height goes to zero and it fades out. A folded box keeps its content, hidden, also from
  * the keyboard and screen readers. Without motion, the content goes at once.
  */
-.docs-fold {
+.ui-fold {
     display: grid;
     grid-template-rows: 1fr;
 }
 
-.docs-fold > * {
+.ui-fold > * {
     min-height: 0;
     overflow: hidden;
 }
 
-.docs-fold--closed {
+.ui-fold--closed {
     grid-template-rows: 0fr;
     opacity: 0;
 }
 
-.docs-fold--closed > * {
+.ui-fold--closed > * {
     visibility: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .docs-fold {
+    .ui-fold {
         transition: grid-template-rows 0.3s ease, opacity 0.15s ease;
     }
 
-    .docs-fold > * {
+    .ui-fold > * {
         transition: visibility 0s;
     }
 
-    .docs-fold--closed > * {
+    .ui-fold--closed > * {
         transition-delay: 0.3s;
     }
 }
 
 /* Content that fades in when it appears, such as a report in the place of the empty space of its analysis. */
 @media (prefers-reduced-motion: no-preference) {
-    .docs-fade-in {
-        animation: docs-fade-in 0.2s ease;
+    .ui-fade-in {
+        animation: ui-fade-in 0.2s ease;
     }
 }
 
-@keyframes docs-fade-in {
+@keyframes ui-fade-in {
     from {
         opacity: 0;
     }
 }
 
 /* A small label above a group, such as "What you get" above the tiles. */
-.docs-label {
+.ui-label {
     margin: 0;
     color: var(--ui-text-muted);
     font-size: 12px;

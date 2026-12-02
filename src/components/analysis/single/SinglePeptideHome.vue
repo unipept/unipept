@@ -6,7 +6,7 @@
         >
             <h2
                 id="spa-start-preview"
-                class="docs-label"
+                class="ui-label"
             >
                 What you get
             </h2>

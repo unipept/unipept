@@ -3,7 +3,7 @@
         v-model="open"
         :location="location"
         :offset="offset"
-        transition="docs-fade"
+        transition="ui-fade"
         :close-on-content-click="closeOnContentClick"
         :attach="attach"
     >
@@ -17,7 +17,7 @@
         <component
             :is="tag"
             :id="menuId"
-            :class="['docs-menu', menuClass]"
+            :class="['ui-menu', menuClass]"
             :role="menuRole"
             :aria-label="menuLabel"
             :style="minWidth === undefined ? undefined : { minWidth: `${minWidth}px` }"
@@ -31,7 +31,7 @@
 
 /**
  * A menu that opens below a button, as one surface in the look of the docs menus. The page gives the button and the
- * items, with the classes docs-menu__item and docs-menu__item--current. The menu is at least as wide as the button,
+ * items, with the classes ui-menu__item and ui-menu__item--current. The menu is at least as wide as the button,
  * and at most as wide as the window.
  */
 withDefaults(defineProps<{

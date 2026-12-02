@@ -15,7 +15,7 @@
                     :href="ncbiUrl(step.id)"
                     target="_blank"
                     rel="noreferrer"
-                    class="spa-lineage__name docs-link"
+                    class="spa-lineage__name ui-link"
                 >{{ step.name }}</a>
                 <span
                     v-else
@@ -31,7 +31,7 @@
                 <span class="spa-lineage__label">Below the LCA</span>
                 <router-link
                     :to="{ query: route.query, hash: '#taxonomy' }"
-                    class="spa-lineage__name docs-link"
+                    class="spa-lineage__name ui-link"
                 >
                     {{ strip.below.count }} {{ strip.below.label }}
                 </router-link>
@@ -103,8 +103,8 @@ const ncbiUrl = (id: number) => `https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/w
  * The steps of the lineage are data, in the blues of the data graphics: a link takes the text colour of its card, with
  * its underline. The link below the LCA keeps the colour of links.
  */
-.spa-lineage__step:not(.spa-lineage__below) .docs-link,
-.spa-lineage__step:not(.spa-lineage__below) .docs-link:hover {
+.spa-lineage__step:not(.spa-lineage__below) .ui-link,
+.spa-lineage__step:not(.spa-lineage__below) .ui-link:hover {
     color: inherit;
     text-decoration-color: currentColor;
 }

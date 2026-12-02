@@ -1,6 +1,6 @@
 <template>
     <v-text-field
-        :class="['control-field', 'docs-field', { 'control-field--large': large }]"
+        :class="['control-field', 'ui-field', { 'control-field--large': large }]"
         density="compact"
         variant="outlined"
         hide-details

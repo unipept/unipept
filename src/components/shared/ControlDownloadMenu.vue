@@ -31,14 +31,14 @@
             >
                 <div
                     v-if="choice.dividerBefore && index > 0"
-                    class="docs-menu__divider"
+                    class="ui-menu__divider"
                     role="separator"
                 />
                 <button
                     type="button"
                     role="menuitem"
                     :aria-label="choice.subtitle ? `${choice.title}, ${choice.subtitle}` : choice.title"
-                    class="docs-menu__item control-download-menu__item"
+                    class="ui-menu__item control-download-menu__item"
                     @click="select(choice)"
                     @keydown="move"
                 >

@@ -12,7 +12,7 @@
             >
                 <router-link
                     :to="{ query: route.query, hash: `#${annotation.slug}` }"
-                    class="docs-link"
+                    class="ui-link"
                 >
                     {{ annotation.title }}
                 </router-link>

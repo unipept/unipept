@@ -1,7 +1,7 @@
 <template>
-    <div :class="['docs-frame', 'spa-frame', { 'spa-frame--toc': hasToc }]">
-        <div :class="['docs-layout__bar', 'spa-frame__bar', { 'spa-frame__bar--empty': !hasToc }]">
-            <docs-toc-menu
+    <div :class="['ui-frame', 'spa-frame', { 'spa-frame--toc': hasToc }]">
+        <div :class="['ui-layout__bar', 'spa-frame__bar', { 'spa-frame__bar--empty': !hasToc }]">
+            <page-toc-menu
                 v-if="hasToc"
                 :headers="headers!"
             />
@@ -19,9 +19,9 @@
             <aside
                 v-if="hasToc"
                 ref="toc"
-                :class="['spa-frame__toc', 'docs-sticky-column', tocFade]"
+                :class="['spa-frame__toc', 'ui-sticky-column', tocFade]"
             >
-                <docs-toc :headers="headers!" />
+                <page-toc :headers="headers!" />
             </aside>
         </div>
     </div>
@@ -30,8 +30,8 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import type { MarkdownHeader } from "virtual:docs-pages";
-import DocsToc from "@/components/docs/DocsToc.vue";
-import DocsTocMenu from "@/components/docs/DocsTocMenu.vue";
+import PageToc from "@/components/shared/PageToc.vue";
+import PageTocMenu from "@/components/shared/PageTocMenu.vue";
 import useScrollFade from "@/composables/docs/useScrollFade";
 
 /**

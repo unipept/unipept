@@ -9,7 +9,7 @@
             <template #activator="{ props: activator }">
                 <button
                     type="button"
-                    class="docs-section-switcher docs-control docs-control--menu"
+                    class="docs-section-switcher ui-control ui-control--menu"
                     v-bind="activator"
                 >
                     <span
@@ -29,7 +29,7 @@
                     <v-icon
                         icon="mdi-unfold-more-horizontal"
                         size="18"
-                        class="docs-control__toggle"
+                        class="ui-control__toggle"
                     />
                 </button>
             </template>
@@ -37,7 +37,7 @@
                 v-for="other in ordered"
                 :key="other.name"
                 :to="other.path"
-                :class="['docs-menu__item', { 'docs-menu__item--current': other.name === section.name }]"
+                :class="['ui-menu__item', { 'ui-menu__item--current': other.name === section.name }]"
                 :aria-current="other.name === section.name ? 'true' : undefined"
             >
                 <v-icon
@@ -59,7 +59,7 @@
             </router-link>
             <router-link
                 :to="docsHubBreadcrumb.path!"
-                class="docs-menu__item docs-section-switcher__all"
+                class="ui-menu__item docs-section-switcher__all"
             >
                 <v-icon
                     icon="mdi-view-grid-outline"

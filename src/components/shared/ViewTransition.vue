@@ -5,7 +5,7 @@
         :style="height === undefined ? undefined : { height: `${height}px` }"
     >
         <transition
-            name="docs-fade"
+            name="ui-fade"
             mode="out-in"
             @before-leave="holdHeight"
             @enter="growToContent"
@@ -122,9 +122,9 @@ onBeforeUnmount(() => clearTimeout(timer));
     transition: height 0.2s ease;
 }
 
-/* Without motion, docs-fade has no transition, so the new content replaces the old content at once. */
-.view-transition__view.docs-fade-enter-active,
-.view-transition__view.docs-fade-leave-active {
+/* Without motion, ui-fade has no transition, so the new content replaces the old content at once. */
+.view-transition__view.ui-fade-enter-active,
+.view-transition__view.ui-fade-leave-active {
     transition-duration: 0.15s;
 }
 </style>

@@ -86,9 +86,9 @@ describe("DocsLayout", () => {
         const html = await render("/cli/pept2lca");
 
         expect(html).toContain("On this page");
-        expect(links(html, "/cli/pept2lca#input")[0]).toContain("docs-toc__link--level-2");
-        expect(links(html, "/cli/pept2lca#fasta")[0]).toContain("docs-toc__link--level-3");
-        expect(links(html, "/cli/pept2lca#output")[0]).toContain("docs-toc__link--level-2");
+        expect(links(html, "/cli/pept2lca#input")[0]).toContain("page-toc__link--level-2");
+        expect(links(html, "/cli/pept2lca#fasta")[0]).toContain("page-toc__link--level-3");
+        expect(links(html, "/cli/pept2lca#output")[0]).toContain("page-toc__link--level-2");
     });
 
     it("links to the previous and next page in the menu", async () => {
@@ -112,22 +112,22 @@ describe("DocsLayout", () => {
         const html = await render("/cli");
 
         expect(html).not.toContain("On this page");
-        expect(html).not.toContain("docs-layout__bar-toc");
+        expect(html).not.toContain("ui-layout__bar-toc");
         expect(html).not.toContain(`rel="prev"`);
     });
 
     it("has a bar with buttons for the menu and On this page, which CSS shows on a narrow screen", async () => {
         const html = await render("/cli/pept2lca");
 
-        expect(html).toMatch(/<button type="button" class="docs-layout__bar-button docs-layout__bar-menu"[^>]*aria-controls="docs-menu" aria-expanded="false"/);
-        expect(html).toMatch(/<aside id="docs-menu"/);
-        expect(html).toMatch(/class="[^"]*docs-layout__bar-toc"[^>]*>\s*On this page/);
+        expect(html).toMatch(/<button type="button" class="ui-layout__bar-button docs-layout__bar-menu"[^>]*aria-controls="ui-menu" aria-expanded="false"/);
+        expect(html).toMatch(/<aside id="ui-menu"/);
+        expect(html).toMatch(/class="[^"]*ui-layout__bar-toc"[^>]*>\s*On this page/);
     });
 
     it("has a Request button instead of On this page on an API page", async () => {
         const html = await render("/apidocs/pept2lca");
 
-        expect(html).toMatch(/<div class="docs-frame docs-layout docs-layout--api"/);
+        expect(html).toMatch(/<div class="ui-frame docs-layout docs-layout--api"/);
         expect(html).toMatch(/aria-controls="api-panel" aria-expanded="false"[^>]*>\s*Request/);
         expect(html).not.toContain("docs-layout__toc");
     });

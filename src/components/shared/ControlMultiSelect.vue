@@ -1,10 +1,10 @@
 <template>
     <v-select
-        class="control-multi-select docs-field"
+        class="control-multi-select ui-field"
         density="compact"
         variant="outlined"
         menu-icon="mdi-unfold-more-horizontal"
-        :menu-props="{ contentClass: 'docs-menu control-multi-select__menu', transition: 'docs-fade' }"
+        :menu-props="{ contentClass: 'ui-menu control-multi-select__menu', transition: 'ui-fade' }"
         multiple
         chips
         closable-chips
@@ -15,7 +15,7 @@
                 v-bind="itemProps"
                 role="option"
                 :active="false"
-                :class="['docs-menu__item', { 'docs-menu__item--current': isSelected(internalItem.value) }]"
+                :class="['ui-menu__item', { 'ui-menu__item--current': isSelected(internalItem.value) }]"
             >
                 <template #append>
                     <v-icon
@@ -61,7 +61,7 @@ const isSelected = (value: unknown) => ([] as unknown[]).concat(attrs.modelValue
 }
 
 /* The grid of a list item keeps its parts in place. */
-.control-multi-select__menu .docs-menu__item {
+.control-multi-select__menu .ui-menu__item {
     display: grid;
     min-height: 0;
 }

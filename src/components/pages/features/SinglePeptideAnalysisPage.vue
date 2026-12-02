@@ -7,7 +7,7 @@
             <h1 class="spa-page__title">
                 Single Peptide Analysis
             </h1>
-            <div :class="['docs-fold', { 'docs-fold--closed': !home }]">
+            <div :class="['ui-fold', { 'ui-fold--closed': !home }]">
                 <div>
                     <p class="spa-page__lead">
                         Find the UniProt entries that contain a peptide, their taxonomy and their function.
@@ -23,7 +23,7 @@
                 :analysing="loading"
                 :loading="progress"
             />
-            <div :class="['docs-fold', { 'docs-fold--closed': !home }]">
+            <div :class="['ui-fold', { 'ui-fold--closed': !home }]">
                 <div>
                     <single-peptide-examples
                         class="spa-page__examples"
