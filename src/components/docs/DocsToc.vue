@@ -15,7 +15,7 @@
         <router-link
             v-for="heading in headings"
             :key="heading.slug"
-            :to="{ hash: `#${heading.slug}` }"
+            :to="{ query: route.query, hash: `#${heading.slug}` }"
             :class="['docs-toc__link', `docs-toc__link--level-${heading.level}`, { 'docs-toc__link--active': heading.slug === active }]"
             :aria-current="heading.slug === active ? 'location' : undefined"
         >
@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import { computed, useId } from "vue";
+import { useRoute } from "vue-router";
 import type { MarkdownHeader } from "virtual:docs-pages";
 import useActiveHeading from "@/composables/docs/useActiveHeading";
 
@@ -37,6 +38,7 @@ const props = withDefaults(defineProps<{
     title: true
 });
 
+const route = useRoute();
 const titleId = useId();
 
 const headings = computed(() => props.headers.flatMap(header => [header, ...header.children]));

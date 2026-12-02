@@ -1,7 +1,7 @@
 <template>
     <div
         v-if="docs"
-        :class="['docs-layout', {
+        :class="['docs-frame', 'docs-layout', {
             'docs-layout--api': isApi,
             'docs-layout--no-toc': !isApi && !hasToc,
             'docs-layout--menu-open': menuOpen
@@ -11,7 +11,7 @@
             id="docs-menu"
             ref="menu"
             tabindex="-1"
-            :class="['docs-layout__menu', menuFade]"
+            :class="['docs-layout__menu', 'docs-sticky-column', menuFade]"
             @click="closeMenuOnLink"
         >
             <docs-section-switcher
@@ -64,39 +64,10 @@
                         size="16"
                     />
                 </button>
-                <v-menu
+                <docs-toc-menu
                     v-else-if="hasToc"
-                    location="bottom end"
-                    :attach="true"
-                    transition="docs-fade"
-                >
-                    <template #activator="{ props: activator, isActive }">
-                        <button
-                            type="button"
-                            class="docs-layout__bar-button docs-layout__bar-end docs-layout__bar-toc"
-                            v-bind="activator"
-                        >
-                            On this page
-                            <v-icon
-                                :icon="isActive ? 'mdi-chevron-down' : 'mdi-chevron-right'"
-                                size="16"
-                            />
-                        </button>
-                    </template>
-                    <div class="docs-layout__toc-menu">
-                        <button
-                            type="button"
-                            class="docs-layout__back-to-top"
-                            @click="scrollToTop"
-                        >
-                            Back to top
-                        </button>
-                        <docs-toc
-                            :headers="docs.page.headers"
-                            :title="false"
-                        />
-                    </div>
-                </v-menu>
+                    :headers="docs.page.headers"
+                />
             </div>
 
             <docs-page-header
@@ -140,7 +111,7 @@
         <aside
             v-if="!isApi && hasToc"
             ref="toc"
-            :class="['docs-layout__toc', tocFade]"
+            :class="['docs-layout__toc', 'docs-sticky-column', tocFade]"
         >
             <docs-toc :headers="docs.page.headers" />
         </aside>
@@ -155,6 +126,7 @@ import DocsSearch from "./DocsSearch.vue";
 import DocsSectionSwitcher from "./DocsSectionSwitcher.vue";
 import DocsSideMenu from "./DocsSideMenu.vue";
 import DocsToc from "./DocsToc.vue";
+import DocsTocMenu from "./DocsTocMenu.vue";
 import DocsPager from "./DocsPager.vue";
 import DocsPageHeader from "./DocsPageHeader.vue";
 import useDocsContent from "@/composables/docs/useDocsContent";
@@ -259,48 +231,21 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         closeDrawers();
     }
 });
-
-function scrollToTop() {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
 </script>
 
 <style scoped>
 /*
- * The breakpoints and sizes are those of the Dolos docs (VitePress). Below 1280 px "On this page" is a menu in the
- * bar, and below 960 px the menu is a drawer, so the page has one column. The layout is at most 1440 px wide and
- * centred; the text stays at most 688 px wide, centred between the menu and "On this page". An API page is at most
- * 1680 px wide, so that its request panel fits next to the fields from 1488 px; below that the panel is a drawer.
- * ApiReference.vue uses the same 1488 px breakpoint.
+ * The frame (.docs-frame in docs.css) sets the sizes, the width and the padding. Below 1280 px "On this page" is a
+ * menu in the bar, and below 960 px the menu is a drawer, so the page has one column. The text stays at most 688 px
+ * wide, centred between the menu and "On this page". An API page is at most 1680 px wide, so that its request panel
+ * fits next to the fields from 1488 px; below that the panel is a drawer. ApiReference.vue uses the same 1488 px
+ * breakpoint.
  */
 .docs-layout {
-    --docs-menu-width: 272px;
-    --docs-toc-width: 224px;
-    --docs-text-width: 688px;
-    --docs-gutter: 24px;
-    --docs-top: 32px;
-    /*
-     * The columns that stay in view start, on a page at its top, 16 px (the padding of the app) and --docs-top below
-     * the header; they keep 16 px free below them.
-     */
-    --docs-sticky-max-height: calc(100vh - var(--v-layout-top, 0px) - var(--docs-top) - 32px);
-    --docs-bar-height: 0px;
     display: grid;
     grid-template-columns: var(--docs-menu-width) minmax(0, 1fr) var(--docs-toc-width);
     gap: 32px;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: var(--docs-top) var(--docs-gutter) 80px;
     color: var(--docs-text);
-}
-
-.docs-layout__menu,
-.docs-layout__toc {
-    position: sticky;
-    top: calc(var(--v-layout-top, 0px) + 16px);
-    align-self: start;
-    max-height: var(--docs-sticky-max-height);
-    overflow-y: auto;
 }
 
 .docs-layout__menu:focus {
@@ -326,69 +271,8 @@ function scrollToTop() {
     margin-left: auto;
 }
 
-.docs-layout__bar {
-    display: none;
-    position: sticky;
-    top: var(--v-layout-top, 0px);
-    z-index: 5;
-    align-items: center;
-    gap: 16px;
-    height: 44px;
-    margin-top: calc(-1 * var(--docs-top));
-    margin-bottom: 24px;
-    border-bottom: 1px solid var(--docs-border);
-    background: rgb(var(--v-theme-mainBody));
-}
-
-.docs-layout__bar-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 13px;
-    color: var(--docs-text-muted);
-    cursor: pointer;
-}
-
-.docs-layout__bar-button:hover {
-    color: var(--docs-text-strong);
-}
-
 .docs-layout__bar-menu {
     display: none;
-}
-
-.docs-layout__bar-end {
-    margin-left: auto;
-}
-
-.docs-layout__toc-menu {
-    width: min(320px, calc(100vw - 32px));
-    max-height: 60vh;
-    overflow-y: auto;
-    padding: 12px 16px;
-    border: 1px solid var(--docs-border);
-    border-radius: 8px;
-    background: var(--docs-surface);
-    box-shadow: 0 8px 24px rgb(var(--docs-shadow) / 12%);
-}
-
-.docs-layout__back-to-top {
-    display: block;
-    width: 100%;
-    margin-bottom: 8px;
-    padding: 0 0 8px;
-    border: 0;
-    border-bottom: 1px solid var(--docs-border);
-    background: none;
-    font: inherit;
-    font-size: 13px;
-    text-align: left;
-    color: var(--docs-link);
-    cursor: pointer;
 }
 
 .docs-layout__scrim {
