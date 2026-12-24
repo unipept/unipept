@@ -41,17 +41,51 @@ describe("parseColumnFile", () => {
         expect(result.rows.map(row => row[0])).toEqual(["AALTER", "MDGTEYIIVK", "VVGLSTLPEIYEK", "EGALDFFK", "ELVISK"]);
     });
 
-    it("reports an invalid sequence in the first row", async () => {
-        const result = await parse([header, "AAL*TER\t0.9", "MDGTEYIIVK\t0.8"]);
+    it("reads Windows line ends and skips empty lines", async () => {
+        const result = await parse([`${header}\r`, "\r", "AALTER\t0.9\r", "\r", "MDGTEYIIVK\t0.8\r", ""]);
+
+        expect(result.columns).toEqual(["sequence", "score"]);
+        expect(result.rawPeptides).toBe("AALTER\nMDGTEYIIVK");
+    });
+
+    it("removes modifications and charge states if the sequences are sanitized", async () => {
+        const lines = [header, "AAC[+57.02]LTER/2\t0.9"];
+
+        expect((await parse(lines)).rawPeptides).toBe("AACLTER");
+        expect((await parse(lines, { sanitizeSequenceColumn: false })).validPeptides).toBe(false);
+    });
+
+    it.each([
+        ["first", ["AAL*TER\t0.9", "MDGTEYIIVK\t0.8"]],
+        ["last", ["AALTER\t0.9", "MDGT*EYIIVK\t0.8"]],
+    ])("reports an invalid sequence in the %s row", async (_, rows) => {
+        const result = await parse([header, ...rows]);
 
         expect(result.validPeptides).toBe(false);
         expect(result.rawPeptides).toBe("");
     });
 
-    it("reports an invalid score in the first row", async () => {
-        const result = await parse([header, "AALTER\tunknown", "MDGTEYIIVK\t0.8"]);
+    it.each([
+        ["first", ["AALTER\tunknown", "MDGTEYIIVK\t0.8"]],
+        ["last", ["AALTER\t0.9", "MDGTEYIIVK\tunknown"]],
+    ])("reports an invalid score in the %s row", async (_, rows) => {
+        const result = await parse([header, ...rows]);
 
         expect(result.validIntensities).toBe(false);
         expect(result.intensities).toBeUndefined();
+    });
+
+    it("does not check the scores if no score column is selected", async () => {
+        const result = await parse([header, "AALTER\tunknown"], { selectedIntensitiesColumn: "" });
+
+        expect(result.validIntensities).toBe(true);
+        expect(result.intensities).toBeUndefined();
+    });
+
+    it("reports a sequence column that is not in the table", async () => {
+        const result = await parse([header, ...table], { selectedSequenceColumn: "Column 1" });
+
+        expect(result.validPeptides).toBe(false);
+        expect(result.rawPeptides).toBe("");
     });
 });

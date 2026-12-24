@@ -24,87 +24,38 @@ export const parseColumnFile = async ({
     selectedIntensitiesColumn,
     delimiter
 }: ColumnFileParserInput): Promise<ColumnFileParserOutput> => {
-    let rowStart = 1;
-    let columns = [];
-    let rows = [];
-    let rawPeptides = "";
-    let intensities = undefined;
-    let validPeptides = false;
-    let validIntensities = false;
-
     const lines = new TextDecoder().decode(linesBuffer).split(/\r?\n/);
 
-    // First parse the header
-    if (useFirstRowAsHeader) {
-        columns = lines[0].split(delimiter);
-    } else {
-        rowStart = 0;
-        const columnCount = lines[0].split(delimiter).length;
-        columns = [];
-        for (let i = 0; i < columnCount; i++) {
-            columns.push(`Column ${i + 1}`);
+    const firstRow = lines[0].split(delimiter);
+    const columns = useFirstRowAsHeader ? firstRow : firstRow.map((_, i) => `Column ${i + 1}`);
+
+    const rows = lines
+        .slice(useFirstRowAsHeader ? 1 : 0)
+        .map(line => line.trim())
+        .filter(line => line !== "")
+        .map(line => line.split(delimiter));
+
+    // -1 if the column is not in the table
+    const sequenceIdx = columns.indexOf(selectedSequenceColumn);
+    const intensityIdx = columns.indexOf(selectedIntensitiesColumn);
+
+    if (sanitizeSequenceColumn && sequenceIdx >= 0) {
+        for (const row of rows) {
+            row[sequenceIdx] = stripPeptideSequence(row[sequenceIdx]);
         }
     }
 
-    // Reset rows
-    rows = [];
-    for (const line of lines.slice(rowStart)) {
-        if (line.trim() !== "") {
-            rows.push(line.trim().split(delimiter));
-        }
-    }
-
-    // Figure out which column index has been selected by the user for the peptide sequences.
-    const selectedSeqColIdx = columns.indexOf(selectedSequenceColumn);
-    validPeptides = true;
-
-    if (selectedSeqColIdx >= 0 && selectedSeqColIdx < columns.length) {
-        if (sanitizeSequenceColumn) {
-            for (const row of rows) {
-                row[selectedSeqColIdx] = stripPeptideSequence(row[selectedSeqColIdx]);
-            }
-        }
-
-        // Test if all peptides are valid sequences
-        let rowIdx = 0;
-        while (rowIdx < rows.length && validPeptides) {
-            const row = rows[rowIdx];
-            validPeptides = validPeptides && isValidPeptide(row[selectedSeqColIdx]);
-            rowIdx++;
-        }
-    } else {
-        validPeptides = false;
-    }
-
-    const selectedIntensitiesColIdx = columns.indexOf(selectedIntensitiesColumn);
-    validIntensities = true;
-
-    if (selectedIntensitiesColIdx >= 0 && selectedIntensitiesColIdx < columns.length) {
-        // Test if all intensities are valid
-        let rowIdx = 0;
-        while (rowIdx < rows.length) {
-            const row = rows[rowIdx];
-            validIntensities = validIntensities && !isNaN(parseFloat(row[selectedIntensitiesColIdx]));
-            rowIdx++;
-        }
-    }
-
-    if (validPeptides) {
-        rawPeptides = rows.map((row) => row[selectedSeqColIdx]).join("\n");
-    }
-
-    if (selectedIntensitiesColumn !== "" && validIntensities) {
-        intensities = new Map<string, number>(
-            rows.map((row) => [row[selectedSeqColIdx], parseFloat(row[selectedIntensitiesColIdx])])
-        );
-    }
+    const validPeptides = sequenceIdx >= 0 && rows.every(row => isValidPeptide(row[sequenceIdx]));
+    const validIntensities = intensityIdx < 0 || rows.every(row => !isNaN(parseFloat(row[intensityIdx])));
 
     return {
         columns,
         // The rows are only used for a preview, so the worker doesn't have to send back an entire file
         rows: rows.slice(0, 5),
-        rawPeptides,
-        intensities,
+        rawPeptides: validPeptides ? rows.map(row => row[sequenceIdx]).join("\n") : "",
+        intensities: selectedIntensitiesColumn !== "" && validIntensities
+            ? new Map<string, number>(rows.map(row => [row[sequenceIdx], parseFloat(row[intensityIdx])]))
+            : undefined,
         validPeptides,
         validIntensities
     };
