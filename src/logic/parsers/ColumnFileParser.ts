@@ -66,7 +66,7 @@ export const parseColumnFile = async ({
         }
 
         // Test if all peptides are valid sequences
-        let rowIdx = rowStart;
+        let rowIdx = 0;
         while (rowIdx < rows.length && validPeptides) {
             const row = rows[rowIdx];
             validPeptides = validPeptides && isValidPeptide(row[selectedSeqColIdx]);
@@ -81,7 +81,7 @@ export const parseColumnFile = async ({
 
     if (selectedIntensitiesColIdx >= 0 && selectedIntensitiesColIdx < columns.length) {
         // Test if all intensities are valid
-        let rowIdx = rowStart;
+        let rowIdx = 0;
         while (rowIdx < rows.length) {
             const row = rows[rowIdx];
             validIntensities = validIntensities && !isNaN(parseFloat(row[selectedIntensitiesColIdx]));
@@ -90,19 +90,19 @@ export const parseColumnFile = async ({
     }
 
     if (validPeptides) {
-        rawPeptides = rows.slice(rowStart).map((row) => row[selectedSeqColIdx]).join("\n");
+        rawPeptides = rows.map((row) => row[selectedSeqColIdx]).join("\n");
     }
 
     if (selectedIntensitiesColumn !== "" && validIntensities) {
         intensities = new Map<string, number>(
-            rows.slice(rowStart).map((row) => [row[selectedSeqColIdx], parseFloat(row[selectedIntensitiesColIdx])])
+            rows.map((row) => [row[selectedSeqColIdx], parseFloat(row[selectedIntensitiesColIdx])])
         );
     }
 
     return {
         columns,
         // The rows are only used for a preview, so the worker doesn't have to send back an entire file
-        rows: rows.slice(rowStart, rowStart + 5),
+        rows: rows.slice(0, 5),
         rawPeptides,
         intensities,
         validPeptides,
