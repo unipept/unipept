@@ -59,14 +59,8 @@ describe("ViewTransition", () => {
         expect(views()).toEqual(["tree"]);
         expect(height()).toBe("100px");
         expect(mounted.classes()).toContain("view-transition--animating");
-    });
 
-    it("follows its content again after the change", async () => {
-        mounted = mountViews(false);
-
-        await mounted.setProps({ view: "tree" });
         await vi.advanceTimersByTimeAsync(300);
-
         expect(height()).toBe("");
         expect(mounted.classes()).not.toContain("view-transition--animating");
     });
@@ -95,6 +89,21 @@ describe("ViewTransition", () => {
         expect(height()).toBe("");
     });
 
+    it("follows its content again only after a change of the view", async () => {
+        mounted = mountViews(false);
+        resizeContent(300);
+
+        await mounted.setProps({ view: "tree" });
+        await vi.advanceTimersByTimeAsync(50);
+        resizeContent(150);
+        await vi.advanceTimersByTimeAsync(50);
+        expect(height()).toBe("100px");
+
+        await vi.advanceTimersByTimeAsync(300);
+        resizeContent(120);
+        expect(height()).toBe("150px");
+    });
+
     it("leaves a change of the height to the content when followResize is off", async () => {
         mounted = mountViews(false);
         await mounted.setProps({ followResize: false });
@@ -111,7 +120,12 @@ describe("ViewTransition", () => {
         await mounted.setProps({ view: "tree" });
         expect(height()).toBe("");
 
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(50);
         expect(views()).toEqual(["tree"]);
+        expect(height()).toBe("");
+
+        resizeContent(100);
+        resizeContent(150);
+        expect(height()).toBe("");
     });
 });

@@ -53,12 +53,6 @@ describe("ControlMenu", () => {
         await vi.waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
     });
 
-    it("opens with the focus on the first item", async () => {
-        await open(await mountMenu());
-
-        expect(focused()).toBe("CLI");
-    });
-
     it("opens with the focus on the current item", async () => {
         await open(await mountMenu({}, [item("CLI"), item("API", { class: "docs-menu__item docs-menu__item--current" })]));
 

@@ -14,11 +14,6 @@ const open = async ({ page }: Awaited<ReturnType<typeof mountSelect>>) => {
 };
 
 describe("ControlMultiSelect", () => {
-    it("shows a chip per chosen value", async () => {
-        expect(names((await mountSelect(["genus", "species"])).page, ".v-chip")).toEqual(["genus", "species"]);
-        expect((await mountSelect([])).wrapper.find(".v-chip").exists()).toBe(false);
-    });
-
     it("marks the chosen values in its menu with a check", async () => {
         const list = await open(await mountSelect(["genus"]));
 
@@ -42,8 +37,9 @@ describe("ControlMultiSelect", () => {
         expect(mounted.page.get("[aria-expanded]").attributes("aria-expanded")).toBe("true");
     });
 
-    it("removes only the value of the chip that is closed", async () => {
+    it("shows a chip per chosen value, and removes only the value of the chip that is closed", async () => {
         const { page, props } = await mountSelect(["family", "genus", "species"]);
+        expect(names(page, ".v-chip")).toEqual(["family", "genus", "species"]);
 
         await page.findAll(".v-chip__close")[1].trigger("click");
 

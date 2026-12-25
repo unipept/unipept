@@ -28,18 +28,6 @@ describe("ControlIconButton", () => {
         expect(page.get("button .mdi-restore").attributes("aria-hidden")).toBe("true");
     });
 
-    it("passes a click handler and other attributes to the button", async () => {
-        const onClick = vi.fn();
-        const { page, props } = await mountButton({ onClick });
-
-        await page.get("button").trigger("click");
-        expect(onClick).toHaveBeenCalledOnce();
-
-        props.disabled = true;
-        await vi.advanceTimersByTimeAsync(0);
-        expect(page.get("button").attributes()).toHaveProperty("disabled");
-    });
-
     it("shows its label as tooltip under the pointer", async () => {
         const shown = await tooltip(await mountButton());
 

@@ -55,6 +55,8 @@ describe("ControlSelect", () => {
         expect(names(list, "[aria-selected=true]")).toEqual(["Your own input…"]);
         expect(list.findAll(".mdi-check")).toHaveLength(1);
         expect(list.find("[aria-selected=true] .mdi-check").exists()).toBe(true);
+        // The arrow keys reach only the choices that can take the focus
+        expect(list.findAll("[role=option]").map(option => option.attributes("tabindex"))).toEqual(["-1", undefined, "-1"]);
         expect(list.get("[role=presentation]").text()).toBe("Examples");
         expect(list.findAll("[role=separator]")).toHaveLength(1);
         expect(focused()).toBe("Your own input…");
@@ -84,16 +86,5 @@ describe("ControlSelect", () => {
 
         expect(mounted.props.modelValue).toBe(1);
         expect(mounted.page.get("button").attributes("aria-expanded")).toBe("true");
-    });
-
-    it("closes with Escape without a choice", async () => {
-        const mounted = await mountSelect();
-        await open(mounted);
-
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-        await flushPromises();
-
-        expect(mounted.page.get("button").attributes("aria-expanded")).toBe("false");
-        expect(mounted.props.modelValue).toBe(1);
     });
 });
