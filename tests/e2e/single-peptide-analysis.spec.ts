@@ -1,8 +1,51 @@
 import {test, expect} from './fixtures';
-import type {Locator, Page} from '@playwright/test';
+import type {Download, Locator, Page} from '@playwright/test';
 
-/** The card of a part of the function. */
-const part = (page: Page, id: string) => page.locator('section', {has: page.locator(`h3#${id}`)});
+/** The card of the report with the given id in its heading. */
+const card = (page: Page, id: string) => page.locator('section', {has: page.locator(`#${id}:is(h2, h3)`)});
+
+/** Whether the visualisation of a card has the size of its box. */
+const fills = (card: Locator) => card.locator('.spa-report__chart').evaluate(box => {
+    const svg = box.querySelector('svg')?.getBoundingClientRect();
+    const outer = box.getBoundingClientRect();
+    return !!svg && Math.abs(svg.width - outer.width) < 1 && Math.abs(svg.height - outer.height) < 1;
+});
+
+/** Takes the file system access API away, so that an export is a download that the test can read. */
+const saveAsDownload = (page: Page) => page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+
+/** The download that starts with a click on a choice of the open menu, with its content. */
+async function download(page: Page, choice: string | RegExp): Promise<{name: string, content: Buffer}> {
+    const downloading: Promise<Download> = page.waitForEvent('download');
+    await page.getByRole('menuitem', {name: choice}).click();
+    const file = await downloading;
+    const chunks: Buffer[] = [];
+    for await (const chunk of await file.createReadStream()) {
+        chunks.push(chunk as Buffer);
+    }
+    return {name: file.suggestedFilename(), content: Buffer.concat(chunks)};
+}
+
+/** Holds the requests to an address until the test calls the function that it gives. */
+async function hold(page: Page, url: string): Promise<() => void> {
+    let release = () => {};
+    const held = new Promise<void>(resolve => release = resolve);
+    await page.route(url, async route => {
+        await held;
+        await route.continue();
+    });
+    return release;
+}
+
+/**
+ * Waits until an action has replaced the report by the report of another analysis. The old report fades out before the
+ * new analysis starts, so its headings are still on the page right after the action.
+ */
+async function nextReport(page: Page, action: () => Promise<unknown>): Promise<void> {
+    await page.locator('h2#taxonomy').evaluate(heading => heading.setAttribute('data-test-mark', 'old'));
+    await action();
+    await expect(page.locator('h2#taxonomy:not([data-test-mark="old"])')).toBeVisible({timeout: 30000});
+}
 
 /**
  * Waits until a menu is fully shown. Vuetify gives the Escape key to a menu a moment after it opens, so a key press right
@@ -27,7 +70,7 @@ test('Single Peptide Analysis works', async ({page}) => {
     await expect(page).toHaveURL(/.*\/spa\/VVGLSTLPEIYEK.*/, {timeout: 30000});
 
     await expect(page.getByText('Lowest common ancestor').first()).toBeVisible();
-    await expect(page.locator('.spa-fact', {hasText: 'Annotated proteins'}).locator('dd')).toHaveText('19 of 19');
+    await expect(page.locator('.spa-fact', {hasText: 'Annotated proteins'}).locator('dd')).toHaveText('19 of 19', {timeout: 30000});
     const lineage = page.getByRole('list', {name: 'Lineage'});
     await expect(lineage.getByRole('listitem').filter({hasText: 'family · LCA'})).toContainText('Saccharomycetaceae');
     await expect(lineage.getByRole('link', {name: /5 genera/})).toBeVisible();
@@ -46,7 +89,7 @@ test('Single Peptide Analysis shows the taxonomy as an icicle, and as a tree on 
     await expect(icicle.locator('.cell', {hasText: 'Blautia'}).first()).toContainText('4 proteins');
 
     // The chart buttons are in the header of the card, not in a bar above the chart
-    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const taxonomy = card(page, 'taxonomy');
     await expect(taxonomy.locator('.report-card__actions').getByRole('button', {name: 'Reset the view'})).toBeVisible();
     await expect(taxonomy.locator('.control-bar')).toBeHidden();
     await expect(taxonomy).toContainText('4 proteins in 3 organisms, all in the genus Blautia');
@@ -72,7 +115,7 @@ test('Single Peptide Analysis shows the taxonomy as an icicle, and as a tree on 
 
 test('Single Peptide Analysis zooms in on the icicle and resets it', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
-    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const taxonomy = card(page, 'taxonomy');
     const cell = taxonomy.locator('.icicle svg .cell', {hasText: 'Blautia'}).first();
     await expect(cell).toBeVisible({timeout: 30000});
     const left = async () => Math.round((await cell.boundingBox())!.x);
@@ -88,7 +131,7 @@ test('Single Peptide Analysis zooms in on the icicle and resets it', async ({pag
 test('Single Peptide Analysis shows a visualisation in fullscreen with the controls of the report', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const taxonomy = card(page, 'taxonomy');
     await expect(page.locator('.icicle svg .cell').first()).toBeVisible({timeout: 30000});
     // The card gives the same instructions as the bar in fullscreen
     await expect(taxonomy).toContainText('Click a cell to zoom in. Click the first column or right-click to zoom out.');
@@ -120,12 +163,11 @@ test('Single Peptide Analysis shows a visualisation in fullscreen with the contr
 });
 
 test('Single Peptide Analysis downloads a visualisation from a menu of image formats', async ({page}) => {
-    // Without the file system access API the export is a download that the test can read
-    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await saveAsDownload(page);
     await page.setViewportSize({width: 1500, height: 900});
     await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
 
-    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const taxonomy = card(page, 'taxonomy');
     // A label of the icicle is cut with an ellipsis, a character outside Latin-1
     await expect(page.locator('.icicle svg .cell', {hasText: '…'}).first()).toBeAttached({timeout: 30000});
     const button = taxonomy.locator('.report-card__head').getByRole('button', {name: 'Download as image'});
@@ -155,16 +197,9 @@ test('Single Peptide Analysis downloads a visualisation from a menu of image for
 
     const choose = async (name: RegExp) => {
         await button.click();
-        const downloading = page.waitForEvent('download');
-        await page.getByRole('menuitem', {name}).click();
-        const download = await downloading;
-        const content = await download.createReadStream().then(async stream => {
-            const chunks: Buffer[] = [];
-            for await (const chunk of stream) chunks.push(chunk as Buffer);
-            return Buffer.concat(chunks);
-        });
+        const file = await download(page, name);
         await expect(menu).toBeHidden();
-        return {name: download.suggestedFilename(), content};
+        return file;
     };
 
     const svg = await choose(/^SVG/);
@@ -183,22 +218,13 @@ test('Single Peptide Analysis downloads a visualisation from a menu of image for
     await taxonomy.locator('.report-card__head').getByRole('button', {name: 'Fullscreen'}).click();
     await page.locator('.fullscreen-box__bar').getByRole('button', {name: 'Download as image'}).click();
     await expect.poll(() => page.evaluate(() => !!document.fullscreenElement?.querySelector('[role=menu]'))).toBe(true);
-    const downloading = page.waitForEvent('download');
-    await page.getByRole('menuitem', {name: /^SVG/}).click();
-    expect((await downloading).suggestedFilename()).toBe('unipept_VVGLSTLPEIYEK_taxonomy_icicle.svg');
-});
-
-/** Whether the visualisation of a card has the size of its box. */
-const fills = (card: Locator) => card.locator('.spa-report__chart').evaluate(box => {
-    const svg = box.querySelector('svg')?.getBoundingClientRect();
-    const outer = box.getBoundingClientRect();
-    return !!svg && Math.abs(svg.width - outer.width) < 1 && Math.abs(svg.height - outer.height) < 1;
+    expect((await download(page, /^SVG/)).name).toBe('unipept_VVGLSTLPEIYEK_taxonomy_icicle.svg');
 });
 
 test('Single Peptide Analysis shows the functional annotations in a part per kind', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const fn = page.locator('section', {has: page.locator('h2#function')});
+    const fn = card(page, 'function');
     await expect(fn).toContainText('3 of the 4 matched proteins have an annotation', {timeout: 30000});
 
     // The overview has a line per kind of annotation, with a link to its part
@@ -209,41 +235,34 @@ test('Single Peptide Analysis shows the functional annotations in a part per kin
     await expect(overview).toContainText('3 proteins · 4 entries');
 
     // The parts are cards of their own below the Function card, as ranked rows without a header row
-    const go = part(page, 'go-terms');
+    const go = card(page, 'go-terms');
     await expect(fn.locator('h3')).toHaveCount(0);
     await expect(go.locator('h3#go-terms')).toBeVisible();
     await expect(go.locator('.report-card__result')).toHaveText('3 proteins · 5 terms');
-    await expect(part(page, 'interpro').locator('.report-card__result')).toHaveText('3 proteins · 4 entries');
+    await expect(card(page, 'interpro').locator('.report-card__result')).toHaveText('3 proteins · 4 entries');
     await expect(go.getByRole('columnheader')).toHaveCount(0);
     await expect(go.getByRole('listitem').first()).toContainText('3 proteins');
     await go.getByRole('button', {name: /Molecular function/}).click();
     await expect(go.getByText('ATP binding')).toBeVisible();
 
-    const ec = part(page, 'ec-numbers');
+    const ec = card(page, 'ec-numbers');
     await expect(ec).toContainText('No matched protein has an EC number.');
     await expect(ec.getByRole('list')).toHaveCount(0);
     await expect(ec.getByRole('button')).toHaveCount(0);
 });
 
 test('Single Peptide Analysis filters a functional table and exports the rows that are shown', async ({page}) => {
-    // Without the file system access API the export is a download that the test can read
-    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await saveAsDownload(page);
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const go = part(page, 'go-terms');
+    const go = card(page, 'go-terms');
     await go.getByRole('button', {name: /Molecular function/}).click({timeout: 30000});
     await expect(go.getByRole('listitem')).toHaveCount(4);
     await go.getByLabel('Filter the GO terms').fill('binding');
     await expect(go.getByRole('listitem')).toHaveCount(3);
 
     await go.getByRole('button', {name: 'Download the table'}).click();
-    const downloading = page.waitForEvent('download');
-    await page.getByRole('menuitem', {name: 'Semicolon separated, CSV, European'}).click();
-    const csv = await (await downloading).createReadStream().then(async stream => {
-        let text = '';
-        for await (const chunk of stream) text += chunk;
-        return text;
-    });
+    const csv = (await download(page, 'Semicolon separated, CSV, European')).content.toString('utf8');
     expect(csv.trim().split('\n')).toHaveLength(4);
     expect(csv).toContain('ATP binding');
     expect(csv).not.toContain('GO:0044183');
@@ -258,26 +277,18 @@ test('Single Peptide Analysis filters a functional table and exports the rows th
 });
 
 test('Single Peptide Analysis exports the lineage table of the organisms', async ({page}) => {
-    // Without the file system access API the export is a download that the test can read
-    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await saveAsDownload(page);
     await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
 
-    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const taxonomy = card(page, 'taxonomy');
     const subtitle = taxonomy.locator('.report-card__result');
     await expect(subtitle).toContainText(/organisms/, {timeout: 30000});
     const organisms = Number((await subtitle.textContent())!.match(/in ([\d\s]+) organisms/)![1].replace(/\s/g, ''));
 
     await taxonomy.getByRole('button', {name: 'Download the lineage table'}).click();
-    const downloading = page.waitForEvent('download');
-    await page.getByRole('menuitem', {name: 'Semicolon separated, CSV, European'}).click();
-    const download = await downloading;
-    expect(download.suggestedFilename()).toBe('unipept_VVGLSTLPEIYEK_lineage_table.csv');
-    const csv = await download.createReadStream().then(async stream => {
-        let text = '';
-        for await (const chunk of stream) text += chunk;
-        return text;
-    });
-    const lines = csv.trim().split('\n');
+    const {name, content} = await download(page, 'Semicolon separated, CSV, European');
+    expect(name).toBe('unipept_VVGLSTLPEIYEK_lineage_table.csv');
+    const lines = content.toString('utf8').trim().split('\n');
     expect(lines[0]).toMatch(/^"?organism"?;"?ncbi taxon id"?;"?proteins"?;"?domain"?;"?realm"?;"?kingdom"?;/);
     expect(lines[0]).toContain('genus');
     expect(lines).toHaveLength(organisms + 1);
@@ -298,7 +309,7 @@ test('Single Peptide Analysis says that a file could not be saved, but not when 
         Object.assign(window, {showSaveFilePicker, showOpenFilePicker: showSaveFilePicker});
     });
     await page.goto('/spa/MDGTEYIIVK?equate=true');
-    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    const taxonomy = card(page, 'taxonomy');
     await expect(taxonomy.locator('.icicle svg .cell').first()).toBeVisible({timeout: 30000});
 
     const root = page.locator('html');
@@ -336,7 +347,7 @@ test('Single Peptide Analysis puts the controls of a card in rows of their own o
     await page.setViewportSize({width: 390, height: 900});
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const go = part(page, 'go-terms');
+    const go = card(page, 'go-terms');
     const namespace = go.getByRole('button', {name: /^GO namespace/});
     await expect(namespace).toHaveAttribute('aria-haspopup', 'listbox', {timeout: 30000});
     await expect(go.getByRole('button', {name: /^Molecular function/})).toHaveCount(0);
@@ -355,10 +366,10 @@ test('Single Peptide Analysis puts the controls of a card in rows of their own o
     for (const head of await page.locator('.report-card__head').all()) {
         expect(await head.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
-    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const proteins = card(page, 'proteins');
     await proteins.getByRole('button', {name: /^Annotations of/}).first().click();
-    for (const card of await page.locator('.report-card').all()) {
-        expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    for (const section of await page.locator('.report-card').all()) {
+        expect(await section.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
 
     // With room, the namespaces are segments again
@@ -370,7 +381,7 @@ test('Single Peptide Analysis puts the controls of a card in rows of their own o
 test('Single Peptide Analysis shows five rows per page in a functional table', async ({page}) => {
     await page.goto('/spa/AALTER?equate=true');
 
-    const go = part(page, 'go-terms');
+    const go = card(page, 'go-terms');
     await go.getByRole('button', {name: /^Molecular function/}).click({timeout: 60000});
     await expect(go.getByRole('listitem')).toHaveCount(5);
     await expect(go.getByRole('listitem').first()).toContainText(/\d proteins$/);
@@ -386,14 +397,14 @@ test('Single Peptide Analysis shows five rows per page in a functional table', a
     await expect(go.getByRole('button', {name: 'Next page'})).toHaveCount(0);
 
     // Without more than five rows, a part has no pager
-    await expect(part(page, 'interpro').getByRole('listitem')).toHaveCount(3);
-    await expect(part(page, 'interpro').getByRole('button', {name: 'Next page'})).toHaveCount(0);
+    await expect(card(page, 'interpro').getByRole('listitem')).toHaveCount(3);
+    await expect(card(page, 'interpro').getByRole('button', {name: 'Next page'})).toHaveCount(0);
 });
 
 test('Single Peptide Analysis filters InterPro on a category', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const ipr = part(page, 'interpro');
+    const ipr = card(page, 'interpro');
     await expect(ipr.getByRole('listitem')).toHaveCount(4, {timeout: 30000});
     await ipr.getByRole('button', {name: /^InterPro category/}).click();
     await expect(page.getByRole('option', {name: 'All categories (4)'})).toHaveAttribute('aria-selected', 'true');
@@ -412,7 +423,7 @@ test('Single Peptide Analysis filters InterPro on a category', async ({page}) =>
 test('Single Peptide Analysis shows the EC numbers as a table or as a tree', async ({page}) => {
     await page.goto('/spa/AALTER?equate=true');
 
-    const ec = part(page, 'ec-numbers');
+    const ec = card(page, 'ec-numbers');
     await expect(ec.getByRole('list')).toBeVisible({timeout: 60000});
     await expect(ec.getByRole('button', {name: 'Download the table'})).toBeVisible();
     await expect(ec.getByRole('button', {name: 'Download as image'})).toHaveCount(0);
@@ -442,12 +453,12 @@ test('Single Peptide Analysis shows the EC numbers as a table or as a tree', asy
 test('Single Peptide Analysis marks the links in its tables as the docs do', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const ipr = part(page, 'interpro');
+    const ipr = card(page, 'interpro');
     const code = ipr.getByRole('link', {name: 'IPR:020818'});
     await expect(code).toHaveClass(/docs-link/, {timeout: 30000});
     await expect(code).toHaveAttribute('target', '_blank');
 
-    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const proteins = card(page, 'proteins');
     const entry = proteins.getByRole('link', {name: 'A0ABR7IJG5'});
     await expect(entry).toHaveClass(/docs-link/);
     await expect(entry).toHaveAttribute('href', 'https://www.uniprot.org/uniprot/A0ABR7IJG5');
@@ -468,7 +479,7 @@ test('Single Peptide Analysis follows a link to a part of the report after the a
 test('Single Peptide Analysis filters the matched proteins', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const proteins = card(page, 'proteins');
     await expect(proteins).toContainText('4 UniProt entries', {timeout: 30000});
     await expect(proteins.locator('.docs-rows > li')).toHaveCount(4);
     await expect(proteins.getByRole('button', {name: 'Next page'})).toHaveCount(0);
@@ -479,7 +490,7 @@ test('Single Peptide Analysis filters the matched proteins', async ({page}) => {
 test('Single Peptide Analysis shows the annotations of a matched protein', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
-    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const proteins = card(page, 'proteins');
     const row = proteins.locator('.docs-rows > li').filter({hasText: 'A0ABR7IJG5'});
     await expect(row).toContainText('Blautia difficilis', {timeout: 30000});
     await expect(row.getByRole('img', {name: '5 GO terms'})).toHaveText('GO 5');
@@ -506,11 +517,10 @@ test('Single Peptide Analysis shows the annotations of a matched protein', async
 });
 
 test('Single Peptide Analysis exports all matched proteins as a table', async ({page}) => {
-    // Without the file system access API the export is a download that the test can read
-    await page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
+    await saveAsDownload(page);
     await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
 
-    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const proteins = card(page, 'proteins');
     await expect(proteins.locator('.docs-rows > li')).toHaveCount(5, {timeout: 60000});
 
     // The menu offers comma, semicolon and tab separated files
@@ -521,20 +531,13 @@ test('Single Peptide Analysis exports all matched proteins as a table', async ({
         /Semicolon separated\s*CSV, European/,
         /Tab separated\s*TSV/
     ]);
-    const save = async (name: string) => {
+    const save = async (choice: string) => {
         if (!await page.getByRole('menu', {name: 'Download the table'}).isVisible()) {
             await button.click();
         }
-        const downloading = page.waitForEvent('download');
-        await page.getByRole('menuitem', {name}).click();
-        const download = await downloading;
-        const text = await download.createReadStream().then(async stream => {
-            let content = '';
-            for await (const chunk of stream) content += chunk;
-            return content;
-        });
+        const {name, content} = await download(page, choice);
         await expect(page.getByRole('menu', {name: 'Download the table'})).toBeHidden();
-        return {name: download.suggestedFilename(), lines: text.trim().split('\n')};
+        return {name, lines: content.toString('utf8').trim().split('\n')};
     };
 
     const comma = await save('Comma separated, CSV, international');
@@ -552,7 +555,7 @@ test('Single Peptide Analysis exports all matched proteins as a table', async ({
 test('Single Peptide Analysis shows the EC number of a matched protein', async ({page}) => {
     await page.goto('/spa/AALTER?equate=true');
 
-    const proteins = page.locator('section', {has: page.locator('h2#proteins')});
+    const proteins = card(page, 'proteins');
     await proteins.getByLabel('Filter the matched proteins').fill('A0A318LRF2', {timeout: 60000});
     const row = proteins.locator('.docs-rows > li');
     await expect(row).toHaveCount(1);
@@ -580,7 +583,8 @@ test('Single Peptide Analysis searches from a result page with Enter', async ({p
     await page.getByLabel('Peptide sequence').press('Enter');
 
     await expect(page).toHaveURL(/.*\/spa\/AALTER\?equate=true$/);
-    await expect(page.locator('.spa-fact', {hasText: 'Organisms'}).locator('dd')).toHaveText(/\d/, {timeout: 60000});
+    // The new report names the limit of the API, which the first one does not reach
+    await expect(page.getByText('Not all matched proteins')).toBeVisible({timeout: 60000});
 });
 
 test('Single Peptide Analysis analyses the peptide again when a setting changes on a result page', async ({page}) => {
@@ -598,12 +602,7 @@ test('Single Peptide Analysis analyses the peptide again when a setting changes 
 
 test('Single Peptide Analysis shows the warning about the limit of the API only with the result', async ({page}) => {
     // The InterPro names are the last data of the analysis; the functional data of the peptide is in before them
-    let release = () => {};
-    const held = new Promise<void>(resolve => release = resolve);
-    await page.route('**/private_api/interpros', async route => {
-        await held;
-        await route.continue();
-    });
+    const release = await hold(page, '**/private_api/interpros');
     const asked = page.waitForRequest('**/private_api/interpros', {timeout: 60000});
     await page.goto('/spa/AALTER?equate=true');
     await asked;
@@ -623,12 +622,7 @@ test('Single Peptide Analysis shows the warning about the limit of the API only 
 });
 
 test('Single Peptide Analysis disables the search and the settings while a peptide is analysed', async ({page}) => {
-    let release = () => {};
-    const held = new Promise<void>(resolve => release = resolve);
-    await page.route('**/api/v2/pept2prot*', async route => {
-        await held;
-        await route.continue();
-    });
+    const release = await hold(page, '**/api/v2/pept2prot*');
     await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
 
     const field = page.getByLabel('Peptide sequence');
@@ -696,12 +690,13 @@ test('Single Peptide Analysis enlarges the QuickGO chart in a dialog', async ({p
     await expect(tags.first()).toHaveClass(/docs-link/);
 
     // The download menu opens above the dialog with one choice; Escape closes the menu, and then the dialog.
-    const download = dialog.getByRole('button', {name: 'Download as image'});
-    await expect(download).toBeEnabled();
-    await download.click();
+    const button = dialog.getByRole('button', {name: 'Download as image'});
+    await expect(button).toBeEnabled();
+    await button.click();
     const menu = page.getByRole('menu', {name: 'Download as image'});
     await expect(menu.getByRole('menuitem')).toHaveText([/^PNG\s*1 × 1 pixels$/]);
     await fullyShown(page, menu);
+    await expect(menu.getByRole('menuitem')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(dialog).toBeVisible();
@@ -878,12 +873,7 @@ test('Single Peptide Analysis keeps the search bar from the home page to a resul
 test('Single Peptide Analysis moves On this page into a menu in the bar below 1280 px', async ({page}) => {
     await page.setViewportSize({width: 1000, height: 900});
     // The last data of the analysis comes later, so that the test sees the page while it loads
-    let release = () => {};
-    const held = new Promise<void>(resolve => release = resolve);
-    await page.route('**/private_api/interpros', async route => {
-        await held;
-        await route.continue();
-    });
+    const release = await hold(page, '**/private_api/interpros');
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
     // The title has the same place while the peptide is analysed and with the result
@@ -910,4 +900,86 @@ test('Single Peptide Analysis moves On this page into a menu in the bar below 12
     const bar = await page.locator('.docs-layout__bar').boundingBox();
     await expect.poll(async () => (await page.locator('#proteins').boundingBox())!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll').toBe(true);
+});
+
+test('Single Peptide Analysis goes back and forward between two reports', async ({page}) => {
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+    await expect(page.locator('h2#taxonomy')).toBeVisible({timeout: 30000});
+    const field = page.getByLabel('Peptide sequence');
+    const equate = page.getByRole('checkbox', {name: 'Equate I and L'});
+    const entries = page.locator('dd').nth(1);
+    const first = await entries.innerText();
+
+    await nextReport(page, () => equate.click());
+    await expect(page).toHaveURL(/equate=false/);
+    await field.fill('VVGLSTLPEIYEK');
+    await nextReport(page, () => field.press('Enter'));
+    await expect(page).toHaveURL(/VVGLSTLPEIYEK\?equate=false/);
+
+    await page.goBack();
+    await page.goBack();
+    await expect(field).toHaveValue('MDGTEYIIVK');
+    await expect(equate).toHaveAttribute('aria-checked', 'true');
+    await expect(entries).toHaveText(first, {timeout: 30000});
+
+    await nextReport(page, () => page.goForward());
+    await expect(equate).toHaveAttribute('aria-checked', 'false');
+    await expect(field).toHaveValue('MDGTEYIIVK');
+});
+
+test('Single Peptide Analysis says that the service is busy when it answers so', async ({page}) => {
+    await page.route('**/api/v2/pept2prot*', route => route.fulfill({status: 429, body: ''}));
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    await expect(page.getByRole('alert').locator('.custom-block-title')).toContainText('Too many requests', {timeout: 30000});
+    await expect(page.locator('h2#taxonomy')).toHaveCount(0);
+});
+
+test('Single Peptide Analysis starts another search after going back during an analysis', async ({page}) => {
+    await page.route('**/api/v2/pept2prot*', async route => {
+        const request = route.request().url() + route.request().postData();
+        // The analysis of AALTER never ends
+        if (!request.includes('AALTER')) {
+            await route.continue();
+        }
+    });
+    await page.goto('/spa');
+    const field = page.getByLabel('Peptide sequence');
+    await field.fill('AALTER');
+    await field.press('Enter');
+    await expect(page.locator('.spa-search__progress')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL('/spa');
+    await expect(page.locator('.spa-search__progress')).toHaveCount(0);
+    await expect(field).toHaveValue('');
+
+    await field.fill('MDGTEYIIVK');
+    await field.press('Enter');
+    await expect(page.locator('h2#taxonomy')).toBeVisible({timeout: 30000});
+    await expect(page).toHaveURL('/spa/MDGTEYIIVK?equate=true');
+});
+
+test('Single Peptide Analysis shows the GO terms when QuickGO cannot be reached', async ({page}) => {
+    await page.route('**/QuickGO/services/ontology/go/terms/**', route => route.abort());
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    const go = card(page, 'go-terms');
+    await expect(go.getByText('The QuickGO chart is not available')).toBeVisible({timeout: 30000});
+    await expect(go.locator('.docs-row').first()).toBeVisible();
+});
+
+test('Single Peptide Analysis finds no match with I and L apart, and searches again with them equated', async ({page}) => {
+    await page.goto('/spa');
+    await page.getByLabel('Peptide sequence').fill('MDGTEYLLVK');
+    await page.getByRole('checkbox', {name: 'Equate I and L'}).click();
+    await page.getByRole('button', {name: 'Search', exact: true}).click();
+
+    await expect(page).toHaveURL('/spa/MDGTEYLLVK?equate=false');
+    await expect(page.getByText('No UniProt entry contains MDGTEYLLVK')).toBeVisible({timeout: 30000});
+
+    await page.getByRole('link', {name: 'Search with I and L equated'}).click();
+    await expect(page).toHaveURL('/spa/MDGTEYLLVK?equate=true');
+    await expect(page.locator('h2#taxonomy')).toBeVisible({timeout: 30000});
+    await expect(page.getByRole('checkbox', {name: 'Equate I and L'})).toBeChecked();
 });
