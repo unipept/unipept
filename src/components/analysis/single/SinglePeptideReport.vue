@@ -83,7 +83,6 @@
                 />
                 <single-peptide-go-card
                     :annotation="annotations[0]"
-                    :peptide="assay.peptide"
                 />
                 <single-peptide-ec-card
                     :annotation="annotations[1]"
@@ -91,7 +90,6 @@
                 />
                 <single-peptide-interpro-card
                     :annotation="annotations[2]"
-                    :peptide="assay.peptide"
                 />
             </div>
         </div>
