@@ -93,6 +93,17 @@ describe("SinglePeptideAnalysisPage", () => {
         expect(reports).toBe(4);
     });
 
+    it("has the headings of the report beside it and in a menu, for a narrow screen", async () => {
+        const { page } = await mountPage("/spa/AALTER");
+        const links = () => page.findAll("a").filter(link => link.text() === "Taxonomy");
+        expect(links()).toHaveLength(1);
+
+        await page.findAll("button").find(button => button.text() === "On this page")!.trigger("click");
+        await vi.advanceTimersByTimeAsync(300);
+
+        expect(links()).toHaveLength(2);
+    });
+
     it("takes away the progress and On this page with the report that is left", async () => {
         const { page, go, progress, field } = await mountPage("/spa/AALTER");
         await vi.advanceTimersByTimeAsync(300);

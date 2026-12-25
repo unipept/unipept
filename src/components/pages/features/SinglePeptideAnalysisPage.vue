@@ -1,7 +1,7 @@
 <template>
-    <single-peptide-frame
+    <single-peptide-layout
         :headers="headers"
-        :style="{ '--spa-frame-gap': home ? '32px' : '44px' }"
+        :style="{ '--spa-layout-gap': home ? '32px' : '44px' }"
     >
         <template #top>
             <span
@@ -45,7 +45,7 @@
                 <component :is="Component" />
             </view-transition>
         </router-view>
-    </single-peptide-frame>
+    </single-peptide-layout>
 </template>
 
 <script setup lang="ts">
@@ -53,7 +53,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { refDebounced } from "@vueuse/core";
 import SinglePeptideSearchBar from "@/components/analysis/single/SinglePeptideSearchBar.vue";
-import SinglePeptideFrame from "@/components/analysis/single/SinglePeptideFrame.vue";
+import SinglePeptideLayout from "@/components/analysis/single/SinglePeptideLayout.vue";
 import SinglePeptideExamples from "@/components/analysis/single/SinglePeptideExamples.vue";
 import ViewTransition from "@/components/shared/ViewTransition.vue";
 import { provideSinglePeptideHeaders, provideSinglePeptideLoading } from "@/composables/useSinglePeptidePage";
@@ -110,10 +110,10 @@ const progress = refDebounced(loading, () => loading.value ? 250 : 0);
 }
 
 /*
- * On a wide screen, the search bar takes 65 % of the width of the frame, also beside "On this page" on a report, so
+ * On a wide screen, the search bar takes 65 % of the width of the layout, also beside "On this page" on a report, so
  * that it has the same width on the start page and on a report.
  */
-@container spa-frame (min-width: 960px) {
+@container spa-layout (min-width: 960px) {
     .spa-page__search {
         width: 65cqw;
     }

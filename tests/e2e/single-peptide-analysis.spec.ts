@@ -211,10 +211,10 @@ test('Single Peptide Analysis keeps the search bar from the home page to a resul
     const bar = page.locator('.spa-search');
     await bar.evaluate(element => element.setAttribute('data-test-mark', 'home'));
     const {x, width} = (await bar.boundingBox())!;
-    // About two thirds of the frame
-    const frame = (await page.locator('.spa-frame').boundingBox())!.width;
-    expect(width / frame).toBeGreaterThan(0.55);
-    expect(width / frame).toBeLessThan(0.7);
+    // About two thirds of the layout
+    const layout = (await page.locator('.spa-layout').boundingBox())!.width;
+    expect(width / layout).toBeGreaterThan(0.55);
+    expect(width / layout).toBeLessThan(0.7);
     const title = page.locator('.spa-page__title');
     const place = await title.boundingBox();
     await page.getByLabel('Peptide sequence').fill('AALTER');

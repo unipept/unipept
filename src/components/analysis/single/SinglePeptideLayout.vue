@@ -1,16 +1,16 @@
 <template>
-    <div :class="['docs-frame', 'spa-frame', { 'spa-frame--toc': hasToc }]">
-        <div :class="['docs-layout__bar', 'spa-frame__bar', { 'spa-frame__bar--empty': !hasToc }]">
+    <div :class="['docs-frame', 'spa-layout', { 'spa-layout--toc': hasToc }]">
+        <div :class="['docs-layout__bar', 'spa-layout__bar', { 'spa-layout__bar--empty': !hasToc }]">
             <docs-toc-menu
                 v-if="hasToc"
                 :headers="headers!"
             />
         </div>
-        <div :class="['spa-frame__grid', { 'spa-frame__grid--toc': hasToc }]">
-            <div class="spa-frame__main">
+        <div :class="['spa-layout__grid', { 'spa-layout__grid--toc': hasToc }]">
+            <div class="spa-layout__main">
                 <div
                     v-if="$slots.top"
-                    class="spa-frame__top"
+                    class="spa-layout__top"
                 >
                     <slot name="top" />
                 </div>
@@ -36,9 +36,9 @@ import useScrollFade from "@/composables/docs/useScrollFade";
 import "@/styles/docs.css";
 
 /**
- * The frame of a single peptide page, with the width, padding and "On this page" of the docs pages: the top slot, such
+ * The layout of a single peptide page, with the width, padding and "On this page" of the docs pages: the top slot, such
  * as the search bar, and the content below it, with the "On this page" column beside both while there are headings.
- * The frame is a container named spa-frame, so that content can size itself to the width of the whole frame.
+ * The layout is a container named spa-layout, so that content can size itself to the whole width of the layout.
  */
 const props = defineProps<{
     headers?: MarkdownHeader[];
@@ -51,33 +51,33 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 </script>
 
 <style scoped>
-.spa-frame {
-    container: spa-frame / inline-size;
+.spa-layout {
+    container: spa-layout / inline-size;
     color: var(--docs-text);
 }
 
-/* The space between the top slot and the content: --spa-frame-gap, with a move when it changes. */
-.spa-frame__top {
-    margin-bottom: var(--spa-frame-gap, 32px);
+/* The space between the top slot and the content: --spa-layout-gap, with a move when it changes. */
+.spa-layout__top {
+    margin-bottom: var(--spa-layout-gap, 32px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .spa-frame__top {
+    .spa-layout__top {
         transition: margin-bottom 0.3s ease;
     }
 }
 
-.spa-frame__grid {
+.spa-layout__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
 }
 
-.spa-frame__grid--toc {
+.spa-layout__grid--toc {
     grid-template-columns: minmax(0, 1fr) var(--docs-toc-width);
 }
 
-.spa-frame__main {
+.spa-layout__main {
     min-width: 0;
 }
 
@@ -87,20 +87,20 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
  * move when a result brings the headings.
  */
 @media (max-width: 1279.98px) {
-    .spa-frame--toc {
+    .spa-layout--toc {
         --docs-bar-height: 44px;
     }
 
-    .spa-frame__grid--toc {
+    .spa-layout__grid--toc {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .spa-frame__bar {
+    .spa-layout__bar {
         margin-left: calc(-1 * var(--docs-gutter));
         padding-left: var(--docs-gutter);
     }
 
-    .spa-frame__bar--empty {
+    .spa-layout__bar--empty {
         position: static;
         border-bottom-color: transparent;
         background: none;
