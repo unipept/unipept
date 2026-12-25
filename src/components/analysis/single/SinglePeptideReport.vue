@@ -80,7 +80,7 @@
 import { computed, useTemplateRef } from "vue";
 import usePeptideAnalysisStore from "@/store/PeptideAnalysisStore";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
-import SinglePeptideHeader from "@/components/analysis/single/SinglePeptideHeader.vue";
+import SinglePeptideHeader from "@/components/analysis/single/header/SinglePeptideHeader.vue";
 import DocsCallout from "@/components/shared/DocsCallout.vue";
 import { singlePeptideRoute } from "@/logic/utils/PeptideSequence";
 import { useSinglePeptideLoading } from "@/composables/useSinglePeptidePage";

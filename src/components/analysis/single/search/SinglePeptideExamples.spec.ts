@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import mountComponent from "../../../../tests/unit/mountComponent";
-import { routerAt } from "../../../../tests/unit/renderComponent";
+import mountComponent from "../../../../../tests/unit/mountComponent";
+import { routerAt } from "../../../../../tests/unit/renderComponent";
 import SinglePeptideExamples from "./SinglePeptideExamples.vue";
 
 const mountExamples = async (props = {}) => (await mountComponent(SinglePeptideExamples, props, {}, [await routerAt("/spa")])).page;

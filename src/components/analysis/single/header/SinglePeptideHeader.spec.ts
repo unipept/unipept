@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import mountComponent from "../../../../tests/unit/mountComponent";
-import { routerAt } from "../../../../tests/unit/renderComponent";
-import { fakePeptideAssay, fakeProtein } from "../../../../tests/unit/analysisFakes";
-import { ontologyWith } from "../../../../tests/unit/reportFakes";
+import mountComponent from "../../../../../tests/unit/mountComponent";
+import { routerAt } from "../../../../../tests/unit/renderComponent";
+import { fakePeptideAssay, fakeProtein } from "../../../../../tests/unit/analysisFakes";
+import { ontologyWith } from "../../../../../tests/unit/reportFakes";
 import { NcbiTaxon } from "@/logic/ontology/taxonomic/Ncbi";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 import SinglePeptideHeader from "./SinglePeptideHeader.vue";
 
-vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
+vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
 
 const taxa = [
     new NcbiTaxon(1, "root", "no rank", []),

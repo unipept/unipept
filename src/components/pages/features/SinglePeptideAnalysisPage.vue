@@ -52,9 +52,9 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { refDebounced } from "@vueuse/core";
-import SinglePeptideSearchBar from "@/components/analysis/single/SinglePeptideSearchBar.vue";
+import SinglePeptideSearchBar from "@/components/analysis/single/search/SinglePeptideSearchBar.vue";
 import SinglePeptideLayout from "@/components/analysis/single/SinglePeptideLayout.vue";
-import SinglePeptideExamples from "@/components/analysis/single/SinglePeptideExamples.vue";
+import SinglePeptideExamples from "@/components/analysis/single/search/SinglePeptideExamples.vue";
 import ViewTransition from "@/components/shared/ViewTransition.vue";
 import { provideSinglePeptideHeaders, provideSinglePeptideLoading } from "@/composables/useSinglePeptidePage";
 import "@/styles/docs.css";

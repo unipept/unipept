@@ -56,8 +56,8 @@ import { computed, useId } from "vue";
 import useOntologyStore from "@/store/OntologyStore";
 import { ncbiUrl } from "@/logic/ontology/taxonomic/Ncbi";
 import { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
-import SinglePeptideLineage from "@/components/analysis/single/SinglePeptideLineage.vue";
-import SinglePeptideFact from "@/components/analysis/single/SinglePeptideFact.vue";
+import SinglePeptideLineage from "@/components/analysis/single/header/SinglePeptideLineage.vue";
+import SinglePeptideFact from "@/components/analysis/single/header/SinglePeptideFact.vue";
 import DocsCallout from "@/components/shared/DocsCallout.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
 

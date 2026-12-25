@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import mountComponent, { focused, type } from "../../../../tests/unit/mountComponent";
-import { routerAt } from "../../../../tests/unit/renderComponent";
+import mountComponent, { focused, type } from "../../../../../tests/unit/mountComponent";
+import { routerAt } from "../../../../../tests/unit/renderComponent";
 import SinglePeptideSearchBar from "./SinglePeptideSearchBar.vue";
 
 const mountBar = async (props: Record<string, unknown> = {}) => {
