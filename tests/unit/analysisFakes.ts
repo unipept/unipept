@@ -198,7 +198,7 @@ export const fakeProteinProcessor = () => {
     const proteins = shallowRef<{ id: string, taxonId: number }[]>([]);
     return {
         proteins,
-        process: async (peptide: string, equate: boolean, tryptic?: boolean) => {
+        process: async (peptide: string, equate: boolean, tryptic = false) => {
             await run("proteins", peptide, equate, tryptic);
             proteins.value = [...proteinsToReturn];
         },

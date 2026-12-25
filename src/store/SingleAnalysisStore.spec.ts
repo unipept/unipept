@@ -87,6 +87,14 @@ describe("SingleAnalysisStore", () => {
         expect(calls).toContain(`pept2filtered ${JSON.stringify([["AAAAA"], true, true, filter])}`);
     });
 
+    it("sends the tryptic setting to pept2filtered", async () => {
+        const store = useSingleAnalysisStore(`analysis-${storeCount++}`, "Sample", "AAAAA", { ...config, tryptic: true });
+
+        await store.analyse();
+
+        expect(calls).toContain(`pept2filtered ${JSON.stringify([["AAAAA"], true, true, { filter: FilterType.UniProtKB, name: "UniProtKB" }, true])}`);
+    });
+
     it("is Running while the analysis runs", async () => {
         const store = createStore();
         const open = gate("lca");

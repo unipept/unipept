@@ -47,7 +47,7 @@ describe("PeptideAnalysisStore", () => {
     });
 
     it("sends the tryptic setting to the protein and the pept2filtered requests", async () => {
-        const store = usePeptideAnalysisStore(`peptide-${storeCount++}`, "MDGTEYIIVK", config, true);
+        const store = usePeptideAnalysisStore(`peptide-${storeCount++}`, "MDGTEYIIVK", { ...config, tryptic: true });
 
         await store.analyse();
 
@@ -61,7 +61,7 @@ describe("PeptideAnalysisStore", () => {
         await store.analyse();
 
         expect(calls[0]).toBe(`proteins ${JSON.stringify(["MDGTEYIIVK", false, false])}`);
-        expect(calls[1]).toBe(`pept2filtered ${JSON.stringify([["MDGTEYIIVK"], false, false, null, false])}`);
+        expect(calls[1]).toBe(`pept2filtered ${JSON.stringify([["MDGTEYIIVK"], false, false, null])}`);
     });
 
     it("loads the LCA, the lineage and the taxa of all proteins, and counts the proteins per taxon", async () => {

@@ -10,7 +10,6 @@ import useAsyncWebWorker from "@/composables/useAsyncWebWorker";
 export interface Pept2filteredData {
     peptides: string[],
     equate: boolean,
-    /** Only matches at trypsin cleavage sites. */
     tryptic: boolean,
     useCrap: boolean,
     filter: Filter | undefined,

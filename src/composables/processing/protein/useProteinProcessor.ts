@@ -10,7 +10,7 @@ export default function useProteinProcessor(
 ) {
     const proteins: Ref<Protein[]> = ref([]);
 
-    const process = async (peptide: string, equate: boolean, tryptic: boolean) => {
+    const process = async (peptide: string, equate: boolean, tryptic = false) => {
         const pept2protCommunicator = new Pept2protCommunicator(baseUrl);
         const pept2protResponses = await pept2protCommunicator.getResponses(peptide, equate, tryptic);
 
