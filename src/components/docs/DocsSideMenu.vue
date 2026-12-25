@@ -9,7 +9,7 @@
         >
             <div
                 v-if="group.title"
-                class="docs-side-menu__group"
+                class="docs-side-menu__group docs-label"
             >
                 {{ group.title }}
             </div>
@@ -43,11 +43,6 @@ defineProps<{
 
 .docs-side-menu__group {
     margin: 20px 0 8px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--docs-text-muted);
 }
 
 .docs-side-menu__group:first-child {

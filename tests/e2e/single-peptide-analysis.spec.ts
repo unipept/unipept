@@ -456,6 +456,8 @@ test('Single Peptide Analysis marks the links in its tables as the docs do', asy
     const ipr = card(page, 'interpro');
     const code = ipr.getByRole('link', {name: 'IPR:020818'});
     await expect(code).toHaveClass(/docs-link/, {timeout: 30000});
+    // The page has the shared styles and their tokens, also without a docs page before it
+    await expect(code).toHaveCSS('color', 'rgb(143, 91, 0)');
     await expect(code).toHaveAttribute('target', '_blank');
 
     const proteins = card(page, 'proteins');

@@ -31,7 +31,6 @@
 
 <script setup lang="ts">
 import { nextTick, useTemplateRef, watch } from "vue";
-import "@/styles/docs.css";
 
 /**
  * A menu that opens below a button, as one surface in the look of the docs menus. The page gives the button and the

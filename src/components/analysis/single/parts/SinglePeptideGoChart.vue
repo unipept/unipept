@@ -170,7 +170,6 @@ import useBlobDownload from "@/composables/useBlobDownload";
 import { formatNumber, proteinCount } from "@/logic/utils/Formatting";
 import type { RankedTerm } from "@/components/analysis/single/parts/RankedTermList.vue";
 import { goChartFileName, goChartSubtitle, quickGoChartUrl, quickGoUrl } from "@/logic/utils/SinglePeptideReport";
-import "@/styles/docs.css";
 
 /**
  * An image of QuickGO: whether it was asked for, its file, an object URL for it, its size once shown, and whether it

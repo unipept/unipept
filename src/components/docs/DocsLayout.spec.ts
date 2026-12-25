@@ -66,7 +66,7 @@ describe("DocsLayout", () => {
         const html = await render("/cli/pept2lca");
 
         expect(html).toMatch(/<nav aria-label="CLI" class="docs-side-menu"/);
-        expect(html).toMatch(/<div class="docs-side-menu__group"[^>]*>Commands<\/div>/);
+        expect(html).toMatch(/<div class="docs-side-menu__group docs-label"[^>]*>Commands<\/div>/);
         const [current] = links(html, "/cli/pept2lca");
         expect(current).toContain("docs-side-menu__link--active");
         expect(current).toContain(`aria-current="page"`);
