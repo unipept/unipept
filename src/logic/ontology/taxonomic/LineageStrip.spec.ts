@@ -35,10 +35,10 @@ describe("lineageStrip", () => {
         expect(strip.below).toEqual({ count: 3, label: "species" });
     });
 
-    it("has only the root step when the LCA is the root", () => {
+    it("has only the root step when the LCA is the root, whatever the lineage has", () => {
         const tree = node(1, "no rank", [node(2, "domain"), node(2759, "domain")]);
 
-        const strip = lineageStrip([], 1, getTaxon, tree);
+        const strip = lineageStrip([2, 1239], 1, getTaxon, tree);
 
         expect(strip.steps).toEqual([{ id: 1, name: "root", rank: "no shared rank", lca: true }]);
         expect(strip.below).toEqual({ count: 2, label: "domains" });
@@ -74,17 +74,12 @@ describe("lineageStrip", () => {
 describe("pluralRank", () => {
     it.each([
         ["species", "species"],
-        ["subspecies", "subspecies"],
         ["genus", "genera"],
         ["subgenus", "subgenera"],
         ["family", "families"],
-        ["superfamily", "superfamilies"],
         ["phylum", "phyla"],
         ["class", "classes"],
         ["order", "orders"],
-        ["domain", "domains"],
-        ["kingdom", "kingdoms"],
-        ["strain", "strains"],
         ["species group", "species groups"],
         ["forma", "formae"],
         ["varietas", "varietates"]

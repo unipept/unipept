@@ -6,6 +6,12 @@ import { ShareableMap } from "shared-memory-datastructures";
 import CountTable from "@/logic/processors/CountTable";
 import PeptideDataSerializer from "@/logic/ontology/peptides/PeptideDataSerializer";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
+import { AnalysisStatus } from "@/store/AnalysisStatus";
+import type { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
+import type Protein from "@/logic/ontology/proteins/Protein";
+import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
+import type { DataNodeLike } from "unipept-visualizations";
+import { peptideData, type TestPeptide } from "./peptideData";
 
 export const calls: string[] = [];
 export const failing = new Set<string>();
@@ -217,3 +223,43 @@ export const fakeSingleAnalysisStoreModule = {
     default: fakeAnalysis,
     useSingleAnalysisStoreImport: (storeImport: { id: string, name: string }) => fakeAnalysis(storeImport.id, storeImport.name),
 };
+
+// A finished single peptide analysis as the store has it after the API returned the given proteins and peptide data. Like
+// in the store, a functional table has every term once, and the counts of the proteins are in the peptide data.
+export function fakePeptideAssay({
+    peptide = "MDGTEYIIVK",
+    proteins = [] as Protein[],
+    data = {} as TestPeptide,
+    ncbiTree = new NcbiTreeNode(1, "Organism", "no rank") as DataNodeLike,
+} = {}) {
+    const response = peptideData(data);
+    const terms = (kind: string) => table(Object.keys(data.annotations ?? {})
+        .filter(code => code.startsWith(`${kind}:`))
+        .map((code): [string, number] => [code, 1]));
+    return {
+        peptide,
+        status: AnalysisStatus.Finished,
+        proteins,
+        lca: response.lca,
+        commonLineage: response.lineage,
+        cutoffUsed: response.cutoffUsed,
+        peptideToData: new Map([[peptide, response]]),
+        goTable: terms("GO"),
+        ecTable: terms("EC"),
+        iprTable: terms("IPR"),
+        ncbiTree,
+    } as unknown as PeptideAnalysisStore;
+}
+
+// A matched protein with the given annotations. As in the store, a protein without annotations of a kind has one empty
+// reference.
+export const fakeProtein = (id: string, taxonId: number, references: Partial<Protein> = {}): Protein => ({
+    id,
+    name: `Protein ${id}`,
+    databaseType: "Unknown",
+    taxonId,
+    ecReferences: [""],
+    goReferences: [""],
+    interproReferences: [""],
+    ...references,
+});

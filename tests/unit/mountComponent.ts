@@ -1,6 +1,6 @@
 import { afterEach, vi } from "vitest";
 import { type Component, h, nextTick, type Plugin, reactive, type Slots } from "vue";
-import { DOMWrapper, enableAutoUnmount, mount } from "@vue/test-utils";
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { VApp } from "vuetify/components";
 import vuetify from "@/plugins/vuetify";
 
@@ -47,3 +47,9 @@ export const focused = () => document.activeElement?.getAttribute("aria-label") 
 /** The segments of a ControlSegments, each with its text and whether it is the chosen one. */
 export const segments = (page: Page) => page.findAll("button[aria-pressed]")
     .map(button => [button.text().replace(/\s+/g, " "), button.attributes("aria-pressed") === "true"]);
+
+/** Types in the field with the given label. */
+export async function type(page: Page, label: string, text: string) {
+    await page.get(`input[aria-label="${label}"]`).setValue(text);
+    await flushPromises();
+}

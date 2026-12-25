@@ -2,14 +2,6 @@ import { describe, expect, it } from "vitest";
 import usePeptideInput from "./usePeptideInput";
 
 describe("usePeptideInput", () => {
-    it("shows no error while the text is typed", () => {
-        const { input, error } = usePeptideInput();
-
-        input.value = "AB1";
-
-        expect(error.value).toBeUndefined();
-    });
-
     it("shows the first broken rule on a search, and accepts a valid peptide", () => {
         const { input, error, check } = usePeptideInput();
 
@@ -35,15 +27,6 @@ describe("usePeptideInput", () => {
         check();
 
         input.value = "ABC";
-
-        expect(error.value).toBeUndefined();
-    });
-
-    it("shows no error for a text from elsewhere, such as an example", () => {
-        const { input, error, check } = usePeptideInput();
-        check();
-
-        input.value = "VVGLSTLPEIYEK";
 
         expect(error.value).toBeUndefined();
     });

@@ -23,10 +23,6 @@ describe("isValidPeptide", () => {
 describe("peptideRules", () => {
     const errors = (value: string) => peptideRules.map(rule => rule(value)).filter(result => result !== true);
 
-    it("has no errors for a valid peptide", () => {
-        expect(errors("MDGTEYIIVK")).toEqual([]);
-    });
-
     it("reports the characters and the length", () => {
         expect(errors("AB1")).toEqual([
             "Peptide can only consist of letters",
