@@ -127,7 +127,7 @@ describe("DocsLayout", () => {
     it("has a Request button instead of On this page on an API page", async () => {
         const html = await render("/apidocs/pept2lca");
 
-        expect(html).toMatch(/<div class="docs-layout docs-layout--api"/);
+        expect(html).toMatch(/<div class="docs-frame docs-layout docs-layout--api"/);
         expect(html).toMatch(/aria-controls="api-panel" aria-expanded="false"[^>]*>\s*Request/);
         expect(html).not.toContain("docs-layout__toc");
     });

@@ -50,8 +50,11 @@ withDefaults(defineProps<{
     minWidth?: number;
     /** Whether a click in the menu closes it, as for links. A select closes the menu itself. */
     closeOnContentClick?: boolean;
-    /** The element that holds the menu, such as an element in fullscreen, instead of the body of the page. */
-    attach?: Element;
+    /**
+     * The element that holds the menu, such as an element in fullscreen, instead of the body of the page. With true,
+     * the menu is next to its button in the page.
+     */
+    attach?: Element | true;
     /** The side of the button where the menu opens, and the edge it lines up with. */
     location?: "bottom start" | "bottom end";
 }>(), {
