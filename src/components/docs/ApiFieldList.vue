@@ -83,7 +83,7 @@ defineProps<{
 <style scoped>
 .api-field {
     padding: 14px 0;
-    border-bottom: 1px solid var(--docs-border);
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .api-field__head {
@@ -98,12 +98,12 @@ defineProps<{
 }
 
 .api-field__type {
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-size: 13px;
 }
 
 .api-field__required {
-    color: var(--docs-danger-text);
+    color: var(--ui-danger-text);
     font-size: 12px;
     font-weight: 600;
 }
@@ -111,14 +111,14 @@ defineProps<{
 .api-field__tag {
     padding: 1px 6px;
     border-radius: 4px;
-    background: var(--docs-surface-hover);
-    color: var(--docs-text-muted);
+    background: var(--ui-surface-hover);
+    color: var(--ui-text-muted);
     font-size: 12px;
 }
 
 .api-field__tag--when {
-    background: var(--docs-info-bg);
-    color: var(--docs-info-text);
+    background: var(--ui-info-bg);
+    color: var(--ui-info-text);
 }
 
 .api-field__tag code {
@@ -135,11 +135,11 @@ defineProps<{
 .api-field__more {
     margin: 6px 0 0;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .api-field__more > summary {
-    color: var(--docs-link);
+    color: var(--ui-link);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -159,7 +159,7 @@ defineProps<{
 .api-field__children {
     margin-left: 16px;
     padding-left: 12px;
-    border-left: 2px solid var(--docs-border);
+    border-left: 2px solid var(--ui-border);
 }
 
 .api-field:last-child {

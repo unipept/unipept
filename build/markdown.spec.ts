@@ -153,7 +153,7 @@ describe("createMarkdownRenderer", () => {
         expect(render("The peptide is {{ peptide }}\n")).toContain("The peptide is {{ peptide }}");
     });
 
-    it("gives headings without an id the same anchors as VitePress", () => {
+    it("makes the id of a heading without one from its text", () => {
         expect(render("## pept2lca (taxon) & more?\n")).toContain(`<h2 id="pept2lca-taxon-more"`);
         expect(render("## The `{{ x }}` option\n")).toContain(`<h2 id="the-x-option"`);
     });

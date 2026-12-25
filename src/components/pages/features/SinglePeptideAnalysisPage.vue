@@ -11,7 +11,7 @@
             <h1 class="spa-page__title">
                 Single Peptide Analysis
             </h1>
-            <div :class="['docs-fold', { 'docs-fold--closed': !home }]">
+            <div :class="['ui-fold', { 'ui-fold--closed': !home }]">
                 <div>
                     <p class="spa-page__lead">
                         Find the UniProt entries that contain a peptide, their taxonomy and their function.
@@ -27,7 +27,7 @@
                 :analysing="loading"
                 :loading="progress"
             />
-            <div :class="['docs-fold', { 'docs-fold--closed': !home }]">
+            <div :class="['ui-fold', { 'ui-fold--closed': !home }]">
                 <div>
                     <single-peptide-examples
                         class="spa-page__examples"
@@ -89,7 +89,7 @@ const progress = refDebounced(loading, () => loading.value ? 250 : 0);
 <style scoped>
 .spa-page__title {
     margin: 0 0 16px;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-size: 32px;
     font-weight: 600;
     line-height: 1.25;
@@ -99,7 +99,7 @@ const progress = refDebounced(loading, () => loading.value ? 250 : 0);
     max-width: 640px;
     margin: 0 !important;
     padding-bottom: 24px;
-    color: var(--docs-text-muted) !important;
+    color: var(--ui-text-muted) !important;
     font-size: 18px;
     line-height: 1.5;
 }

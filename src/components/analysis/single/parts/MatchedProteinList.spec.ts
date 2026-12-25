@@ -42,7 +42,7 @@ describe("MatchedProteinList", () => {
         const { page } = await mountList();
 
         expect(rowNames(page)).toEqual(["Chaperonin GroEL", "Protein Q0", "Protein Q1", "Protein Q2"]);
-        const [first, second] = page.findAll(".docs-row__meta");
+        const [first, second] = page.findAll(".ui-row__meta");
         expect(first.get("a").attributes("href")).toBe("https://www.uniprot.org/uniprot/P9");
         expect(first.text().replace(/\s+/g, " ")).toBe("P9 · Blautia difficilis");
         // The organism of Q0 is not in the ontology

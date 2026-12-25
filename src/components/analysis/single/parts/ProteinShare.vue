@@ -39,7 +39,7 @@ defineProps<{
     height: 6px;
     overflow: hidden;
     border-radius: 3px;
-    background: var(--docs-surface-hover);
+    background: var(--ui-surface-hover);
 }
 
 .protein-share__bar--large {
@@ -50,7 +50,7 @@ defineProps<{
 .protein-share__fill {
     display: block;
     height: 100%;
-    background: var(--docs-data);
+    background: var(--ui-data);
 }
 
 .protein-share__text {

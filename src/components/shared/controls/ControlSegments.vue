@@ -25,7 +25,7 @@
                 :key="item.value"
                 :value="item.value"
                 :aria-pressed="item.value === model"
-                height="calc(var(--docs-control-height) - 2px)"
+                height="calc(var(--ui-control-height) - 2px)"
                 :class="{ 'control-segments__empty': item.count === 0 }"
             >
                 {{ item.title }}
@@ -90,9 +90,9 @@ watch(() => props.collapsed, async () => {
 <style scoped>
 .control-segments {
     max-width: 100%;
-    height: var(--docs-control-height);
-    border: 1px solid var(--docs-border);
-    border-radius: var(--docs-control-radius);
+    height: var(--ui-control-height);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-control-radius);
 }
 
 .control-segments .v-btn {
@@ -101,16 +101,16 @@ watch(() => props.collapsed, async () => {
     font-weight: 500;
     letter-spacing: normal;
     text-transform: none;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .control-segments .v-btn:not(:last-child) {
-    border-inline-end-color: var(--docs-border);
+    border-inline-end-color: var(--ui-border);
 }
 
 .control-segments .v-btn--active {
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
+    background: var(--ui-selected);
+    color: var(--ui-selected-text);
 }
 
 .control-segments .v-btn--active :deep(.v-btn__overlay) {

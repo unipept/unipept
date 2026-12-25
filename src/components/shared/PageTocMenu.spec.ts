@@ -3,20 +3,20 @@ import { describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import mountComponent from "../../../tests/unit/mountComponent";
 import { routerAt } from "../../../tests/unit/renderComponent";
-import DocsTocMenu from "./DocsTocMenu.vue";
+import PageTocMenu from "./PageTocMenu.vue";
 
 const headers = [
     { level: 2, title: "Input", slug: "input", link: "#input", children: [{ level: 3, title: "FASTA", slug: "fasta", link: "#fasta", children: [] }] }
 ];
 
 const openMenu = async () => {
-    const { page } = await mountComponent(DocsTocMenu, { headers }, {}, [await routerAt("/spa/AALTER?equate=true")]);
+    const { page } = await mountComponent(PageTocMenu, { headers }, {}, [await routerAt("/spa/AALTER?equate=true")]);
     await page.get("button").trigger("click");
     await flushPromises();
     return page;
 };
 
-describe("DocsTocMenu", () => {
+describe("PageTocMenu", () => {
     it("links to the headings of the page with its settings", async () => {
         const page = await openMenu();
 
@@ -30,7 +30,7 @@ describe("DocsTocMenu", () => {
         const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
         const page = await openMenu();
 
-        await page.get(".docs-layout__back-to-top").trigger("click");
+        await page.get(".ui-layout__back-to-top").trigger("click");
         await flushPromises();
 
         expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });

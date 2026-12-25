@@ -8,7 +8,7 @@ import ControlMenu from "./ControlMenu.vue";
 const activator = ({ props, open }: { props: Record<string, unknown>, open: boolean }) => h("button", { ...props, "data-open": open }, "Sections");
 
 const item = (title: string, attributes: Record<string, unknown> = {}) =>
-    h("a", { class: "docs-menu__item", tabindex: -1, ...attributes }, title);
+    h("a", { class: "ui-menu__item", tabindex: -1, ...attributes }, title);
 
 const mountMenu = (props: Record<string, unknown> = {}, items = ["CLI", "API", "Datasets"].map(title => item(title))) =>
     mountComponent(ControlMenu, { menuRole: "menu", menuLabel: "Docs", menuId: "docs", ...props }, { activator, default: () => items });
@@ -32,7 +32,7 @@ describe("ControlMenu", () => {
         const menu = await open(mounted);
 
         expect(menu.attributes()).toMatchObject({ id: "docs", role: "menu", "aria-label": "Docs" });
-        expect(menu.findAll(".docs-menu__item").map(entry => entry.text())).toEqual(["CLI", "API", "Datasets"]);
+        expect(menu.findAll(".ui-menu__item").map(entry => entry.text())).toEqual(["CLI", "API", "Datasets"]);
         expect(mounted.page.get("button").attributes()).toMatchObject({ "aria-expanded": "true", "data-open": "true" });
     });
 
@@ -54,7 +54,7 @@ describe("ControlMenu", () => {
     });
 
     it("opens with the focus on the current item", async () => {
-        await open(await mountMenu({}, [item("CLI"), item("API", { class: "docs-menu__item docs-menu__item--current" })]));
+        await open(await mountMenu({}, [item("CLI"), item("API", { class: "ui-menu__item ui-menu__item--current" })]));
 
         expect(focused()).toBe("API");
     });

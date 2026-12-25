@@ -17,7 +17,7 @@ const openAt = async (current: DocsSection) => {
     const { page } = await mountComponent(DocsSectionSwitcher, { section: current, sections: [desktop, cli, api] }, {}, [router]);
     await page.get("button").trigger("click");
     await flushPromises();
-    const links = page.findAll(".docs-menu__item");
+    const links = page.findAll(".ui-menu__item");
     return { page, router, links };
 };
 

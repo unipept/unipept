@@ -31,14 +31,14 @@
             >
                 <div
                     v-if="choice.dividerBefore && index > 0"
-                    class="docs-menu__divider"
+                    class="ui-menu__divider"
                     role="separator"
                 />
                 <button
                     type="button"
                     role="menuitem"
                     :aria-label="choice.subtitle ? `${choice.title}, ${choice.subtitle}` : choice.title"
-                    class="docs-menu__item control-download-menu__item"
+                    class="ui-menu__item control-download-menu__item"
                     @click="select(choice)"
                 >
                     <span class="control-download-menu__title">{{ choice.title }}</span>
@@ -59,7 +59,7 @@
             <template #actions>
                 <v-btn
                     variant="text"
-                    color="var(--docs-danger-text)"
+                    color="var(--ui-danger-text)"
                     text="Dismiss"
                     @click="failed = false"
                 />
@@ -141,22 +141,22 @@ const select = (choice: T) => {
 }
 
 .control-download-menu__title {
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .control-download-menu__subtitle {
     font-size: 12px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
     font-variant-numeric: tabular-nums;
 }
 
 /* The message has the colours of a danger callout. The page holds it outside this component, so its style is global. */
 :global(.control-download-menu__failure) {
-    border: 1px solid var(--docs-danger-border);
+    border: 1px solid var(--ui-danger-border);
     border-radius: 8px;
-    background: var(--docs-danger-bg);
-    box-shadow: 0 8px 24px rgb(var(--docs-shadow) / 12%);
-    color: var(--docs-text-strong);
+    background: var(--ui-danger-bg);
+    box-shadow: 0 8px 24px rgb(var(--ui-shadow) / 12%);
+    color: var(--ui-text-strong);
 }
 
 :global(.control-download-menu__failure .v-btn) {

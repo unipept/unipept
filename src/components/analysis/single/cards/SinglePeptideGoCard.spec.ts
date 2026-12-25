@@ -53,7 +53,7 @@ describe("SinglePeptideGoCard", () => {
         await choose(page, "Molecular function");
 
         expect(rowNames(page)).toEqual(["function 0", "function 1", "function 2", "function 3", "function 4"]);
-        expect(page.get(".docs-row a").text()).toBe("GO:0000000");
+        expect(page.get(".ui-row a").text()).toBe("GO:0000000");
         expect(page.get(".control-pager__range").text()).toBe("1–5 of 6");
     });
 

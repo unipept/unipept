@@ -27,7 +27,7 @@ test.describe('Documentation content', () => {
     });
 
     test('marks the heading in view in On this page', async ({page}) => {
-        const link = page.locator('.docs-layout__toc').getByRole('link', {name: 'API versions'});
+        const link = page.locator('.ui-layout__toc').getByRole('link', {name: 'API versions'});
 
         await link.click();
         await expect(page).toHaveURL(/#versions$/);

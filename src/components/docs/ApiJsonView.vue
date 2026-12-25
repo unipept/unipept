@@ -115,7 +115,7 @@ const preview = computed(() => {
 
 .json-node__fold > summary::before {
     content: "▸ ";
-    color: var(--docs-code-muted);
+    color: var(--ui-code-muted);
 }
 
 .json-node__fold[open] > summary::before {
@@ -127,7 +127,7 @@ const preview = computed(() => {
 }
 
 .json-node__preview {
-    color: var(--docs-code-muted);
+    color: var(--ui-code-muted);
 }
 
 .json-node__more {
@@ -135,30 +135,30 @@ const preview = computed(() => {
     border: 0;
     background: none;
     font: inherit;
-    color: var(--docs-code-muted);
+    color: var(--ui-code-muted);
     text-decoration: underline dotted;
     text-underline-offset: 3px;
     cursor: pointer;
 }
 
 .json-node__more:hover {
-    color: var(--docs-code-light);
+    color: var(--ui-code-light);
 }
 
 .json-node__key {
-    color: var(--docs-json-key);
+    color: var(--ui-json-key);
 }
 
 .json-node__string {
-    color: var(--docs-json-string);
+    color: var(--ui-json-string);
 }
 
 .json-node__number {
-    color: var(--docs-json-number);
+    color: var(--ui-json-number);
 }
 
 .json-node__boolean,
 .json-node__null {
-    color: var(--docs-json-literal);
+    color: var(--ui-json-literal);
 }
 </style>

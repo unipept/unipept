@@ -72,4 +72,4 @@ export async function chooseIn(page: Page, button: string, choice: string) {
 }
 
 /** The names of the rows that a list shows. */
-export const rowNames = (page: Page) => page.findAll(".docs-row strong").map(name => name.text());
+export const rowNames = (page: Page) => page.findAll(".ui-row strong").map(name => name.text());
