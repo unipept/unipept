@@ -308,8 +308,8 @@ onMounted(() => {
     padding: 4px 12px;
     border: 0;
     border-radius: 6px;
-    background: var(--docs-accent);
-    color: var(--docs-on-accent);
+    background: var(--docs-action);
+    color: var(--docs-on-action);
     font: inherit;
     font-weight: 600;
     cursor: pointer;

@@ -163,7 +163,7 @@ const count = computed(() => {
 }
 
 .api-response__expand:focus-visible {
-    outline: 2px solid var(--docs-accent);
+    outline: 2px solid var(--docs-action);
     outline-offset: 2px;
 }
 

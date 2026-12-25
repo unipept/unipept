@@ -53,7 +53,7 @@
                         <v-chip
                             v-if="section.deprecated"
                             size="x-small"
-                            color="var(--docs-accent-soft)"
+                            color="var(--docs-selected)"
                             variant="flat"
                             class="docs-hub__badge"
                             label
@@ -157,7 +157,7 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 }
 
 .docs-hub a:hover {
-    color: var(--docs-accent-text);
+    color: var(--docs-selected-text);
     text-decoration: underline dotted currentColor;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -233,8 +233,8 @@ const cited = computed(() => ordered.value.filter(section => section.publication
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: var(--docs-accent-soft);
-    color: var(--docs-accent-text);
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
 }
 
 .docs-hub .docs-hub__card-title a {
@@ -242,7 +242,7 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 }
 
 .docs-hub__badge {
-    color: var(--docs-accent-text);
+    color: var(--docs-selected-text);
     font-weight: 600;
 }
 

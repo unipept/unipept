@@ -58,7 +58,7 @@ const next = computed(() => adjacentDocsPages(props.section, props.page).next);
 }
 
 .docs-pager__link:hover {
-    border-color: var(--docs-accent);
+    border-color: var(--docs-selected-border);
 }
 
 .docs-pager__link--next {

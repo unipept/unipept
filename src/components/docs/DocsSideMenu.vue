@@ -81,8 +81,8 @@ defineProps<{
 }
 
 .docs-side-menu__link--active {
-    background: var(--docs-accent-soft);
-    color: var(--docs-accent-text);
+    background: var(--docs-selected);
+    color: var(--docs-selected-text);
     font-weight: 600;
 }
 </style>
