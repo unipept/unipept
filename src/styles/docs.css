@@ -4,8 +4,7 @@
  * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, and for the
  *   focus outline.
  * - Selection and navigation: a soft amber background or amber text, for the active item of a switch, a chip or a
- *   menu, for a button whose menu is open, and for links. A field has a grey border, darker under the pointer; the
- *   focus does not change it.
+ *   menu, and for links. A field has a grey border, darker under the pointer; the focus does not change it.
  * - Status: the colours of the callouts, for warnings, errors and information only.
  * Everything else is grey.
  */
@@ -172,8 +171,8 @@
 /*
  * Controls: a white surface with a light border. A field, such as the search button, has a darker grey border under the
  * pointer; the focus does not change it. A button that opens a menu, such as the section switcher, darkens its surface
- * on hover. A text field or select of Vuetify gets the same look with docs-field; a field with an error keeps its red
- * border.
+ * on hover and while its menu is open. A text field or select of Vuetify gets the same look with docs-field; a field
+ * with an error keeps its red border.
  */
 .docs-control {
     border: 1px solid var(--docs-border);
@@ -185,26 +184,9 @@
     border-color: var(--docs-border-strong);
 }
 
-.docs-control--menu:hover {
+.docs-control--menu:hover,
+.docs-control--menu[aria-expanded="true"] {
     background: var(--docs-surface-hover);
-}
-
-/*
- * A button whose menu is open is a selection: the soft amber, as the active item of a switch, also under the pointer.
- * A button of the bar of a narrow page has no surface, so only its text takes the amber (see docs-layout__bar-button).
- */
-.docs-control.docs-control--menu[aria-expanded="true"],
-.v-btn.control-icon-button[aria-expanded="true"] {
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
-}
-
-.v-btn.control-icon-button[aria-expanded="true"] .v-btn__overlay {
-    opacity: 0;
-}
-
-.docs-control--menu[aria-expanded="true"] .docs-control__toggle {
-    color: var(--docs-selected-text);
 }
 
 .docs-control__toggle {
