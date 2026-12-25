@@ -10,11 +10,12 @@ import { AnalysisStatus } from "@/store/AnalysisStatus";
 import SinglePeptideReport from "./SinglePeptideReport.vue";
 
 const store = vi.hoisted(() => ({ create: vi.fn() }));
-const page = vi.hoisted(() => ({ loading: undefined as any }));
+const page = vi.hoisted(() => ({ headers: undefined as any, loading: undefined as any }));
 
 vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
 vi.mock("@/store/PeptideAnalysisStore", () => ({ default: store.create }));
 vi.mock("@/composables/useSinglePeptidePage", () => ({
+    useSinglePeptideHeaders: (headers: unknown) => page.headers = headers,
     useSinglePeptideLoading: (loading: unknown) => page.loading = loading
 }));
 
@@ -49,6 +50,7 @@ describe("SinglePeptideReport", () => {
         expect(analyse).toHaveBeenCalledOnce();
         expect(wrapper.attributes("aria-busy")).toBe("true");
         expect(page.loading.value).toBe(true);
+        expect(page.headers.value).toEqual([]);
 
         state.status = AnalysisStatus.Finished;
         await flushPromises();
@@ -104,5 +106,6 @@ describe("SinglePeptideReport", () => {
 
         expect(wrapper.get("h2").text()).toBe("No UniProt entry contains MDGTEYIIVK");
         expect(actions(wrapper)).toEqual(links);
+        expect(page.headers.value).toEqual([]);
     });
 });

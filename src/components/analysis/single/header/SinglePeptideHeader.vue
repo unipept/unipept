@@ -1,7 +1,7 @@
 <template>
     <header class="spa-header">
         <docs-callout
-            v-if="cutoffUsed"
+            v-if="assay.cutoffUsed"
             type="warning"
             title="Not all matched proteins"
         >
@@ -29,7 +29,7 @@
                 >{{ lca.rank }}</span>
             </single-peptide-fact>
             <single-peptide-fact label="UniProt entries">
-                {{ cutoffUsed ? "> " : "" }}{{ formatNumber(assay.proteins.length) }}
+                {{ assay.cutoffUsed ? "> " : "" }}{{ formatNumber(assay.proteins.length) }}
             </single-peptide-fact>
             <single-peptide-fact label="Organisms">
                 {{ formatNumber(organismCount) }}
@@ -75,7 +75,6 @@ const lca = computed(() => getNcbiDefinition(props.assay.lca));
 const organismCount = computed(() => new Set(props.assay.proteins.map(protein => protein.taxonId)).size);
 
 const peptideData = computed(() => props.assay.peptideToData?.get(props.assay.peptide));
-const cutoffUsed = computed(() => peptideData.value?.cutoffUsed ?? false);
 /** The number of matched proteins with at least one functional annotation. */
 const annotatedCount = computed(() => peptideData.value?.faCounts.all ?? 0);
 </script>

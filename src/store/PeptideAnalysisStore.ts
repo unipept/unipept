@@ -45,6 +45,8 @@ const usePeptideAnalysisStore = (
 
     const lca = computed(() => peptideToData.value?.get(peptide.value)?.lca ?? 1);
     const lineage = computed(() => peptideToData.value?.get(peptide.value)?.lineage ?? []);
+    /** Whether the peptide matches more proteins than the API returns, so that the result is about the first ones. */
+    const cutoffUsed = computed(() => peptideToData.value?.get(peptide.value)?.cutoffUsed ?? false);
 
     const analyse = async () => {
         status.value = AnalysisStatus.Running;
@@ -105,6 +107,7 @@ const usePeptideAnalysisStore = (
         lca,
         ncbiTree,
         commonLineage: lineage,
+        cutoffUsed,
         ecTable,
         ecTrust,
         ecToPeptides,

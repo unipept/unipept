@@ -72,23 +72,53 @@
             class="spa-report docs-fade-in"
         >
             <single-peptide-header :assay="assay" />
+
+            <hr class="spa-report__divider">
+
+            <div class="spa-report__group">
+                <single-peptide-function-card
+                    :annotations="annotations"
+                    :function-line="functionLine"
+                    :proteins="assay.proteins.length"
+                />
+                <single-peptide-go-card
+                    :annotation="annotations[0]"
+                    :peptide="assay.peptide"
+                />
+                <single-peptide-ec-card
+                    :annotation="annotations[1]"
+                    :assay="assay"
+                />
+                <single-peptide-interpro-card
+                    :annotation="annotations[2]"
+                    :peptide="assay.peptide"
+                />
+            </div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
+import { useRoute } from "vue-router";
+import type { MarkdownHeader } from "virtual:docs-pages";
 import usePeptideAnalysisStore from "@/store/PeptideAnalysisStore";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import SinglePeptideHeader from "@/components/analysis/single/header/SinglePeptideHeader.vue";
+import SinglePeptideFunctionCard from "@/components/analysis/single/cards/SinglePeptideFunctionCard.vue";
+import SinglePeptideGoCard from "@/components/analysis/single/cards/SinglePeptideGoCard.vue";
+import SinglePeptideEcCard from "@/components/analysis/single/cards/SinglePeptideEcCard.vue";
+import SinglePeptideInterproCard from "@/components/analysis/single/cards/SinglePeptideInterproCard.vue";
 import DocsCallout from "@/components/shared/DocsCallout.vue";
+import useReportAnnotations from "@/composables/useReportAnnotations";
 import { singlePeptideRoute } from "@/logic/utils/PeptideSequence";
-import { useSinglePeptideLoading } from "@/composables/useSinglePeptidePage";
-import {
-    analysisFailure,
-    analysisFailureMessage,
-} from "@/logic/utils/SinglePeptideReport";
+import { useSinglePeptideHeaders, useSinglePeptideLoading } from "@/composables/useSinglePeptidePage";
+import { analysisFailure, analysisFailureMessage } from "@/logic/utils/SinglePeptideReport";
 
+/**
+ * The report of a single peptide: it analyses the peptide and shows the failure, the absence of matches, or the header
+ * and a card per part of the result.
+ */
 const props = defineProps<{
     peptide: string;
     equateIl: boolean;
@@ -109,6 +139,10 @@ const assay = usePeptideAnalysisStore(
 
 assay.analyse();
 
+const route = useRoute();
+
+const hasResult = computed(() => assay.status === AnalysisStatus.Finished && assay.proteins.length > 0);
+
 const report = useTemplateRef<HTMLElement>("report");
 
 /** The button goes away with the callout, so the focus goes to the report, where the result comes. */
@@ -125,6 +159,27 @@ const failureMessage = computed(() => analysisFailureMessage(
     analysisFailure(assay.analysisError, navigator.onLine),
     assay.peptide
 ));
+
+const { annotations, functionLine } = useReportAnnotations(assay);
+
+// The sections are not on the page while the router follows the hash of the URL, so the page follows it once they are.
+watch(hasResult, async result => {
+    if (result && route.hash) {
+        await nextTick();
+        document.getElementById(decodeURIComponent(route.hash.slice(1)))?.scrollIntoView();
+    }
+});
+
+// On this page
+
+const header = (title: string, slug: string, level: number, children: MarkdownHeader[] = []): MarkdownHeader => ({
+    level, title, slug, link: `#${slug}`, children
+});
+
+// "On this page" has the headings of the result, and none without a result.
+useSinglePeptideHeaders(computed(() => hasResult.value ? [
+    header("Function", "function", 2, annotations.value.map(annotation => header(annotation.title, annotation.slug, 3)))
+] : []));
 </script>
 
 <style scoped>
@@ -136,6 +191,32 @@ const failureMessage = computed(() => analysisFailureMessage(
     display: flex;
     flex-direction: column;
     gap: 40px;
+}
+
+/* The Function card and the cards of its parts read as one group. */
+.spa-report__group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* The charts and the lines without data of the cards. In fullscreen, a chart has the height of the screen. */
+:deep(.spa-report__chart) {
+    height: 500px;
+}
+
+:deep(.spa-report__empty) {
+    margin: 0;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: var(--docs-text-muted);
+}
+
+/* Between the header and the cards, with the same space above and below it. */
+.spa-report__divider {
+    margin: -12px 0;
+    border: 0;
+    border-top: 1px solid var(--docs-border);
 }
 
 /* While the peptide is analysed, the search bar shows the progress; this space keeps the footer down. */
