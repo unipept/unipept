@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createSSRApp, h } from "vue";
-import { renderToString } from "vue/server-renderer";
+import { h } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
 import type { DocsPageData, MarkdownHeader } from "virtual:docs-pages";
 import { buildDocsSections } from "@/logic/docs/DocsSections";
 import { docsRoutes } from "@/router/DocsRoutes";
+import renderComponent from "../../../tests/unit/renderComponent";
 import DocsLayout from "./DocsLayout.vue";
 
 const header = (level: number, title: string, slug: string, children: MarkdownHeader[] = []): MarkdownHeader =>
@@ -45,11 +43,9 @@ const sections = buildDocsSections(
 
 async function render(path: string): Promise<string> {
     const router = createRouter({ history: createMemoryHistory(), routes: docsRoutes(sections, DocsLayout) });
-    const app = createSSRApp({ render: () => h(components.VApp, () => h(RouterView)) });
-    app.use(router).use(createVuetify({ components, ssr: true }));
     await router.push(path);
     await router.isReady();
-    return renderToString(app);
+    return renderComponent(RouterView, {}, {}, [router]);
 }
 
 /** The opening tags of the links to `href`, so attributes can be checked in any order. */

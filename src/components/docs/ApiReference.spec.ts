@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createSSRApp, h } from "vue";
-import { renderToString } from "vue/server-renderer";
-import { createMemoryHistory, createRouter } from "vue-router";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
+import { h } from "vue";
 import type { ApiReferenceData } from "@/logic/docs/ApiReference";
+import renderComponent, { routerAt } from "../../../tests/unit/renderComponent";
 import ApiJsonView from "./ApiJsonView.vue";
 import ApiResponseBlock from "./ApiResponseBlock.vue";
 import ApiReference from "./ApiReference.vue";
@@ -32,11 +29,7 @@ const api: ApiReferenceData = {
 };
 
 async function render(component: object, props: Record<string, unknown>, slot?: string): Promise<string> {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: { render: () => null } }] });
-    await router.push("/");
-    const app = createSSRApp({ render: () => h(component, props, slot ? () => h("div", { class: "vp-doc" }, slot) : undefined) });
-    app.use(router).use(createVuetify({ components }));
-    return renderToString(app);
+    return renderComponent(component, props, slot ? { default: () => h("div", { class: "vp-doc" }, slot) } : {}, [await routerAt("/")]);
 }
 
 /** The ids in the HTML, without the ids that Vuetify generates for its form fields. */
