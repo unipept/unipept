@@ -121,40 +121,40 @@ ENFVYIAK,,1,root,no rank
 ## The Unipept commands
 
 Using the `unipept` command with a single tryptic peptide passed as an argument or read from *standard input*,
-corresponds to using the [Tryptic Peptide Analysis](/tpa) feature from the Unipept web interface ([Figure 3](#fig3)).
+corresponds to using the [Single Peptide Analysis](/tpa) feature from the Unipept web interface ([Figure 3](#fig3)).
 Activating the option Equate I and L in the web interface corresponds to using the `-e` option with the `unipept`
 command.
 
 ![](./images/casestudy-tpa-request.png)
 
-**Figure 3** Taxonomic identification of the tryptic peptide `ENFVYIAK` using the [Tryptic Peptide Analysis](/tpa)
+**Figure 3** Taxonomic identification of the tryptic peptide `ENFVYIAK` using the [Single Peptide Analysis](/tpa)
 feature from the Unipept web interface. {#fig3}
 
 The `unipept pept2prot` command is an implementation of the `pept2prot` step in [Figure 2](#fig2). This command can
-therefore be used to fetch all UniProt proteins that contain (exact matching) the given tryptic peptide. These peptides
-are listed in the *Protein matches* tab on the page that shows the results of a Tryptic Peptide Analysis on the Unipept
+therefore be used to fetch all UniProt proteins that contain (exact matching) the given tryptic peptide. These proteins
+are listed in the *Matched proteins* section on the page that shows the results of a Single Peptide Analysis in the Unipept
 web interface. When the option `-a/--all` is used, additional taxonomic and functional information is shown for each of
 the matched protein records. These metadata are extracted directly from the annotations on the UniProt entries.
 
 The `unipept pept2taxa` command is the composition of the `pept2prot` and `prot2taxa` steps in [Figure 2](#fig2), apart
 from the fact that this command also implements a deduplication of the matched taxa. The command can thus be used to
 fetch all taxonomic annotations from all UniProt proteins that contain the given tryptic peptide. This information is
-represented in the Unipept web interface in tabular format (*Lineage table tab*) and in tree format (*Lineage tree
-tab*). All information included in the table can be retrieved using the `-a` option in combination with this command.
+represented in the Unipept web interface in the *Taxonomy* section, as a tree and as a lineage table that you can
+download. All information included in the table can be retrieved using the `-a` option in combination with this command.
 The tree structure is only a compact representation of the complete lineages included in the table.
 
 The `unipept pept2lca` command is the composition of the `pept2prot`, `prot2taxa` and `taxa2lca` steps in [Figure
 2](#fig2). In other words, this command can be used to determine the taxonomic identification of a tryptic peptide. This
 is done by computing the lowest common ancestor (LCA) from all taxonomic annotations of the UniProt proteins that match
 the given tryptic peptide ([Figure 2](#fig2)). This information can be found in the summary on top of the page that
-shows the results of a Tryptic Peptide Analysis in the Unipept web interface ([Figure 4](#fig4)). The complete lineage
+shows the results of a Single Peptide Analysis in the Unipept web interface ([Figure 4](#fig4)). The complete lineage
 can be retrieved using the `-a` option in combination with this command. Note that the computation of the LCA
 (`taxa2lca` step in [Figure 4](#fig4)) can be done using the `unipept taxa2lca` command of the Unipept CLI.
 
 ![](./images/casestudy-tpa-response.png)
 
 **Figure 4** Information about the lowest common ancestor of the tryptic peptide `ENFVYIAK`, as displayed on top of the
-page that shows the results of a [Tryptic Peptide Analysis](/tpa) in the Unipept web interface. {#fig4}
+page that shows the results of a [Single Peptide Analysis](/tpa) in the Unipept web interface. {#fig4}
 
 ## Taxonomic analysis
 
@@ -403,7 +403,7 @@ ENFVYIAK,214687,Musa acuminata subsp. malaccensis,subspecies,2759,Eukaryota,,,33
 ```
 
 This output corresponds to the tree structure that appears at the left of [Figure 2](#fig2) or the tree drawn in the
-*Lineage tree* tab on the page that shows the results of a Tryptic Peptide Analysis in the Unipept web interface. Note
+*Taxonomy* section on the page that shows the results of a Single Peptide Analysis in the Unipept web interface. Note
 that the tryptic peptide `ENFVYLAK` was only found in a peach protein (Prunus persica), whereas its `I=L` variant was
 found in proteins of a species of wild banana (*Musa acuminata subsp. malaccensis*) and in different members of the
 flowering plants including chick pea (*Cicer arietinum*), broad been (*Vicia faba*), soybean (*Glycine max*), common
