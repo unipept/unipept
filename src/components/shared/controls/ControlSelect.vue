@@ -72,7 +72,7 @@
 
 <script setup lang="ts" generic="T extends string | number">
 import { computed, ref, useId, useTemplateRef } from "vue";
-import ControlMenu from "@/components/shared/ControlMenu.vue";
+import ControlMenu from "@/components/shared/controls/ControlMenu.vue";
 
 /** A choice of the select, a heading above a group of choices, or a line between groups. */
 export type ControlSelectItem<V> =

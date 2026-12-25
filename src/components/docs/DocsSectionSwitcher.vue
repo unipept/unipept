@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import ControlMenu from "@/components/shared/ControlMenu.vue";
+import ControlMenu from "@/components/shared/controls/ControlMenu.vue";
 import { docsHubBreadcrumb, orderDocsSections, type DocsSection } from "@/logic/docs/DocsSections";
 
 const props = defineProps<{

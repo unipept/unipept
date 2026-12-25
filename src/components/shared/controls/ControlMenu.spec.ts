@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { h } from "vue";
-import mountComponent, { focused } from "../../../tests/unit/mountComponent";
+import mountComponent, { focused } from "../../../../tests/unit/mountComponent";
 import ControlMenu from "./ControlMenu.vue";
 
 const activator = ({ props, open }: { props: Record<string, unknown>, open: boolean }) => h("button", { ...props, "data-open": open }, "Sections");

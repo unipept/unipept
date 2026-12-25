@@ -94,9 +94,9 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import ApiRequestBlock from "./ApiRequestBlock.vue";
 import ApiResponseBlock from "./ApiResponseBlock.vue";
-import ControlMultiSelect from "@/components/shared/ControlMultiSelect.vue";
-import ControlSelect, { type ControlSelectItem } from "@/components/shared/ControlSelect.vue";
-import ControlTextField from "@/components/shared/ControlTextField.vue";
+import ControlMultiSelect from "@/components/shared/controls/ControlMultiSelect.vue";
+import ControlSelect, { type ControlSelectItem } from "@/components/shared/controls/ControlSelect.vue";
+import ControlTextField from "@/components/shared/controls/ControlTextField.vue";
 import { DEFAULT_API_BASE_URL } from "@/logic/Constants";
 import type { ApiParamValue, ApiReferenceData } from "@/logic/docs/ApiReference";
 import { apiCurl, apiGetUrl, apiResponse } from "@/logic/docs/ApiRequests";

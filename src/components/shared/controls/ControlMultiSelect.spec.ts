@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import mountComponent, { names } from "../../../tests/unit/mountComponent";
+import mountComponent, { names } from "../../../../tests/unit/mountComponent";
 import ControlMultiSelect from "./ControlMultiSelect.vue";
 
 const mountSelect = (modelValue: string[]) =>

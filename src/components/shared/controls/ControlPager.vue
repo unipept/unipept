@@ -23,7 +23,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef } from "vue";
-import ControlIconButton from "@/components/shared/ControlIconButton.vue";
+import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
 import "@/styles/docs.css";
 

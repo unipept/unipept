@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import mountComponent from "../../../tests/unit/mountComponent";
+import mountComponent from "../../../../tests/unit/mountComponent";
 import ControlIconButton from "./ControlIconButton.vue";
 
 const mountButton = (props: Record<string, unknown> = {}) =>

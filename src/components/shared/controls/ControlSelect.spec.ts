@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import mountComponent, { focused, names } from "../../../tests/unit/mountComponent";
+import mountComponent, { focused, names } from "../../../../tests/unit/mountComponent";
 import ControlSelect from "./ControlSelect.vue";
 
 const items = [

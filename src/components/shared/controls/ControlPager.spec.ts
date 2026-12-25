@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import mountComponent, { focused } from "../../../tests/unit/mountComponent";
+import mountComponent, { focused } from "../../../../tests/unit/mountComponent";
 import ControlPager from "./ControlPager.vue";
 
 const mountPager = async (page: number, total = 12) => {

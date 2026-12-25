@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-import ControlTextField from "@/components/shared/ControlTextField.vue";
+import ControlTextField from "@/components/shared/controls/ControlTextField.vue";
 
 /**
  * A filter field for a table, in the header of its card. Other attributes, such as the model and a label, go to the

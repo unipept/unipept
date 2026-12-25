@@ -40,7 +40,7 @@
 
 <script setup lang="ts" generic="T extends string">
 import { type ComponentPublicInstance, computed, nextTick, onMounted, onUpdated, useTemplateRef, watch } from "vue";
-import ControlSelect from "@/components/shared/ControlSelect.vue";
+import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
 import "@/styles/docs.css";
 
