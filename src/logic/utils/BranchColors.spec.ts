@@ -14,8 +14,8 @@ describe("branchColors", () => {
         };
         const color = branchColors(root, COLORS);
 
-        expect(color({ id: 2, name: "Bacteria" })).toBe("#1");
-        expect(color({ id: 2759, name: "Eukaryota" })).toBe("#2");
+        expect(color({ id: 2 })).toBe("#1");
+        expect(color({ id: 2759 })).toBe("#2");
     });
 
     it("colours an EC tree, whose data has no ids, by the names of the children", () => {
@@ -38,9 +38,9 @@ describe("branchColors", () => {
         const color = branchColors(root, COLORS);
 
         expect(color({ id: 7, name: "B" })).toBe("#2");
-        expect(color({ id: 8, name: "C" })).toBe("#3");
-        expect(color({ id: 9, name: "D" })).toBe("#1");
         // The tree asks again each time the node becomes the root
         expect(color({ id: 7, name: "B" })).toBe("#2");
+        expect(color({ id: 8, name: "C" })).toBe("#3");
+        expect(color({ id: 9, name: "D" })).toBe("#1");
     });
 });

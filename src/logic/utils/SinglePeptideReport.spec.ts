@@ -20,6 +20,9 @@ describe("annotationSummary", () => {
     it("refers to the first proteins when the API limits the matches", () => {
         expect(annotationSummary(9153, 10000, "an annotation", true))
             .toBe("9\u2009153 of the first 10\u2009000 matched proteins have an annotation");
+        // There are more matched proteins, so these are not all of them
+        expect(annotationSummary(10000, 10000, "an annotation", true))
+            .toBe("10\u2009000 of the first 10\u2009000 matched proteins have an annotation");
     });
 });
 

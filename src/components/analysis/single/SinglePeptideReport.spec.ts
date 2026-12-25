@@ -4,7 +4,7 @@ import { flushPromises } from "@vue/test-utils";
 import { reactive } from "vue";
 import mountComponent from "../../../../tests/unit/mountComponent";
 import { routerAt } from "../../../../tests/unit/renderComponent";
-import { fakePeptideAssay } from "../../../../tests/unit/analysisFakes";
+import { fakePeptideAssay, fakeProtein } from "../../../../tests/unit/analysisFakes";
 import { ontologyWith } from "../../../../tests/unit/reportFakes";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import SinglePeptideReport from "./SinglePeptideReport.vue";
@@ -56,6 +56,31 @@ describe("SinglePeptideReport", () => {
         await flushPromises();
         expect(page.loading.value).toBe(false);
         expect(wrapper.attributes("aria-busy")).toBe("false");
+    });
+
+    it("shows a card per part of the result, which On this page lists too", async () => {
+        const { wrapper } = await mountReport({ proteins: [fakeProtein("P1", 2)] });
+
+        const cards = wrapper.findAll("h2, h3").map(heading => [heading.attributes("id"), heading.text()]);
+        expect(cards).toEqual([
+            ["function", "Function"], ["go-terms", "GO terms"], ["ec-numbers", "EC numbers"], ["interpro", "InterPro"]
+        ]);
+        const listed = page.headers.value.flatMap((header: any) => [header, ...header.children]);
+        expect(listed.map((header: any) => [header.slug, header.title])).toEqual(cards);
+    });
+
+    it("goes to the card in the address once the result is there", async () => {
+        vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+            seen.push(this.id);
+        });
+        const seen: string[] = [];
+        const { state } = await mountReport({ status: AnalysisStatus.Running, proteins: [fakeProtein("P1", 2)] }, {}, "/spa/MDGTEYIIVK#ec-numbers");
+        expect(seen).toEqual([]);
+
+        state.status = AnalysisStatus.Finished;
+        await flushPromises();
+
+        expect(seen).toEqual(["ec-numbers"]);
     });
 
     it.each([
