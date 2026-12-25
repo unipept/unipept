@@ -75,6 +75,8 @@
 
             <hr class="spa-report__divider">
 
+            <single-peptide-taxonomy-card :assay="assay" />
+
             <div class="spa-report__group">
                 <single-peptide-function-card
                     :annotations="annotations"
@@ -107,6 +109,7 @@ import type { MarkdownHeader } from "virtual:docs-pages";
 import usePeptideAnalysisStore from "@/store/PeptideAnalysisStore";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import SinglePeptideHeader from "@/components/analysis/single/header/SinglePeptideHeader.vue";
+import SinglePeptideTaxonomyCard from "@/components/analysis/single/cards/SinglePeptideTaxonomyCard.vue";
 import SinglePeptideFunctionCard from "@/components/analysis/single/cards/SinglePeptideFunctionCard.vue";
 import SinglePeptideGoCard from "@/components/analysis/single/cards/SinglePeptideGoCard.vue";
 import SinglePeptideEcCard from "@/components/analysis/single/cards/SinglePeptideEcCard.vue";
@@ -181,6 +184,7 @@ const header = (title: string, slug: string, level: number, children: MarkdownHe
 
 // "On this page" has the headings of the result, and none without a result.
 useSinglePeptideHeaders(computed(() => hasResult.value ? [
+    header("Taxonomy", "taxonomy", 2),
     header("Function", "function", 2, annotations.value.map(annotation => header(annotation.title, annotation.slug, 3))),
     header("Matched proteins", "proteins", 2)
 ] : []));

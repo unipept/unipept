@@ -1,4 +1,4 @@
-import type { NcbiTaxon } from "@/logic/ontology/taxonomic/Ncbi";
+import { type NcbiTaxon, ROOT_ID } from "@/logic/ontology/taxonomic/Ncbi";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 
 export type LineageTaxon = Pick<NcbiTaxon, "id" | "name" | "rank">;
@@ -20,8 +20,6 @@ export interface LineageStrip {
     steps: LineageStep[];
     below: LineageBelow | undefined;
 }
-
-const ROOT_ID = 1;
 
 /**
  * The steps of the common lineage, from the highest rank down to the lowest common ancestor, and the taxa directly

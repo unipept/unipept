@@ -19,6 +19,8 @@ vi.mock("@/composables/useSinglePeptidePage", () => ({
     useSinglePeptideLoading: (loading: unknown) => page.loading = loading
 }));
 vi.mock("@/composables/communication/quick-go/useQuickGo", () => ({ default: () => ({ process: () => new Promise(() => {}) }) }));
+vi.mock("@/components/results/taxonomic/Icicle.vue", async () => ({ default: (await import("../../../../tests/unit/reportFakes")).chartStub("icicle") }));
+vi.mock("@/components/results/taxonomic/Treeview.vue", async () => ({ default: (await import("../../../../tests/unit/reportFakes")).chartStub("tree") }));
 
 const analyse = vi.fn();
 
@@ -64,7 +66,7 @@ describe("SinglePeptideReport", () => {
 
         const cards = wrapper.findAll("h2, h3").map(heading => [heading.attributes("id"), heading.text()]);
         expect(cards).toEqual([
-            ["function", "Function"], ["go-terms", "GO terms"], ["ec-numbers", "EC numbers"], ["interpro", "InterPro"],
+            ["taxonomy", "Taxonomy"], ["function", "Function"], ["go-terms", "GO terms"], ["ec-numbers", "EC numbers"], ["interpro", "InterPro"],
             ["proteins", "Matched proteins"]
         ]);
         const listed = page.headers.value.flatMap((header: any) => [header, ...header.children]);

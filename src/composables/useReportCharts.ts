@@ -12,6 +12,7 @@ export interface ChartActions {
 /** A visualisation that can fill the screen. */
 export interface FullscreenActions {
     toggle(): void;
+    isFullscreen: boolean;
 }
 
 export const TREE_HINT = "Scroll to zoom and drag to move the tree. Click a node to open or close it. Right-click a node to "

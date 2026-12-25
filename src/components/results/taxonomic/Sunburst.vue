@@ -48,6 +48,7 @@ import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 import VisualizationControls from "@/components/results/taxonomic/VisualizationControls.vue";
 import {useFullscreen} from "@vueuse/core";
 import DownloadImage from "@/components/image/DownloadImage.vue";
+import { nodeTooltip } from "@/logic/utils/NodeTooltip";
 
 const props = withDefaults(defineProps<{
     ncbiRoot: NcbiTreeNode
@@ -85,7 +86,7 @@ const createSunburst = (fullscreen = false): UnipeptSunburst | undefined => {
     settings.height = props.height;
     settings.useFixedColors = useFixedColors.value;
     settings.rerootCallback = d => filterId.value = d.id;
-    settings.getTooltipText = tooltipContent;
+    settings.getTooltipText = node => nodeTooltip(node);
 
     const sunburst = new UnipeptSunburst(
         visualization.value,
@@ -147,15 +148,6 @@ watch(filterId, () => {
 onMounted(() => {
     redraw();
 });
-</script>
-
-<script lang="ts">
-const tooltipContent = (d: any): string => {
-    return (!d.selfCount ? "0" : d.selfCount) +
-        (d.selfCount && d.selfCount === 1 ? " sequence" : " sequences") + " specific to this level<br/>" +
-        (!d.count ? "0" : d.count) +
-        (d.count && d.count === 1 ? " sequence" : " sequences") + " specific to this level or lower";
-};
 </script>
 
 <style scoped>

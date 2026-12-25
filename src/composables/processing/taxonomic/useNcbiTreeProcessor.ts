@@ -43,7 +43,8 @@ export default function useNcbiTreeProcessor() {
                 }
             }
 
-            currentNode.selfCount = taxaCountTable.getOrDefault(taxonId);
+            // A taxon without a rank is not in its own lineage, so taxa of one species can end in the same node
+            currentNode.selfCount += taxaCountTable.getOrDefault(taxonId);
         }
 
         tree.getCounts();
