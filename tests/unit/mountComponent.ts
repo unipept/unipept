@@ -1,0 +1,49 @@
+import { afterEach, vi } from "vitest";
+import { type Component, h, nextTick, type Plugin, reactive, type Slots } from "vue";
+import { DOMWrapper, enableAutoUnmount, mount } from "@vue/test-utils";
+import { VApp } from "vuetify/components";
+import vuetify from "@/plugins/vuetify";
+
+enableAutoUnmount(afterEach);
+
+// Vuetify places its menus with it, and happy-dom does not have it.
+vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 1024, height: 768, scale: 1 }));
+
+/**
+ * Mounts a component on a page inside the Vuetify app of the site, for a spec that clicks and types. Such a spec starts
+ * with `@vitest-environment happy-dom`, which has a document but no layout: every size is 0.
+ *
+ * The result has the props, which a test can read and change; a change of the model by the component is in them. The
+ * page has the whole document, also what is outside the component, such as an open menu. Each test starts with an empty
+ * page; `unmount` empties it earlier.
+ */
+export default async function mountComponent(
+    component: Component,
+    initialProps: Record<string, unknown> = {},
+    slots: Record<string, (props: any) => unknown> = {},
+    plugins: Plugin[] = []
+) {
+    const props: Record<string, any> = reactive({ ...initialProps });
+    if ("modelValue" in props) {
+        props["onUpdate:modelValue"] = (value: unknown) => props.modelValue = value;
+    }
+    const app = mount(
+        { render: () => h(VApp, () => h(component, props, slots as Slots)) },
+        { attachTo: document.body, global: { plugins: [vuetify, ...plugins] } }
+    );
+    await nextTick();
+    return { props, wrapper: app.getComponent(component as any), page: new DOMWrapper(document.body), unmount: () => app.unmount() };
+}
+
+/** The page, or an element of it. */
+export type Page = Omit<DOMWrapper<Element>, "exists">;
+
+/** The accessible names of the elements with a selector: the label, or else the text. */
+export const names = (page: Page, selector: string) => page.findAll(selector).map(element => element.attributes("aria-label") ?? element.text());
+
+/** The accessible name of the element with the focus. */
+export const focused = () => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim();
+
+/** The segments of a switch, each with its text and whether it is the chosen one. */
+export const segments = (page: Page) => page.findAll("button[aria-pressed]")
+    .map(button => [button.text().replace(/\s+/g, " "), button.attributes("aria-pressed") === "true"]);

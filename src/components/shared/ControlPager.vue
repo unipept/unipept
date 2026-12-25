@@ -48,7 +48,7 @@ const turn = async (step: 1 | -1) => {
     page.value += step;
     await nextTick();
     if (step === 1 ? last.value >= props.total : page.value <= 1) {
-        pager.value?.querySelector<HTMLElement>("button:enabled")?.focus();
+        pager.value?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
     }
 };
 </script>
