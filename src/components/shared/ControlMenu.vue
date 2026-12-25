@@ -1,0 +1,103 @@
+<template>
+    <v-menu
+        v-model="open"
+        :location="location"
+        :offset="offset"
+        transition="docs-fade"
+        :close-on-content-click="closeOnContentClick"
+        :attach="attach"
+    >
+        <template #activator="{ props: activator }">
+            <slot
+                name="activator"
+                :props="activator"
+                :open="open"
+            />
+        </template>
+        <component
+            :is="tag"
+            :id="menuId"
+            ref="menu"
+            :class="['docs-menu', menuClass]"
+            :role="menuRole"
+            :aria-label="menuLabel"
+            :style="minWidth === undefined ? undefined : { minWidth: `${minWidth}px` }"
+            @keydown="move"
+        >
+            <slot />
+        </component>
+    </v-menu>
+</template>
+
+<script setup lang="ts">
+import { nextTick, useTemplateRef, watch } from "vue";
+import "@/styles/docs.css";
+
+/**
+ * A menu that opens below a button, as one surface in the look of the docs menus. The page gives the button and the
+ * items, with the classes docs-menu__item and docs-menu__item--current. The menu is at least as wide as the button,
+ * and at most as wide as the window. It opens with the focus on the current item, or else on the first one; the arrow
+ * keys, Home and End move through the items. In a menu without items, those keys scroll it.
+ */
+withDefaults(defineProps<{
+    /** The element of the menu, such as nav for a menu of links. */
+    tag?: string;
+    menuClass?: string;
+    menuId?: string;
+    menuRole?: string;
+    menuLabel?: string;
+    /** The smallest width of the menu in pixels, when it is wider than the button. */
+    minWidth?: number;
+    /** Whether a click in the menu closes it, as for links. A select closes the menu itself. */
+    closeOnContentClick?: boolean;
+    /** The element that holds the menu, such as an element in fullscreen, instead of the body of the page. */
+    attach?: Element;
+    /** The side of the button where the menu opens, and the edge it lines up with. */
+    location?: "bottom start" | "bottom end";
+    /** The space between the button and the menu in pixels. */
+    offset?: number;
+}>(), {
+    tag: "div",
+    menuClass: undefined,
+    menuId: undefined,
+    menuRole: undefined,
+    menuLabel: undefined,
+    minWidth: undefined,
+    closeOnContentClick: true,
+    attach: undefined,
+    location: "bottom start",
+    offset: undefined
+});
+
+const open = defineModel<boolean>({ default: false });
+
+const menu = useTemplateRef<HTMLElement>("menu");
+
+const items = () => [...(menu.value?.querySelectorAll<HTMLElement>(".docs-menu__item:not([aria-disabled=true])") ?? [])];
+
+watch(open, async isOpen => {
+    if (isOpen) {
+        await nextTick();
+        const all = items();
+        const first = all.find(item => item.matches(".docs-menu__item--current")) ?? all[0];
+        // The menu gets its place in the next frame; a scroll to the item before that would move the page.
+        first?.focus({ preventScroll: true });
+        requestAnimationFrame(() => first?.scrollIntoView({ block: "nearest" }));
+    }
+});
+
+const move = (event: KeyboardEvent) => {
+    const all = items();
+    const index = all.indexOf(document.activeElement as HTMLElement);
+    const next = {
+        ArrowDown: Math.min(index + 1, all.length - 1),
+        ArrowUp: Math.max(index - 1, 0),
+        Home: 0,
+        End: all.length - 1
+    }[event.key];
+    if (next !== undefined && all.length > 0) {
+        event.preventDefault();
+        all[next]?.focus();
+    }
+};
+</script>

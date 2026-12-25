@@ -20,7 +20,7 @@ const response = (page: Page) => page.locator('.api-response');
 
 /** Chooses `title` in the request picker. */
 async function pick(page: Page, title: string) {
-    await page.locator('.api-panel__picker .v-field').click();
+    await page.locator('.api-panel__picker button').click();
     await page.getByRole('option', {name: title}).click();
 }
 
@@ -40,8 +40,8 @@ test.describe('API reference', () => {
         await mockApi(page, []);
         await open(page, '/apidocs/pept2lca');
 
-        await page.locator('.api-panel__picker .v-field').click();
-        await expect(page.locator('.v-list-subheader', {hasText: 'Examples'})).toBeVisible();
+        await page.locator('.api-panel__picker button').click();
+        await expect(page.locator('.docs-menu__heading', {hasText: 'Examples'})).toBeVisible();
         await expect(page.getByRole('option')).toHaveText(['One peptide', 'Multiple peptides', 'Equating I and L', 'With the lineage', 'With lineage names', 'Your own input…']);
     });
 

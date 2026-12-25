@@ -7,14 +7,10 @@
             >
                 Request
             </div>
-            <v-select
+            <control-select
                 v-model="selection"
                 :items="pickerItems"
                 aria-label="Request"
-                color="secondary"
-                density="compact"
-                variant="outlined"
-                hide-details
             />
         </div>
 
@@ -35,36 +31,24 @@
                 :key="parameter.name"
                 v-model="own.lists[parameter.name]"
                 :label="`${parameter.name}, one per line`"
-                class="api-panel__list"
-                color="secondary"
+                class="api-panel__list docs-field"
                 density="compact"
                 variant="outlined"
                 rows="3"
                 hide-details
             />
-            <v-select
+            <control-multi-select
                 v-for="parameter in choiceParameters"
                 :key="parameter.name"
                 v-model="own.choices[parameter.name]"
                 :items="parameter.values"
                 :label="parameter.name"
-                color="secondary"
-                density="compact"
-                variant="outlined"
-                multiple
-                chips
-                closable-chips
-                hide-details
             />
-            <v-text-field
+            <control-text-field
                 v-for="parameter in textParameters"
                 :key="parameter.name"
                 v-model="own.texts[parameter.name]"
                 :label="parameter.name"
-                color="secondary"
-                density="compact"
-                variant="outlined"
-                hide-details
             />
             <div
                 v-if="booleanParameters.length > 0"
@@ -110,6 +94,9 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import ApiRequestBlock from "./ApiRequestBlock.vue";
 import ApiResponseBlock from "./ApiResponseBlock.vue";
+import ControlMultiSelect from "@/components/shared/ControlMultiSelect.vue";
+import ControlSelect, { type ControlSelectItem } from "@/components/shared/ControlSelect.vue";
+import ControlTextField from "@/components/shared/ControlTextField.vue";
 import { DEFAULT_API_BASE_URL } from "@/logic/Constants";
 import type { ApiParamValue, ApiReferenceData } from "@/logic/docs/ApiReference";
 import { apiCurl, apiGetUrl, apiResponse } from "@/logic/docs/ApiRequests";
@@ -130,7 +117,7 @@ const results = reactive(new Map<number | "own", Result>());
 const fieldName = (name: string) => name.replace(/\[\]$/, "");
 
 /** The examples under a heading, then the own input. */
-const pickerItems = computed(() => [
+const pickerItems = computed((): ControlSelectItem<number | "own">[] => [
     { type: "subheader", title: "Examples" },
     ...props.api.examples.map((example, index) => ({ title: example.title, value: index })),
     { type: "divider" },
