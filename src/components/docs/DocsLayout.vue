@@ -336,17 +336,6 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         grid-template-columns: var(--docs-menu-width) minmax(0, 1fr);
     }
 
-    .docs-layout__toc {
-        display: none;
-    }
-
-    /* The bar reaches the right edge, and below 960 px the left edge too. */
-    .docs-layout__bar {
-        display: flex;
-        margin-right: calc(-1 * var(--docs-gutter));
-        padding-right: var(--docs-gutter);
-    }
-
     /* With the menu as a column, the bar only holds "On this page". */
     .docs-layout--no-toc {
         --docs-bar-height: 0px;

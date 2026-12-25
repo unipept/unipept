@@ -9,6 +9,9 @@ export class NcbiTaxon {
     ) {}
 }
 
+/** The page of a taxon in the NCBI Taxonomy Browser. */
+export const ncbiUrl = (id: NcbiId) => `https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&id=${id}`;
+
 export enum NcbiRank {
     Domain = "domain",
     Realm = "realm",
