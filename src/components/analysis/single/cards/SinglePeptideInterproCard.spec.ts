@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import mountComponent, { chooseIn, names, rowNames, type } from "../../../../../tests/unit/mountComponent";
 import { fakePeptideAssay, fakeProtein } from "../../../../../tests/unit/analysisFakes";
@@ -7,7 +7,10 @@ import { annotationOf, ontologyWith } from "../../../../../tests/unit/reportFake
 import { InterproNamespace } from "@/logic/communicators/unipept/functional/InterproResponse";
 import SinglePeptideInterproCard from "./SinglePeptideInterproCard.vue";
 
+const download = vi.hoisted(() => vi.fn());
+
 vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
+vi.mock("@/composables/useCsvDownload", async original => ({ ...await original<object>(), default: () => ({ download }) }));
 
 const functions = [
     { code: "IPR:IPR020818", name: "GroES chaperonin family", namespace: InterproNamespace.Family },
@@ -22,10 +25,14 @@ const mountCard = (annotations: Record<string, number> = ALL, annotated = 4) => 
         proteins: Array.from({ length: 4 }, (_, i) => fakeProtein(`P${i}`, 2)),
         data: { proteinCounts: { all: annotated, EC: 0, GO: 0, IPR: annotated }, annotations }
     });
-    return mountComponent(SinglePeptideInterproCard, { annotation: annotationOf(assay, "interpro") }, {}, [pinia]);
+    return mountComponent(SinglePeptideInterproCard, { annotation: annotationOf(assay, "interpro"), peptide: "MDGTEYIIVK" }, {}, [pinia]);
 };
 
 describe("SinglePeptideInterproCard", () => {
+    beforeEach(() => {
+        download.mockReset().mockResolvedValue(true);
+    });
+
     it("shows all entries with their category, most proteins first", async () => {
         const { page } = await mountCard();
 
@@ -47,7 +54,7 @@ describe("SinglePeptideInterproCard", () => {
             .toEqual(["All categories (3)", "Family (1)", "Homologous superfamily (2)"]);
     });
 
-    it("shows the entries of a category that the filter shows", async () => {
+    it("shows and downloads the entries of a category that the filter shows", async () => {
         const { page } = await mountCard();
 
         await chooseIn(page, "InterPro category", "Homologous superfamily");
@@ -55,6 +62,11 @@ describe("SinglePeptideInterproCard", () => {
 
         await type(page, "Filter the InterPro entries", "domain");
         expect(rowNames(page)).toEqual(["Chaperonin GroES domain superfamily"]);
+
+        await chooseIn(page, "Download the table", "Tab");
+        expect(download.mock.calls).toEqual([[
+            [["proteins", "ipr entry", "name"], ["2", "IPR:037124", "Chaperonin GroES domain superfamily"]], "unipept_MDGTEYIIVK_ipr_table.tsv", "\t"
+        ]]);
     });
 
     it.each([

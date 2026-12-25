@@ -10,6 +10,7 @@
             size="18"
         />
         <v-tooltip
+            :disabled="tooltipDisabled"
             activator="parent"
             location="top"
             :text="label"
@@ -27,6 +28,8 @@ import "@/styles/docs.css";
 defineProps<{
     icon: string;
     label: string;
+    /** Hides the tooltip at once and keeps it from showing, such as while the menu of the button is open. */
+    tooltipDisabled?: boolean;
 }>();
 </script>
 

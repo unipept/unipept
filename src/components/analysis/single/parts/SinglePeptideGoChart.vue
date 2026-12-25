@@ -62,6 +62,14 @@
                         </p>
                     </div>
                     <div class="spa-go-chart__tools">
+                        <control-download-menu
+                            :choices="choices"
+                            :save="download"
+                            label="Download as image"
+                            icon="unipept:image-download"
+                            :disabled="!chart.blob"
+                            :attach="dialog ?? undefined"
+                        />
                         <v-btn
                             ref="closeButton"
                             class="spa-go-chart__close"
@@ -102,7 +110,7 @@
                             :style="imageHeight === undefined ? undefined : { maxHeight: `${imageHeight}px` }"
                             :src="chart.url"
                             :alt="`QuickGO chart of ${top.map(term => term.name).join(', ')} and their ancestors`"
-                            @load="fit"
+                            @load="chart.size = sizeOf($event); fit()"
                             @error="chart.failed = true"
                         >
                         <v-progress-circular
@@ -155,37 +163,45 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
+import ControlDownloadMenu from "@/components/shared/controls/ControlDownloadMenu.vue";
+import type { DownloadChoice } from "@/composables/useDownloadMenu";
 import useQuickGo from "@/composables/communication/quick-go/useQuickGo";
+import useBlobDownload from "@/composables/useBlobDownload";
+import { formatNumber, proteinCount } from "@/logic/utils/Formatting";
 import type { RankedTerm } from "@/components/analysis/single/parts/RankedTermList.vue";
-import { proteinCount } from "@/logic/utils/Formatting";
-import { goChartSubtitle, quickGoChartUrl, quickGoUrl } from "@/logic/utils/SinglePeptideReport";
+import { goChartFileName, goChartSubtitle, quickGoChartUrl, quickGoUrl } from "@/logic/utils/SinglePeptideReport";
 import "@/styles/docs.css";
 
 /**
- * An image of QuickGO: whether it was asked for, an object URL for its file, and whether it could not be loaded.
+ * An image of QuickGO: whether it was asked for, its file, an object URL for it, its size once shown, and whether it
+ * could not be loaded.
  */
 interface ChartImage {
     asked: boolean;
+    blob: Blob | undefined;
     url: string;
+    size: { width: number, height: number } | undefined;
     failed: boolean;
 }
 
 /**
  * The QuickGO chart of the most frequent GO terms of a namespace: a small chart that is a button, and a dialog with the
- * large chart and its key, the terms and a link to QuickGO. The charts come from the QuickGO server; the large one is
- * asked for when the dialog opens for the first time. The terms of a chart do not change.
+ * large chart and its key, the terms, a download of the PNG and a link to QuickGO. The charts come from the QuickGO
+ * server; the large one is asked for when the dialog opens for the first time. The terms of a chart do not change.
  */
 const props = defineProps<{
     /** The terms of the namespace, most proteins first. */
     terms: RankedTerm[];
     /** The name of the namespace in sentence case, such as "Biological process". */
     namespace: string;
+    peptide: string;
 }>();
 
 /** The number of terms in the chart. */
 const TERMS = 3;
 
 const quickGo = useQuickGo();
+const { saveBlobAs } = useBlobDownload();
 
 const titleId = useId();
 const open = ref(false);
@@ -224,7 +240,7 @@ const fit = () => {
 useEventListener(window, "resize", fit);
 useResizeObserver([head, foot], fit);
 
-const empty = (): ChartImage => ({ asked: false, url: "", failed: false });
+const empty = (): ChartImage => ({ asked: false, blob: undefined, url: "", size: undefined, failed: false });
 const thumb = reactive<ChartImage>(empty());
 const chart = reactive<ChartImage>(empty());
 
@@ -244,6 +260,7 @@ const load = async (image: ChartImage, key: boolean) => {
         image.failed = true;
         return;
     }
+    image.blob = blob;
     image.url = URL.createObjectURL(blob);
 };
 
@@ -270,6 +287,26 @@ onBeforeUnmount(() => {
 });
 
 const focusClose = () => closeButton.value?.$el.focus();
+
+const sizeOf = (event: Event) => {
+    const image = event.target as HTMLImageElement;
+    return { width: image.naturalWidth, height: image.naturalHeight };
+};
+
+/** QuickGO draws the chart as a PNG only: one choice, with the size of the large chart once it is loaded. */
+const choices = (): DownloadChoice[] => [{
+    key: "png",
+    title: "PNG",
+    subtitle: chart.size
+        ? `${formatNumber(chart.size.width)} × ${formatNumber(chart.size.height)} pixels`
+        : undefined
+}];
+
+const download = async () => {
+    if (chart.blob) {
+        await saveBlobAs(chart.blob, goChartFileName(props.peptide, props.namespace));
+    }
+};
 </script>
 
 <style scoped>

@@ -22,6 +22,10 @@
                 v-model="iprFilter"
                 aria-label="Filter the InterPro entries"
             />
+            <control-table-download-menu
+                key="csv"
+                :save="format => downloadTable(peptide, annotation, iprRows, format)"
+            />
         </template>
 
         <p
@@ -49,7 +53,8 @@ import ReportCard from "@/components/shared/ReportCard.vue";
 import RankedTermList from "@/components/analysis/single/parts/RankedTermList.vue";
 import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
-import { type Annotation, filterRows } from "@/composables/useReportAnnotations";
+import ControlTableDownloadMenu from "@/components/shared/controls/ControlTableDownloadMenu.vue";
+import { type Annotation, filterRows, useTermTableDownload } from "@/composables/useReportAnnotations";
 import { InterproNamespace } from "@/logic/communicators/unipept/functional/InterproResponse";
 import { formatNumber } from "@/logic/utils/Formatting";
 import { interproCategoryName } from "@/logic/utils/SinglePeptideReport";
@@ -59,10 +64,13 @@ import { interproCategoryName } from "@/logic/utils/SinglePeptideReport";
  */
 const props = defineProps<{
     annotation: Annotation;
+    peptide: string;
 }>();
 
 /** The value of the InterPro select that shows all categories. */
 const ALL_IPR_CATEGORIES = "all";
+
+const { downloadTable } = useTermTableDownload();
 
 /**
  * The categories of the InterPro select, as on the metaproteomics pages, with the number of entries of each. A

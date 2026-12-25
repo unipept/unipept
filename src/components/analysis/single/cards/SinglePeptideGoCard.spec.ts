@@ -1,15 +1,16 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import mountComponent, { choose, rowNames, segments, type } from "../../../../../tests/unit/mountComponent";
+import mountComponent, { choose, chooseIn, rowNames, segments, type } from "../../../../../tests/unit/mountComponent";
 import { fakePeptideAssay, fakeProtein } from "../../../../../tests/unit/analysisFakes";
 import { annotationOf, ontologyWith } from "../../../../../tests/unit/reportFakes";
 import { GoNamespace } from "@/logic/communicators/unipept/functional/GoResponse";
 import SinglePeptideGoCard from "./SinglePeptideGoCard.vue";
 import SinglePeptideGoChart from "../parts/SinglePeptideGoChart.vue";
 
-const askQuickGo = vi.hoisted(() => vi.fn((_: string) => new Promise(() => {})));
+const { download, askQuickGo } = vi.hoisted(() => ({ download: vi.fn(), askQuickGo: vi.fn((_: string) => new Promise(() => {})) }));
 
 vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
+vi.mock("@/composables/useCsvDownload", async original => ({ ...await original<object>(), default: () => ({ download }) }));
 // The QuickGO charts come from a web worker, which the test environment has not; the chart shows its loading state.
 vi.mock("@/composables/communication/quick-go/useQuickGo", () => ({ default: () => ({ process: askQuickGo }) }));
 
@@ -24,14 +25,16 @@ const ALL = { ...Object.fromEntries(FUNCTIONS.map((term, i) => [term.code, 10 - 
 const mountCard = (annotations: Record<string, number> = ALL, annotated = 10) => {
     const pinia = ontologyWith({ functions: [...FUNCTIONS, COMPONENT] });
     const assay = fakePeptideAssay({
+        peptide: "AALTER",
         proteins: Array.from({ length: 12 }, (_, i) => fakeProtein(`P${i}`, 2)),
         data: { proteinCounts: { all: annotated, EC: 0, GO: annotated, IPR: 0 }, annotations }
     });
-    return mountComponent(SinglePeptideGoCard, { annotation: annotationOf(assay, "go-terms") }, {}, [pinia]);
+    return mountComponent(SinglePeptideGoCard, { annotation: annotationOf(assay, "go-terms"), peptide: "AALTER" }, {}, [pinia]);
 };
 
 describe("SinglePeptideGoCard", () => {
     beforeEach(() => {
+        download.mockReset().mockResolvedValue(true);
         askQuickGo.mockClear();
     });
 
@@ -61,7 +64,7 @@ describe("SinglePeptideGoCard", () => {
         await choose(page, "Molecular function");
 
         expect(askQuickGo.mock.lastCall).toEqual([expect.stringContaining("/GO:0000000,GO:0000001,GO:0000002/chart")]);
-        expect(wrapper.getComponent(SinglePeptideGoChart).props("namespace")).toBe("Molecular function");
+        expect(wrapper.getComponent(SinglePeptideGoChart).props()).toMatchObject({ namespace: "Molecular function", peptide: "AALTER" });
     });
 
     it("says why a namespace has no terms, and shows no chart then", async () => {
@@ -85,6 +88,16 @@ describe("SinglePeptideGoCard", () => {
         await type(page, "Filter the GO terms", "kinase");
         expect(page.get(".spa-report__empty").text()).toBe('No GO term in this list matches "kinase"');
         expect(chart()).toHaveLength(6);
+    });
+
+    it("downloads the terms that the filter shows, of the chosen namespace", async () => {
+        const { page } = await mountCard();
+        await choose(page, "Molecular function");
+        await type(page, "Filter the GO terms", "0000002");
+
+        await chooseIn(page, "Download the table", "Semicolon");
+
+        expect(download.mock.calls).toEqual([[[["proteins", "go term", "name"], ["8", "GO:0000002", "function 2"]], "unipept_AALTER_go_table.csv", ";"]]);
     });
 
     it("shows only the line without controls when no matched protein has a GO term", async () => {

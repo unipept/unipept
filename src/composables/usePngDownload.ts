@@ -1,6 +1,7 @@
 import {toPng} from "html-to-image";
 import AnalyticsCommunicator from "@/logic/communicators/analytics/AnalyticsCommunicator";
 import useBlobDownload from "@/composables/useBlobDownload";
+import { imageSize } from "@/composables/useImageDownload";
 
 export default function usePngDownload() {
     const analyticsCommunicator = new AnalyticsCommunicator();
@@ -28,22 +29,12 @@ export default function usePngDownload() {
             img.src = url;
         });
 
-        // Get the original dimensions of the SVG
-        let originalWidth;
-        let originalHeight;
-
-        if (svgElement instanceof SVGSVGElement) {
-            originalWidth = svgElement.viewBox.baseVal.width;
-            originalHeight = svgElement.viewBox.baseVal.height;
-        } else {
-            originalWidth = svgElement.clientWidth;
-            originalHeight = svgElement.clientHeight;
-        }
+        const { width, height } = imageSize(svgElement);
 
         // Create a canvas element
         const canvas = document.createElement('canvas');
-        canvas.width = originalWidth * scalingFactor;
-        canvas.height = originalHeight * scalingFactor;
+        canvas.width = width * scalingFactor;
+        canvas.height = height * scalingFactor;
 
         const ctx = canvas.getContext('2d');
 
@@ -52,7 +43,7 @@ export default function usePngDownload() {
         }
 
         ctx.scale(scalingFactor, scalingFactor);
-        ctx.drawImage(img, 0, 0, originalWidth, originalHeight);
+        ctx.drawImage(img, 0, 0, width, height);
 
         const pngBlob = await new Promise<Blob | null>((resolve) => {
             canvas.toBlob((blob) => resolve(blob), 'image/png');

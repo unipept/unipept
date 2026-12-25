@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import mountComponent, { type Page } from "../../../../../tests/unit/mountComponent";
+import mountComponent, { chooseIn, type Page } from "../../../../../tests/unit/mountComponent";
 import SinglePeptideGoChart from "./SinglePeptideGoChart.vue";
 
-const { process } = vi.hoisted(() => ({ process: vi.fn() }));
+const { process, saveBlobAs } = vi.hoisted(() => ({ process: vi.fn(), saveBlobAs: vi.fn() }));
 
 vi.mock("@/composables/communication/quick-go/useQuickGo", () => ({ default: () => ({ process }) }));
+vi.mock("@/composables/useBlobDownload", () => ({ default: () => ({ saveBlobAs }) }));
 
 const term = (code: string, name: string, count: number) => ({ code, name, count, url: `https://example.org/${code}` });
 const terms = [term("GO:1", "folding", 4), term("GO:2", "binding", 3), term("GO:3", "cytosol", 1), term("GO:4", "transport", 1)];
@@ -18,7 +19,7 @@ const answers = (withoutKey: () => Promise<Blob>, withKey: () => Promise<Blob>) 
     process.mockImplementation((url: string) => url.endsWith("showKey=true") ? withKey() : withoutKey());
 
 const mountChart = async () => {
-    const mounted = await mountComponent(SinglePeptideGoChart, { terms, namespace: "Biological process" });
+    const mounted = await mountComponent(SinglePeptideGoChart, { terms, namespace: "Biological process", peptide: "AALTER" });
     await flushPromises();
     return mounted;
 };
@@ -32,10 +33,12 @@ const close = async (page: Page) => {
     await page.get('[aria-label="Close"]').trigger("click");
     await flushPromises();
 };
+const downloadButton = (page: Page) => page.get('[aria-label="Download as image"]');
 
 describe("SinglePeptideGoChart", () => {
     beforeEach(() => {
         process.mockReset();
+        saveBlobAs.mockReset().mockResolvedValue(true);
         vi.spyOn(URL, "createObjectURL").mockImplementation(blob => `blob:${blob === large ? "large" : "small"}`);
         vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     });
@@ -64,6 +67,16 @@ describe("SinglePeptideGoChart", () => {
         await close(page);
         await enlarge(page);
         expect(process).toHaveBeenCalledTimes(2);
+    });
+
+    it("saves the large chart as a PNG", async () => {
+        answers(async () => small, async () => large);
+        const { page } = await mountChart();
+        await enlarge(page);
+
+        await chooseIn(page, "Download as image", "PNG");
+
+        expect(saveBlobAs.mock.calls).toEqual([[large, "unipept_AALTER_go_biological_process_chart.png"]]);
     });
 
     it.each([
@@ -95,12 +108,14 @@ describe("SinglePeptideGoChart", () => {
         await enlarge(page);
         expect(page.get(".spa-go-chart__panel").text()).toMatch(/^The QuickGO chart is not available\. +Open in QuickGO$/);
         expect(page.get(".spa-go-chart__panel a").attributes("href")).toMatch(/goId=GO:1,GO:2,GO:3$/);
+        expect(downloadButton(page).attributes("disabled")).toBeDefined();
 
         answers(async () => small, async () => large);
         await close(page);
         await enlarge(page);
 
         expect(page.get(".spa-go-chart__image").attributes("src")).toBe("blob:large");
+        expect(downloadButton(page).attributes("disabled")).toBeUndefined();
     });
 
     it("frees both images when it leaves the page, and a broken one when it asks again", async () => {

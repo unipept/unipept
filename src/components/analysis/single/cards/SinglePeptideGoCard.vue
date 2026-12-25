@@ -22,6 +22,10 @@
                 v-model="goFilter"
                 aria-label="Filter the GO terms"
             />
+            <control-table-download-menu
+                key="csv"
+                :save="format => downloadTable(peptide, annotation, goRows, format)"
+            />
         </template>
 
         <p
@@ -54,6 +58,7 @@
                 class="spa-report__thumb"
                 :terms="selectedGoNamespace.rows"
                 :namespace="selectedGoNamespace.title"
+                :peptide="peptide"
             />
         </div>
     </report-card>
@@ -66,7 +71,8 @@ import SinglePeptideGoChart from "@/components/analysis/single/parts/SinglePepti
 import RankedTermList from "@/components/analysis/single/parts/RankedTermList.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
-import { type Annotation, filterRows } from "@/composables/useReportAnnotations";
+import ControlTableDownloadMenu from "@/components/shared/controls/ControlTableDownloadMenu.vue";
+import { type Annotation, filterRows, useTermTableDownload } from "@/composables/useReportAnnotations";
 import { GoNamespace } from "@/logic/communicators/unipept/functional/GoResponse";
 import { DEFAULT_PERCENTAGE } from "@/logic/processors/functional/FunctionalAggregation";
 
@@ -76,6 +82,7 @@ import { DEFAULT_PERCENTAGE } from "@/logic/processors/functional/FunctionalAggr
  */
 const props = defineProps<{
     annotation: Annotation;
+    peptide: string;
 }>();
 
 const GO_NAMESPACES = [
@@ -83,6 +90,8 @@ const GO_NAMESPACES = [
     { namespace: GoNamespace.CellularComponent, title: "Cellular component" },
     { namespace: GoNamespace.MolecularFunction, title: "Molecular function" }
 ];
+
+const { downloadTable } = useTermTableDownload();
 
 const goNamespaces = computed(() => GO_NAMESPACES.map(namespace => ({
     ...namespace,

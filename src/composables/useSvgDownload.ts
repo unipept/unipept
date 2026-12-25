@@ -15,7 +15,7 @@ export default function useSvgDownload() {
                 .replace(/height="[0-9]*%?"/, `height="100%"`);
         }
 
-        const blob = new Blob([svgString], { type: "image/svg+xml" });
+        const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
         const saved = await saveBlobAs(blob, filename);
 
         if (saved) {
@@ -26,7 +26,7 @@ export default function useSvgDownload() {
     const downloadHtmlAsSvg = async (element: HTMLElement, filename = 'image.svg') => {
         const svgDataUrl = await toSvg(element, { skipFonts: true });
         const svgString = decodeURIComponent(svgDataUrl.split(",")[1]);
-        const blob = new Blob([svgString], { type: "image/svg+xml" });
+        const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
         const saved = await saveBlobAs(blob, filename);
 
         if (saved) {

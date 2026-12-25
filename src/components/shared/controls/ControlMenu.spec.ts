@@ -59,8 +59,11 @@ describe("ControlMenu", () => {
         expect(focused()).toBe("API");
     });
 
-    it("moves the focus with the arrows, Home and End, and stops at the first and the last item", async () => {
-        const mounted = await mountMenu();
+    it.each([
+        ["listbox", "stops at the first and the last item", ["CLI", "API", "Datasets", "Datasets", "API", "CLI", "Datasets"]],
+        ["menu", "goes round", ["Datasets", "CLI", "API", "Datasets", "API", "CLI", "Datasets"]]
+    ])("moves the focus with the arrows, Home and End, and in a %s %s", async (menuRole, _, expected) => {
+        const mounted = await mountMenu({ menuRole });
         await open(mounted);
 
         const visited = [];
@@ -69,7 +72,7 @@ describe("ControlMenu", () => {
             visited.push(focused());
         }
 
-        expect(visited).toEqual(["CLI", "API", "Datasets", "Datasets", "API", "CLI", "Datasets"]);
+        expect(visited).toEqual(expected);
     });
 
     it.each([
