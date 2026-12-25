@@ -92,6 +92,8 @@
                     :annotation="annotations[2]"
                 />
             </div>
+
+            <single-peptide-proteins-card :assay="assay" />
         </div>
     </div>
 </template>
@@ -107,6 +109,7 @@ import SinglePeptideFunctionCard from "@/components/analysis/single/cards/Single
 import SinglePeptideGoCard from "@/components/analysis/single/cards/SinglePeptideGoCard.vue";
 import SinglePeptideEcCard from "@/components/analysis/single/cards/SinglePeptideEcCard.vue";
 import SinglePeptideInterproCard from "@/components/analysis/single/cards/SinglePeptideInterproCard.vue";
+import SinglePeptideProteinsCard from "@/components/analysis/single/cards/SinglePeptideProteinsCard.vue";
 import DocsCallout from "@/components/shared/DocsCallout.vue";
 import useReportAnnotations from "@/composables/useReportAnnotations";
 import { singlePeptideRoute } from "@/logic/utils/PeptideSequence";
@@ -176,7 +179,8 @@ const header = (title: string, slug: string, level: number, children: MarkdownHe
 
 // "On this page" has the headings of the result, and none without a result.
 useSinglePeptideHeaders(computed(() => hasResult.value ? [
-    header("Function", "function", 2, annotations.value.map(annotation => header(annotation.title, annotation.slug, 3)))
+    header("Function", "function", 2, annotations.value.map(annotation => header(annotation.title, annotation.slug, 3))),
+    header("Matched proteins", "proteins", 2)
 ] : []));
 </script>
 
