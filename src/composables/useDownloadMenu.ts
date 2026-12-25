@@ -10,28 +10,28 @@ export interface DownloadChoice {
 
 /**
  * Saves a file for a choice of a download menu, one at a time: while a file is made, busy is true and another choice
- * does nothing. A failure sets the error, which the next choice clears.
+ * does nothing. A failure sets failed, which the next choice clears.
  *
  * @param save Makes and saves the file of a choice.
  */
 export default function useDownloadMenu<T>(save: (choice: T) => Promise<unknown>) {
     const busy = ref(false);
-    const error = ref("");
+    const failed = ref(false);
 
     const choose = async (choice: T) => {
         if (busy.value) {
             return;
         }
         busy.value = true;
-        error.value = "";
+        failed.value = false;
         try {
             await save(choice);
         } catch {
-            error.value = "The file could not be saved. Please try again.";
+            failed.value = true;
         } finally {
             busy.value = false;
         }
     };
 
-    return { busy, error, choose };
+    return { busy, failed, choose };
 }

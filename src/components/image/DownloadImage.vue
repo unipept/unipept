@@ -122,17 +122,24 @@ const resolution = computed(() => {
     }
 })
 
-const download = async () => {
-    if (image instanceof HTMLElement && selectedFormat.value === Format.SVG.valueOf()) {
-        await downloadHtmlAsSvg(image, `${filename}.svg`);
-    } else if (image instanceof HTMLElement) {
-        await downloadDomPng(image, `${filename}.png`, scalingFactorToNumber(selectedScalingFactor.value));
-    } else if (selectedFormat.value === Format.SVG.valueOf()) {
-        await downloadSvg(image, `${filename}.svg`);
-    } else {
-        await downloadPng(image, `${filename}.png`, scalingFactorToNumber(selectedScalingFactor.value));
+/** Saves the image in the chosen format. The functions tell whether the file is saved. */
+const saveImage = (): Promise<boolean> => {
+    const scale = scalingFactorToNumber(selectedScalingFactor.value);
+    if (selectedFormat.value === Format.SVG.valueOf()) {
+        return image instanceof HTMLElement
+            ? downloadHtmlAsSvg(image, `${filename}.svg`)
+            : downloadSvg(image, `${filename}.svg`);
     }
-    dialogOpen.value = false;
+    return image instanceof HTMLElement
+        ? downloadDomPng(image, `${filename}.png`, scale)
+        : downloadPng(image, `${filename}.png`, scale);
+};
+
+/** The dialog stays open, with the chosen format, when the user cancels the save. */
+const download = async () => {
+    if (await saveImage()) {
+        dialogOpen.value = false;
+    }
 };
 
 const closeDialog = async () => {

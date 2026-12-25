@@ -61,6 +61,8 @@ export default function usePngDownload() {
 
         // Clean up URL
         URL.revokeObjectURL(url);
+
+        return saved;
     }
 
     const downloadDomPng = async (htmlElement: HTMLElement, filename = 'image.png', scalingFactor = 1) => {
@@ -75,6 +77,8 @@ export default function usePngDownload() {
         if (saved) {
             analyticsCommunicator.logDownloadVisualization(filename, 'png', 'html');
         }
+
+        return saved;
     }
 
     const downloadCanvasPng = async (canvas: HTMLCanvasElement, filename = 'image.png') => {
@@ -89,6 +93,8 @@ export default function usePngDownload() {
         if (saved) {
             analyticsCommunicator.logDownloadVisualization(filename, 'png', 'canvas');
         }
+
+        return saved;
     };
 
     return {

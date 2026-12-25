@@ -288,6 +288,50 @@ test('Single Peptide Analysis exports the lineage table of the organisms', async
     await expect(taxonomy.getByRole('button', {name: 'Download as image'})).toBeVisible();
 });
 
+test('Single Peptide Analysis says that a file could not be saved, but not when the save is cancelled', async ({page}) => {
+    // Every save dialog ends in the error that the test chooses, as it does after a cancel
+    await page.addInitScript(() => {
+        const showSaveFilePicker = () => {
+            document.documentElement.dataset.asked = String(Number(document.documentElement.dataset.asked ?? 0) + 1);
+            return Promise.reject(new DOMException('', document.documentElement.dataset.error));
+        };
+        Object.assign(window, {showSaveFilePicker, showOpenFilePicker: showSaveFilePicker});
+    });
+    await page.goto('/spa/MDGTEYIIVK?equate=true');
+    const taxonomy = page.locator('section', {has: page.locator('h2#taxonomy')});
+    await expect(taxonomy.locator('.icicle svg .cell').first()).toBeVisible({timeout: 30000});
+
+    const root = page.locator('html');
+    let asked = 0;
+    const save = async (menu: string, choice: RegExp, error: string) => {
+        await root.evaluate((element, name) => element.dataset.error = name, error);
+        await taxonomy.getByRole('button', {name: menu}).click();
+        await page.getByRole('menuitem', {name: choice}).click();
+        await expect(root).toHaveAttribute('data-asked', String(++asked));
+        await expect(page.getByRole('menu')).toHaveCount(0);
+    };
+    const message = page.getByRole('alert').filter({hasText: 'The file could not be saved. Please try again.'});
+
+    for (const [menu, choice] of [['Download the lineage table', /^Comma/], ['Download as image', /^SVG/]] as const) {
+        await save(menu, choice, 'NotAllowedError');
+        await expect(message).toBeInViewport();
+
+        await save(menu, choice, 'AbortError');
+        await expect(taxonomy.getByRole('button', {name: menu})).toBeEnabled();
+        await expect(message).toHaveCount(0);
+    }
+
+    // In fullscreen the message is in the element that fills the screen, where it can be dismissed
+    await taxonomy.getByRole('button', {name: 'Fullscreen'}).click();
+    const box = page.locator('.fullscreen-box');
+    await box.locator('.fullscreen-box__bar').getByRole('button', {name: 'Download as image'}).click();
+    await root.evaluate(element => element.dataset.error = 'NotAllowedError');
+    await page.getByRole('menuitem', {name: /^SVG/}).click();
+    await expect(box.getByRole('alert')).toBeInViewport();
+    await box.getByRole('button', {name: 'Dismiss'}).click();
+    await expect(message).toHaveCount(0);
+});
+
 test('Single Peptide Analysis puts the controls of a card in rows of their own on a phone', async ({page}) => {
     await page.setViewportSize({width: 390, height: 900});
     await page.goto('/spa/MDGTEYIIVK?equate=true');
