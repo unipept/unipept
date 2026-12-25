@@ -2,7 +2,7 @@
     <v-menu
         v-model="open"
         :location="location"
-        :offset="offset"
+        :offset="6"
         transition="docs-fade"
         :close-on-content-click="closeOnContentClick"
         :attach="attach"
@@ -54,8 +54,6 @@ withDefaults(defineProps<{
     attach?: Element;
     /** The side of the button where the menu opens, and the edge it lines up with. */
     location?: "bottom start" | "bottom end";
-    /** The space between the button and the menu in pixels. */
-    offset?: number;
 }>(), {
     tag: "div",
     menuClass: undefined,
@@ -65,8 +63,7 @@ withDefaults(defineProps<{
     minWidth: undefined,
     closeOnContentClick: true,
     attach: undefined,
-    location: "bottom start",
-    offset: undefined
+    location: "bottom start"
 });
 
 const open = defineModel<boolean>({ default: false });

@@ -4,7 +4,7 @@
         density="compact"
         variant="outlined"
         menu-icon="mdi-unfold-more-horizontal"
-        :menu-props="{ contentClass: 'docs-menu control-multi-select__menu', transition: 'docs-fade' }"
+        :menu-props="{ contentClass: 'docs-menu control-multi-select__menu', transition: 'docs-fade', offset: 6 }"
         multiple
         chips
         closable-chips
