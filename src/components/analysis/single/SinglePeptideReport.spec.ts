@@ -18,6 +18,7 @@ vi.mock("@/composables/useSinglePeptidePage", () => ({
     useSinglePeptideHeaders: (headers: unknown) => page.headers = headers,
     useSinglePeptideLoading: (loading: unknown) => page.loading = loading
 }));
+vi.mock("@/composables/communication/quick-go/useQuickGo", () => ({ default: () => ({ process: () => new Promise(() => {}) }) }));
 
 const analyse = vi.fn();
 

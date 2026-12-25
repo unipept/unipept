@@ -1,12 +1,17 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import mountComponent, { choose, rowNames, segments, type } from "../../../../../tests/unit/mountComponent";
 import { fakePeptideAssay, fakeProtein } from "../../../../../tests/unit/analysisFakes";
 import { annotationOf, ontologyWith } from "../../../../../tests/unit/reportFakes";
 import { GoNamespace } from "@/logic/communicators/unipept/functional/GoResponse";
 import SinglePeptideGoCard from "./SinglePeptideGoCard.vue";
+import SinglePeptideGoChart from "../parts/SinglePeptideGoChart.vue";
+
+const askQuickGo = vi.hoisted(() => vi.fn((_: string) => new Promise(() => {})));
 
 vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
+// The QuickGO charts come from a web worker, which the test environment has not; the chart shows its loading state.
+vi.mock("@/composables/communication/quick-go/useQuickGo", () => ({ default: () => ({ process: askQuickGo }) }));
 
 const FUNCTIONS = Array.from({ length: 6 }, (_, i) => ({
     code: `GO:000000${i}`, name: `function ${i}`, namespace: GoNamespace.MolecularFunction
@@ -26,6 +31,10 @@ const mountCard = (annotations: Record<string, number> = ALL, annotated = 10) =>
 };
 
 describe("SinglePeptideGoCard", () => {
+    beforeEach(() => {
+        askQuickGo.mockClear();
+    });
+
     it("shows the counts and starts on the first namespace with terms", async () => {
         const { page } = await mountCard();
 
@@ -45,23 +54,37 @@ describe("SinglePeptideGoCard", () => {
         expect(page.get(".control-pager__range").text()).toBe("1–5 of 6");
     });
 
-    it("says why a namespace has no terms", async () => {
+    it("asks QuickGO for the chart of the terms of the chosen namespace", async () => {
+        const { page, wrapper } = await mountCard();
+        expect(askQuickGo.mock.calls).toEqual([[expect.stringContaining("/GO:0000100/chart")]]);
+
+        await choose(page, "Molecular function");
+
+        expect(askQuickGo.mock.lastCall).toEqual([expect.stringContaining("/GO:0000000,GO:0000001,GO:0000002/chart")]);
+        expect(wrapper.getComponent(SinglePeptideGoChart).props("namespace")).toBe("Molecular function");
+    });
+
+    it("says why a namespace has no terms, and shows no chart then", async () => {
         const { page } = await mountCard();
 
         await choose(page, "Biological process");
 
         expect(page.get(".spa-report__empty").text()).toBe("No GO term for biological process is on more than 5% of the proteins with a GO term.");
+        expect(page.find(".spa-report__thumb").exists()).toBe(false);
     });
 
-    it("filters the terms", async () => {
-        const { page } = await mountCard();
+    it("filters the terms, but not the chart", async () => {
+        const { page, wrapper } = await mountCard();
         await choose(page, "Molecular function");
+        const chart = () => wrapper.getComponent(SinglePeptideGoChart).props("terms").map((term: { name: string }) => term.name);
 
         await type(page, "Filter the GO terms", "FUNCTION 5");
         expect(rowNames(page)).toEqual(["function 5"]);
+        expect(chart()).toEqual(FUNCTIONS.map(term => term.name));
 
         await type(page, "Filter the GO terms", "kinase");
         expect(page.get(".spa-report__empty").text()).toBe('No GO term in this list matches "kinase"');
+        expect(chart()).toHaveLength(6);
     });
 
     it("shows only the line without controls when no matched protein has a GO term", async () => {

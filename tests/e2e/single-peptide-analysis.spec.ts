@@ -284,6 +284,75 @@ test('Single Peptide Analysis disables the search and the settings while a pepti
     expect((await field.boundingBox())!.height).toBe(height);
 });
 
+test('Single Peptide Analysis enlarges the QuickGO chart in a dialog', async ({page}) => {
+    // A 1 x 1 PNG in the place of the charts of QuickGO.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const charts: string[] = [];
+    await page.route('**/QuickGO/services/ontology/go/terms/**', route => {
+        charts.push(route.request().url());
+        return route.fulfill({status: 200, contentType: 'image/png', body: png});
+    });
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+
+    const thumb = page.getByRole('button', {name: 'Enlarge the QuickGO chart'});
+    await expect(thumb.locator('img')).toBeVisible({timeout: 30000});
+    expect(charts.every(url => url.endsWith('showKey=false'))).toBe(true);
+
+    await thumb.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', {name: 'GO term chart'});
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', {name: 'Close'})).toBeFocused();
+    await expect(dialog).toContainText(/Biological process · the (\d )?most frequent terms? and (their|its) ancestors/);
+    await expect(dialog.locator('img')).toBeVisible();
+    expect(charts.some(url => url.endsWith('showKey=true'))).toBe(true);
+
+    const tags = dialog.locator('.spa-go-chart__term a');
+    const count = await tags.count();
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThanOrEqual(3);
+    const codes = await tags.allTextContents();
+    codes.forEach(code => expect(code).toMatch(/^GO:\d{7}$/));
+    await expect(dialog.getByRole('link', {name: 'Open in QuickGO'}))
+        .toHaveAttribute('href', `https://www.ebi.ac.uk/QuickGO/annotations?goId=${codes.join(',')}`);
+    // The GO codes are the links of the GO list of the page.
+    await expect(tags.first()).toHaveClass(/docs-link/);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(thumb).toBeFocused();
+});
+
+test('Single Peptide Analysis fits the large QuickGO chart in the window', async ({page}) => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1400"><rect width="600" height="1400"/></svg>';
+    await page.route('**/QuickGO/services/ontology/go/terms/**', route => route.fulfill({status: 200, contentType: 'image/svg+xml', body: svg}));
+    await page.setViewportSize({width: 1280, height: 900});
+    await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
+    await page.getByRole('button', {name: 'Enlarge the QuickGO chart'}).click();
+
+    const dialog = page.getByRole('dialog', {name: 'GO term chart'});
+    const heightOfChart = async () => Math.round((await dialog.locator('img').boundingBox())!.height);
+    const hidden = () => dialog.locator('.spa-go-chart__body').evaluate(body => body.scrollHeight - body.clientHeight);
+    await expect(dialog.locator('img')).toBeVisible();
+
+    // The dialog fills the window up to 16 px from its edges, less a few pixels of rounding, without a scroll.
+    const space = async () => 900 - 2 * 16 - (await dialog.locator('.spa-go-chart__dialog').boundingBox())!.height;
+    await expect.poll(space).toBeLessThan(5);
+    expect(await space()).toBeGreaterThanOrEqual(0);
+    expect(await hidden()).toBe(0);
+    const height = await heightOfChart();
+
+    // A lower window takes the difference from the chart only.
+    await page.setViewportSize({width: 1280, height: 750});
+    await expect.poll(async () => Math.abs(height - 150 - await heightOfChart())).toBeLessThan(5);
+    expect(await hidden()).toBe(0);
+
+    // In a very low window, the chart keeps 240 px and the content scrolls.
+    await page.setViewportSize({width: 1280, height: 400});
+    await expect.poll(heightOfChart).toBe(240);
+    expect(await hidden()).toBeGreaterThan(0);
+});
+
 test('Single Peptide Analysis rejects an invalid sequence in the URL', async ({page}) => {
     await page.goto('/spa/abc1');
 

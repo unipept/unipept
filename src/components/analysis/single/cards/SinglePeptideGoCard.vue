@@ -36,22 +36,33 @@
         >
             No GO term for {{ selectedGoNamespace.title.toLowerCase() }} is on more than {{ DEFAULT_PERCENTAGE }}% of the proteins with a GO term.
         </p>
-        <p
-            v-else-if="goRows.length === 0"
-            class="spa-report__empty"
-        >
-            No GO term in this list matches "{{ goFilter }}"
-        </p>
-        <ranked-term-list
+        <div
             v-else
-            :terms="goRows"
-        />
+            class="spa-report__split"
+        >
+            <p
+                v-if="goRows.length === 0"
+                class="spa-report__empty"
+            >
+                No GO term in this list matches "{{ goFilter }}"
+            </p>
+            <ranked-term-list
+                v-else
+                :terms="goRows"
+            />
+            <single-peptide-go-chart
+                class="spa-report__thumb"
+                :terms="selectedGoNamespace.rows"
+                :namespace="selectedGoNamespace.title"
+            />
+        </div>
     </report-card>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
+import SinglePeptideGoChart from "@/components/analysis/single/parts/SinglePeptideGoChart.vue";
 import RankedTermList from "@/components/analysis/single/parts/RankedTermList.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
@@ -60,7 +71,8 @@ import { GoNamespace } from "@/logic/communicators/unipept/functional/GoResponse
 import { DEFAULT_PERCENTAGE } from "@/logic/processors/functional/FunctionalAggregation";
 
 /**
- * The GO terms card of the single peptide report: the terms of one namespace at a time as a ranked list with a filter.
+ * The GO terms card of the single peptide report: the terms of one namespace at a time as a ranked list with a filter,
+ * beside the QuickGO chart of the most frequent ones.
  */
 const props = defineProps<{
     annotation: Annotation;
@@ -88,3 +100,40 @@ const selectedGoNamespace = computed(() => goNamespaces.value.find(namespace => 
 const goFilter = ref("");
 const goRows = computed(() => filterRows(selectedGoNamespace.value.rows, goFilter.value));
 </script>
+
+<style scoped>
+/*
+ * The table starts at the top. The QuickGO chart is centred on a higher table, and at the top beside a lower one,
+ * because a row is as high as its highest cell.
+ */
+.spa-report__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    gap: 0 16px;
+    align-items: start;
+    padding-right: 16px;
+}
+
+.spa-report__thumb {
+    display: flex;
+    align-self: center;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 12px 0;
+}
+
+@media (max-width: 640px) {
+    .spa-report__split {
+        grid-template-columns: minmax(0, 1fr);
+        padding-right: 0;
+    }
+
+    .spa-report__thumb {
+        justify-self: center;
+        width: 100%;
+        max-width: 240px;
+        padding: 12px 0 16px;
+    }
+}
+</style>
