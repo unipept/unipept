@@ -42,8 +42,26 @@ describe("PeptideAnalysisStore", () => {
             "proteins", "pept2filtered", "ec", "go", "ipr",
             "ecOntology", "goOntology", "iprOntology", "ncbiOntology", "ncbiTree",
         ]);
-        expect(calls[0]).toBe(`proteins ${JSON.stringify(["MDGTEYIIVK", true])}`);
+        expect(calls[0]).toBe(`proteins ${JSON.stringify(["MDGTEYIIVK", true, false])}`);
         expect(store.status).toBe(AnalysisStatus.Finished);
+    });
+
+    it("sends the tryptic setting to the protein and the pept2filtered requests", async () => {
+        const store = usePeptideAnalysisStore(`peptide-${storeCount++}`, "MDGTEYIIVK", config, true);
+
+        await store.analyse();
+
+        expect(calls[0]).toBe(`proteins ${JSON.stringify(["MDGTEYIIVK", true, true])}`);
+        expect(calls[1]).toBe(`pept2filtered ${JSON.stringify([["MDGTEYIIVK"], true, false, null, true])}`);
+    });
+
+    it("sends the setting for I and L to the protein and the pept2filtered requests", async () => {
+        const store = usePeptideAnalysisStore(`peptide-${storeCount++}`, "MDGTEYIIVK", { ...config, equate: false });
+
+        await store.analyse();
+
+        expect(calls[0]).toBe(`proteins ${JSON.stringify(["MDGTEYIIVK", false, false])}`);
+        expect(calls[1]).toBe(`pept2filtered ${JSON.stringify([["MDGTEYIIVK"], false, false, null, false])}`);
     });
 
     it("loads the LCA, the lineage and the taxa of all proteins, and counts the proteins per taxon", async () => {
