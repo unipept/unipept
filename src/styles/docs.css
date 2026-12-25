@@ -3,7 +3,7 @@
  * A colour shows what an element does:
  * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, and for the
  *   focus outline.
- * - Selection and navigation: a soft amber background or amber text, for the active item of a switch, a chip or a
+ * - Selection and navigation: a soft amber background or amber text, for the active item of segments, a chip or a
  *   menu, and for links. A field has a grey border, darker under the pointer; the focus does not change it.
  * - Status: the colours of the callouts, for warnings, errors and information only.
  * Everything else is grey.
@@ -69,7 +69,7 @@
 
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-    /* The height of the controls in a row: fields, selects, switches and buttons. */
+    /* The height of the controls in a row: fields, selects, segments and buttons. */
     --docs-control-height: 40px;
     --docs-control-height-large: 48px;
     --docs-control-radius: 4px;

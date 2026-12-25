@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import mountComponent, { focused, names, segments } from "../../../../tests/unit/mountComponent";
-import ControlSwitch from "./ControlSwitch.vue";
+import ControlSegments from "./ControlSegments.vue";
 
 const items = [
     { value: "process", title: "Biological process", count: 2 },
@@ -11,13 +11,13 @@ const items = [
 ];
 
 const mountSwitch = (props: Record<string, unknown> = {}) =>
-    mountComponent(ControlSwitch, { modelValue: "function", items, ariaLabel: "GO namespace", ...props });
+    mountComponent(ControlSegments, { modelValue: "function", items, ariaLabel: "GO namespace", ...props });
 
 afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("ControlSwitch", () => {
+describe("ControlSegments", () => {
     it("shows a segment per view with its count, and the chosen view pressed", async () => {
         const { page } = await mountSwitch();
 
@@ -48,7 +48,7 @@ describe("ControlSwitch", () => {
 
     it("dims a view without entries, which can still be chosen", async () => {
         const { page, props } = await mountSwitch();
-        const dimmed = page.findAll(".control-switch__empty");
+        const dimmed = page.findAll(".control-segments__empty");
 
         expect(dimmed.map(button => button.text())).toEqual([expect.stringContaining("Cellular component")]);
         await dimmed[0].trigger("click");

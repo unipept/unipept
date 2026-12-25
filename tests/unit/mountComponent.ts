@@ -44,6 +44,6 @@ export const names = (page: Page, selector: string) => page.findAll(selector).ma
 /** The accessible name of the element with the focus. */
 export const focused = () => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim();
 
-/** The segments of a switch, each with its text and whether it is the chosen one. */
+/** The segments of a ControlSegments, each with its text and whether it is the chosen one. */
 export const segments = (page: Page) => page.findAll("button[aria-pressed]")
     .map(button => [button.text().replace(/\s+/g, " "), button.attributes("aria-pressed") === "true"]);

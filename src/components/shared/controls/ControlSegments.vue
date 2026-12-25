@@ -1,7 +1,7 @@
 <template>
     <div
         ref="root"
-        class="control-switch-box"
+        class="control-segments-box"
     >
         <control-select
             v-if="collapsed"
@@ -13,7 +13,7 @@
             v-else
             ref="toggle"
             v-model="model"
-            class="control-switch"
+            class="control-segments"
             variant="text"
             divided
             mandatory
@@ -26,12 +26,12 @@
                 :value="item.value"
                 :aria-pressed="item.value === model"
                 height="calc(var(--docs-control-height) - 2px)"
-                :class="{ 'control-switch__empty': item.count === 0 }"
+                :class="{ 'control-segments__empty': item.count === 0 }"
             >
                 {{ item.title }}
                 <b
                     v-if="item.count !== undefined"
-                    class="control-switch__count"
+                    class="control-segments__count"
                 >{{ formatNumber(item.count) }}</b>
             </v-btn>
         </v-btn-toggle>
@@ -45,11 +45,11 @@ import { formatNumber } from "@/logic/utils/Formatting";
 import "@/styles/docs.css";
 
 /**
- * A compact switch between a few views: a row of bordered segments, the selected one in the soft accent. A segment
- * with a count of 0 is dimmed, but can be selected. Collapsed, the switch is a dropdown with the same choices, for a
+ * A compact choice between a few views: a row of bordered segments, the selected one in the soft accent. A segment
+ * with a count of 0 is dimmed, but can be selected. Collapsed, it is a dropdown with the same choices, for a
  * row that has no room for all segments; the segments never wrap.
  *
- * The data-width attribute of the switch is the width of all segments in one row, also while it is collapsed, so that
+ * The data-width attribute is the width of all segments in one row, also while it is collapsed, so that
  * a parent can choose between both without measuring the one that is shown.
  */
 const props = defineProps<{
@@ -78,7 +78,7 @@ const measure = () => {
 onMounted(measure);
 onUpdated(measure);
 
-// The switch keeps the focus when it becomes a dropdown or the other way round.
+// The focus stays here when the segments become a dropdown or the other way round.
 watch(() => props.collapsed, async () => {
     if (!root.value?.contains(document.activeElement)) {
         return;
@@ -89,14 +89,14 @@ watch(() => props.collapsed, async () => {
 </script>
 
 <style scoped>
-.control-switch {
+.control-segments {
     max-width: 100%;
     height: var(--docs-control-height);
     border: 1px solid var(--docs-border);
     border-radius: var(--docs-control-radius);
 }
 
-.control-switch .v-btn {
+.control-segments .v-btn {
     padding: 0 12px;
     font-size: 13px;
     font-weight: 500;
@@ -105,24 +105,24 @@ watch(() => props.collapsed, async () => {
     color: var(--docs-text-muted);
 }
 
-.control-switch .v-btn:not(:last-child) {
+.control-segments .v-btn:not(:last-child) {
     border-inline-end-color: var(--docs-border);
 }
 
-.control-switch .v-btn--active {
+.control-segments .v-btn--active {
     background: var(--docs-selected);
     color: var(--docs-selected-text);
 }
 
-.control-switch .v-btn--active :deep(.v-btn__overlay) {
+.control-segments .v-btn--active :deep(.v-btn__overlay) {
     opacity: 0;
 }
 
-.control-switch__empty {
+.control-segments__empty {
     opacity: 0.6;
 }
 
-.control-switch__count {
+.control-segments__count {
     margin-left: 6px;
     font-variant-numeric: tabular-nums;
 }
