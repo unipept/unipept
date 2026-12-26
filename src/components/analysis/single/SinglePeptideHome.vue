@@ -63,8 +63,6 @@
 </template>
 
 <script setup lang="ts">
-import "@/styles/docs.css";
-
 /** The content of the single peptide page without a peptide, below the search bar: what a report holds. */
 
 /** The number of cells in each column of the miniature icicle. The last cell of a column is the lineage. */

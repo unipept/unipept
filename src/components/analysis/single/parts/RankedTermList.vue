@@ -46,7 +46,6 @@ import ProteinShare from "@/components/analysis/single/parts/ProteinShare.vue";
 import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import usePaging from "@/composables/usePaging";
 import { proteinCount } from "@/logic/utils/Formatting";
-import "@/styles/docs.css";
 
 export interface RankedTerm {
     code: string;

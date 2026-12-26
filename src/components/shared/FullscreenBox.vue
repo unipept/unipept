@@ -35,7 +35,6 @@
 import { useTemplateRef, watch } from "vue";
 import { useFullscreen } from "@vueuse/core";
 import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
-import "@/styles/docs.css";
 
 /**
  * A visualisation that can fill the screen. In fullscreen, a bar above it has the instructions of the visualisation,

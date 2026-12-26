@@ -57,7 +57,6 @@ import SinglePeptideLayout from "@/components/analysis/single/SinglePeptideLayou
 import SinglePeptideExamples from "@/components/analysis/single/search/SinglePeptideExamples.vue";
 import ViewTransition from "@/components/shared/ViewTransition.vue";
 import { provideSinglePeptideHeaders, provideSinglePeptideLoading } from "@/composables/useSinglePeptidePage";
-import "@/styles/docs.css";
 
 /**
  * The single peptide pages, with and without a peptide. The title and the search bar stay on the page when the

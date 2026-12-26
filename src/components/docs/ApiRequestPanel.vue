@@ -2,7 +2,7 @@
     <div class="api-panel">
         <div class="api-panel__picker">
             <div
-                class="api-panel__label"
+                class="api-panel__label docs-label"
                 aria-hidden="true"
             >
                 Request
@@ -240,11 +240,6 @@ onMounted(() => {
 .api-panel__label {
     display: block;
     margin-bottom: 6px;
-    color: var(--docs-text-muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 /* Lists are typed in a monospace font, as in a request. */

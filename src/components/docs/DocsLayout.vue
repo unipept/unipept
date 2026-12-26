@@ -235,9 +235,9 @@ useEventListener("keydown", (event: KeyboardEvent) => {
 
 <style scoped>
 /*
- * The frame (.docs-frame in docs.css) sets the sizes, the width and the padding. Below 1280 px "On this page" is a
- * menu in the bar, and below 960 px the menu is a drawer, so the page has one column. The text stays at most 688 px
- * wide, centred between the menu and "On this page". An API page is at most 1680 px wide, so that its request panel
+ * The frame (.docs-frame in docs-controls.css) sets the sizes, the width and the padding. Below 1280 px "On this page"
+ * is a menu in the bar, and below 960 px the menu is a drawer, so the page has one column. The text stays at most 688
+ * px wide, centred between the menu and "On this page". An API page is at most 1680 px wide, so that its request panel
  * fits next to the fields from 1488 px; below that the panel is a drawer. ApiReference.vue uses the same 1488 px
  * breakpoint.
  */

@@ -88,7 +88,6 @@ import { onKeyStroke, refDebounced } from "@vueuse/core";
 import type MiniSearch from "minisearch";
 import { loadDocsSearch } from "@/logic/docs/DocsSearch";
 import { searchDocs, type DocsSearchDocument, type DocsSearchResult } from "@/logic/docs/DocsSearchIndex";
-import "@/styles/docs.css";
 
 defineProps<{
     /** The wide field of the docs hub, instead of the button in the menu. */

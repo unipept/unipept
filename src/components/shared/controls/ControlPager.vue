@@ -25,7 +25,6 @@
 import { computed, nextTick, useTemplateRef } from "vue";
 import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
-import "@/styles/docs.css";
 
 /** The range of the rows on the page, for example "1–5 of 12", and buttons to the previous and the next page. */
 const props = defineProps<{

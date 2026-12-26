@@ -131,7 +131,6 @@ import { computed } from "vue";
 import DocsSearch from "./DocsSearch.vue";
 import logo from "@/assets/logo/unipept-logo.svg";
 import { orderDocsSections, publicationUrl, type DocsSection } from "@/logic/docs/DocsSections";
-import "@/styles/docs.css";
 
 const props = defineProps<{
     sections: DocsSection[];

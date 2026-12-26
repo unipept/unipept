@@ -75,6 +75,12 @@ test.describe('Documentation layout', () => {
         await expect(menu).toBeHidden();
     });
 
+    test('shows a code block on a dark background with a page that is opened directly', async ({page}) => {
+        await open(page, 1600, '/umgap/filter');
+
+        await expect(page.locator('.vp-doc div[class*="language-"]').first()).toHaveCSS('background-color', 'rgb(17, 24, 39)');
+    });
+
     test('scrolls a long menu without a scrollbar and fades the edges with more items', async ({page}) => {
         await open(page, 1600, '/umgap/filter');
         const menu = page.locator('.docs-layout__menu');

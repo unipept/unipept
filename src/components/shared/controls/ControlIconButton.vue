@@ -19,8 +19,6 @@
 </template>
 
 <script setup lang="ts">
-import "@/styles/docs.css";
-
 /**
  * A bordered icon button with its label as tooltip, as high as the other controls in its row. Other attributes, such
  * as a click handler, go to the Vuetify button.
