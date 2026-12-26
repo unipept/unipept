@@ -812,11 +812,9 @@ test('Single Peptide Analysis checks the sequence only on a search', async ({pag
     await expect(page).toHaveURL(/.*\/spa$/);
 
     // An edit removes the error until the next search
-    await field.focus();
-    await page.keyboard.press('Backspace');
-    await expect(field).toHaveValue('AB');
+    await field.fill('AB');
     await expect(error).toHaveCount(0);
-    await page.keyboard.press('Enter');
+    await field.press('Enter');
     await expect(page.getByText('Peptide should consist of 5 to 50 characters')).toBeVisible();
 
     // A sequence in the URL that is not a peptide shows its message, and no error in the field
