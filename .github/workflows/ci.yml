@@ -90,8 +90,8 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
-      - run: yarn playwright install --with-deps chromium
+          key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}-chromium-firefox-webkit
+      - run: yarn playwright install --with-deps chromium firefox webkit
       - run: yarn test:e2e
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

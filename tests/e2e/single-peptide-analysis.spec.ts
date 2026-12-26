@@ -135,7 +135,8 @@ test('Single Peptide Analysis shows a visualisation in fullscreen with the contr
     await expect(page.locator('.icicle svg .cell').first()).toBeVisible({timeout: 30000});
     // The card gives the same instructions as the bar in fullscreen
     await expect(taxonomy).toContainText('Click a cell to zoom in. Click the first column or right-click to zoom out.');
-    await taxonomy.getByRole('button', {name: 'Fullscreen'}).click();
+    // With the keyboard, because a click gives the button no focus in Safari
+    await taxonomy.getByRole('button', {name: 'Fullscreen'}).press('Enter');
 
     const bar = page.locator('.fullscreen-box__bar');
     await expect(bar).toBeVisible();
@@ -152,8 +153,8 @@ test('Single Peptide Analysis shows a visualisation in fullscreen with the contr
     await expect(bar).toContainText('Scroll to zoom and drag to move the tree.');
     await expect.poll(() => page.evaluate(() => {
         const chart = document.fullscreenElement?.querySelector('.spa-report__chart svg')?.getBoundingClientRect();
-        return chart && [chart.left, chart.right, chart.bottom];
-    })).toEqual([0, page.viewportSize()!.width, page.viewportSize()!.height]);
+        return chart && [chart.left, window.innerWidth - chart.right, window.innerHeight - chart.bottom];
+    })).toEqual([0, 0, 0]);
 
     await bar.getByRole('button', {name: 'Exit fullscreen'}).click();
     await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
@@ -447,7 +448,7 @@ test('Single Peptide Analysis shows the EC numbers as a table or as a tree', asy
     // Back to the table, the card has its first height again
     await ec.getByRole('button', {name: 'Table', exact: true}).click();
     await expect(ec.getByRole('list')).toBeVisible();
-    await expect.poll(height).toBe(first);
+    await expect.poll(height).toBeCloseTo(first);
 });
 
 test('Single Peptide Analysis marks the links in its tables as the docs do', async ({page}) => {

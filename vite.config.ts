@@ -92,7 +92,10 @@ export default defineConfig({
     preview: {
         headers: {
             "Cross-Origin-Opener-Policy": "same-origin",
-            "Cross-Origin-Embedder-Policy": "require-corp"
+            "Cross-Origin-Embedder-Policy": "require-corp",
+            // The answer 304 to a request for a cached file has none of these headers, and without them Safari does
+            // not start a web worker
+            "Cache-Control": "no-store"
         }
     },
     build: {

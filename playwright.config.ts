@@ -13,7 +13,6 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     /* Retry on CI only */
     retries: process.env.CI ? 2 : 0,
-    /* Opt out of parallel tests on CI. */
     workers: 4,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
     reporter: process.env.CI ? [['github'], ['html', {open: 'never'}]] : 'html',
@@ -31,6 +30,15 @@ export default defineConfig({
         {
             name: 'chromium',
             use: {...devices['Desktop Chrome']},
+        },
+        {
+            name: 'firefox',
+            use: {...devices['Desktop Firefox']},
+        },
+        {
+            // The engine of Safari
+            name: 'webkit',
+            use: {...devices['Desktop Safari']},
         }
     ],
 

@@ -169,7 +169,7 @@ async function checkVisualization(page: Page, selection: Locator, legend: string
     await expect(infoPanel).toBeHidden();
 
     // A compound opens the info panel
-    await root.locator('svg g.cursor-events:has(circle)').first().click();
+    await root.locator('svg g.cursor-events circle').first().click();
     await expect(infoPanel).toBeVisible();
     await expect(infoPanel).toContainText('Compound');
     await expect(infoPanel).toContainText(/C\d{5}/);
@@ -198,7 +198,10 @@ async function checkVisualization(page: Page, selection: Locator, legend: string
         expect(lines.length).toBeGreaterThan(1);
     }
 
+    // While the panel opens, its content moves and a click can miss a check box
     await root.getByText('PathwayPilot settings').click();
+    await expect(root.locator('.v-expansion-panel-text')).toBeVisible();
+    await expect(root.locator('.expand-transition-enter-active')).toHaveCount(0);
     await checkSettings(root);
 
     await root.getByRole('button', {name: 'Select a different pathway'}).click();
