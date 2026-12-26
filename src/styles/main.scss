@@ -52,6 +52,7 @@ ul {
   opacity: 0.87 !important;
 }
 
-.tip a {
+// The tooltip of unipept-visualizations
+.tip:not(.custom-block) a {
   color: white;
 }

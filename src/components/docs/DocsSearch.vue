@@ -2,9 +2,8 @@
     <div>
         <v-btn
             ref="button"
-            :class="['docs-search', 'text-none', { 'docs-search--large': large }]"
+            :class="['docs-search', 'docs-control', 'docs-control--field', 'text-none', { 'docs-search--large': large }]"
             variant="flat"
-            border
             :size="large ? 'large' : 'default'"
             prepend-icon="mdi-magnify"
             aria-haspopup="dialog"
@@ -214,11 +213,6 @@ function go(result: DocsSearchResult | undefined) {
     color: var(--docs-text-muted);
     font-weight: 400;
     letter-spacing: normal;
-}
-
-.docs-search:hover,
-.docs-search:focus-visible {
-    border-color: var(--docs-link-underline);
 }
 
 .docs-search--large {
