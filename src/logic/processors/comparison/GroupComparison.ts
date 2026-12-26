@@ -1,0 +1,201 @@
+import * as d3 from "d3";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { highestAcceptedPValue, median, welchTest } from "./Statistics";
+import type { TestResult } from "./Statistics";
+
+/** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
+const MIN_CHANGE = Math.log2(1.5);
+/** At most this share of the changes that pass the test is expected to be there by chance. */
+const ERROR_RATE = 0.05;
+/** Added to every amount, because nothing has no logarithm. */
+const SMALL_AMOUNT = 0.5;
+
+/** The average amount that one of the groups needs. */
+const MIN_AVERAGE_AMOUNT = 5;
+
+const MIN_FAMILY_PEPTIDES = 50;
+const MIN_ANNOTATION_PEPTIDES = 5;
+/** The amount, in the compared samples together, from which the change of a peptide can be measured. */
+const MIN_PEPTIDE_AMOUNT = 4;
+const MIN_MEASURED_PEPTIDES = 3;
+
+/** The change is a logarithm: 1 is twice as much in the second group, and -1 is half as much. */
+export interface AmountChange<K> extends TestResult {
+    key: K;
+    /** The average share of a sample that this is, in the group that has the most of it. */
+    share: number;
+    isClear: boolean;
+}
+
+export interface FamilyPeptide {
+    family: NcbiId;
+    /** Each once. */
+    annotations: string[];
+    /** The amount in each sample. */
+    amounts: ArrayLike<number>;
+}
+
+/**
+ * The change is a logarithm, on top of that of the family. Its direction is more reliable than its size, and it is less
+ * certain when the family itself changes a lot.
+ */
+export interface AnnotationChange extends TestResult {
+    family: NcbiId;
+    annotation: string;
+    /** The change of the whole family, as a share of the sample. */
+    familyChange: number;
+    /** The number of peptides that the change is measured with. */
+    peptides: number;
+    isClear: boolean;
+}
+
+/** A peptide with one number for each compared sample: first those of the first group, then those of the second. */
+interface MeasuredPeptide {
+    amounts: number[];
+    /** The logarithms of the amounts, compared with their average. Not there when the peptide is hardly seen. */
+    levels?: number[];
+}
+
+/**
+ * Finds what differs between two groups of samples. The amounts are numbers of spectra. Divide the intensities of a
+ * sample by their average first, so that an ordinary peptide counts as one spectrum.
+ *
+ * Every sample must be independent: three measurements of the same person count as one sample.
+ */
+export default class GroupComparison {
+    private readonly samples: number[];
+    private readonly totals: number[];
+
+    /**
+     * @param totals the amount of all matched peptides together, for each sample, in the same unit as the other amounts
+     * @param first the places of the samples of the first group in all lists of amounts, at least two
+     * @param second the places of the samples of the second group, at least two
+     */
+    constructor(totals: ArrayLike<number>, private readonly first: number[], second: number[]) {
+        this.samples = [...first, ...second];
+        this.totals = this.ofSamples(totals);
+        if (first.length < 2 || second.length < 2) {
+            throw new Error("A group needs at least two samples");
+        }
+        if (new Set(this.samples).size < this.samples.length) {
+            throw new Error("A sample can be used only once");
+        }
+        if (!this.totals.every(total => total > 0)) {
+            throw new Error("Every sample needs an amount");
+        }
+    }
+
+    /**
+     * What there is more or less of, as a share of the sample. What is rare in both groups is left out. Compare the
+     * species and the annotations in separate calls, because the number of rows decides which changes are clear.
+     *
+     * @param rows for everything to compare its amount in each sample
+     * @returns the changes, the most certain one first
+     */
+    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
+        const averageTotal = d3.mean(this.totals)!;
+        const changes: Omit<AmountChange<K>, "isClear">[] = [];
+        for (const [key, row] of rows) {
+            const amounts = this.ofSamples(row);
+            if (this.highestAverage(amounts) >= MIN_AVERAGE_AMOUNT) {
+                const shares = amounts.map((amount, i) => amount / this.totals[i]);
+                const levels = shares.map(share => Math.log2(share * averageTotal + SMALL_AMOUNT));
+                changes.push({ key, ...this.test(levels), share: this.highestAverage(shares) });
+            }
+        }
+        const highest = highestAcceptedPValue(changes.map(change => change.pValue), ERROR_RATE);
+        return changes
+            .map(change => ({ ...change, isClear: isClear(change, highest) }))
+            .sort((a, b) => a.pValue - b.pValue);
+    }
+
+    /**
+     * Which annotations change more, or less, than the family that has them. When there is twice as much of a family,
+     * there is twice as much of all its enzymes. This finds the enzymes that do not follow their family.
+     *
+     * The change of an annotation is the median of its peptides, compared with the median of all peptides of the
+     * family. So one large peptide does not decide. The summed amounts must confirm a clear change: they change in the
+     * same direction, and at least half as much.
+     *
+     * @param peptides the matched peptides with a family, each once. Give the EC numbers, GO terms and InterPro entries
+     * in separate calls
+     * @returns the changes, the most certain one first. Families and annotations with few peptides are left out
+     */
+    public beyondFamily(peptides: FamilyPeptide[]): AnnotationChange[] {
+        const changes: (Omit<AnnotationChange, "isClear"> & { isConfirmed: boolean })[] = [];
+        for (const [family, members] of d3.group(peptides, peptide => peptide.family)) {
+            const all: MeasuredPeptide[] = [];
+            const perAnnotation = new Map<string, MeasuredPeptide[]>();
+            for (const { annotations, amounts } of members) {
+                const peptide = this.measure(amounts);
+                if (!peptide.amounts.some(amount => amount > 0)) {
+                    continue;
+                }
+                all.push(peptide);
+                for (const annotation of annotations) {
+                    const own = perAnnotation.get(annotation) ?? [];
+                    perAnnotation.set(annotation, own);
+                    own.push(peptide);
+                }
+            }
+            if (all.length < MIN_FAMILY_PEPTIDES) {
+                continue;
+            }
+
+            const familyMedians = this.medians(all);
+            const familySums = this.logSums(all);
+            const { change: familyChange } = this.test(familySums.map((sum, i) => sum - Math.log2(this.totals[i])));
+            for (const [annotation, own] of perAnnotation) {
+                const measured = own.filter(peptide => peptide.levels).length;
+                if (own.length < MIN_ANNOTATION_PEPTIDES || measured < MIN_MEASURED_PEPTIDES) {
+                    continue;
+                }
+                const result = this.test(this.medians(own).map((median, i) => median - familyMedians[i]));
+                const { change: changeOfSum } = this.test(this.logSums(own).map((sum, i) => sum - familySums[i]));
+                const isConfirmed = Math.sign(changeOfSum) === Math.sign(result.change)
+                    && Math.abs(changeOfSum) >= Math.abs(result.change) / 2;
+                changes.push({ family, annotation, ...result, familyChange, peptides: measured, isConfirmed });
+            }
+        }
+        const highest = highestAcceptedPValue(changes.map(change => change.pValue), ERROR_RATE);
+        return changes
+            .map(({ isConfirmed, ...change }) => ({ ...change, isClear: isConfirmed && isClear(change, highest) }))
+            .sort((a, b) => a.pValue - b.pValue);
+    }
+
+    /** The numbers of the compared samples: first those of the first group, then those of the second. */
+    private ofSamples(row: ArrayLike<number>): number[] {
+        return this.samples.map(sample => row[sample]);
+    }
+
+    private test(values: number[]): TestResult {
+        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length));
+    }
+
+    private highestAverage(values: number[]): number {
+        return Math.max(d3.mean(values.slice(0, this.first.length))!, d3.mean(values.slice(this.first.length))!);
+    }
+
+    private measure(row: ArrayLike<number>): MeasuredPeptide {
+        const amounts = this.ofSamples(row);
+        if (d3.sum(amounts) < MIN_PEPTIDE_AMOUNT) {
+            return { amounts };
+        }
+        const levels = amounts.map(amount => Math.log2(amount + SMALL_AMOUNT));
+        const average = d3.mean(levels)!;
+        return { amounts, levels: levels.map(level => level - average) };
+    }
+
+    private medians(peptides: MeasuredPeptide[]): number[] {
+        const measured = peptides.flatMap(({ levels }) => levels ? [levels] : []);
+        return this.samples.map((_, i) => median(measured.map(levels => levels[i])));
+    }
+
+    private logSums(peptides: MeasuredPeptide[]): number[] {
+        return this.samples.map((_, i) => Math.log2(d3.sum(peptides, peptide => peptide.amounts[i]) + SMALL_AMOUNT));
+    }
+}
+
+function isClear({ change, pValue }: TestResult, highestPValue: number): boolean {
+    return pValue <= highestPValue && Math.abs(change) >= MIN_CHANGE;
+}
