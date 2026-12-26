@@ -13,6 +13,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# From quick to slow: the browser tests start only when all other jobs passed.
 jobs:
   lint:
     name: Lint
@@ -42,6 +43,7 @@ jobs:
 
   test:
     name: Test
+    needs: [lint, typecheck]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -63,6 +65,7 @@ jobs:
 
   build:
     name: Build
+    needs: [lint, typecheck]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -76,6 +79,7 @@ jobs:
 
   e2e-browser:
     name: E2E (${{ matrix.browser }})
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
