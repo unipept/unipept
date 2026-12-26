@@ -28,7 +28,7 @@ The app runs at `http://localhost:3000`.
    yarn test:e2e
    ```
 
-   The end-to-end tests use the live Unipept API. Run `yarn playwright install chromium` once before the first run.
+   The end-to-end tests use the live Unipept API and run in Chromium, Firefox and WebKit, the engine of Safari. Run `yarn playwright install chromium firefox webkit` once before the first run, on Linux with `--with-deps`. `yarn test:e2e --project=chromium` runs them in one browser.
 4. Open a pull request to `main`. CI runs the same checks and builds the Docker image. All of them must pass before the pull request can be merged.
 
 ## Releases
