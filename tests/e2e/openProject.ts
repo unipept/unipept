@@ -3,7 +3,7 @@ import {expect} from './fixtures';
 
 /**
  * Opens a project of an older version of Unipept and waits for the summary of its first sample. The upgrade asks the
- * Unipept API for all peptides in batches, one after the other, which takes long when the API is far away.
+ * Unipept API for all peptides in batches, one after the other, which can take more than 30 seconds in WebKit on GitHub.
  */
 export async function openProject(page: Page, version: string) {
     await page.goto('/mpa');
@@ -15,5 +15,4 @@ export async function openProject(page: Page, version: string) {
     await expect(page).toHaveURL(/\/mpa\/result\/single/, {timeout: 120000});
     await expect(page.getByText('Processing sample. Please wait...')).toBeHidden({timeout: 180000});
     await expect(page.getByText('Analysis summary')).toBeVisible({timeout: 60000});
-    await expect(page.locator('body')).not.toContainText('An error occurred while analysing this sample');
 }

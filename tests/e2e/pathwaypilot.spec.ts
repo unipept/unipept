@@ -1,10 +1,11 @@
 import {readFile} from 'node:fs/promises';
-import {test, expect, type Page, type Locator} from './fixtures';
+import type {Page, Locator} from '@playwright/test';
+import {test, expect} from './fixtures';
 import {openProject} from './openProject';
 
 const CSV_HEADER = ['peptide', 'peptide_count', 'taxon_id', 'taxon_rank', 'taxon_name', 'pathways', 'pathway_names'];
 
-// These long tests take about 5 minutes in WebKit on GitHub, where four tests share one machine
+// These long tests can take 5 minutes in WebKit on GitHub, where four tests share one machine
 const TIME_LIMIT = 600000;
 
 async function openOldProject(page: Page) {
