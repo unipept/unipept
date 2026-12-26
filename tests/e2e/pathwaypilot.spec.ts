@@ -1,20 +1,15 @@
 import {readFile} from 'node:fs/promises';
 import {test, expect, type Page, type Locator} from './fixtures';
+import {openProject} from './openProject';
 
 const CSV_HEADER = ['peptide', 'peptide_count', 'taxon_id', 'taxon_rank', 'taxon_name', 'pathways', 'pathway_names'];
 
-async function openProject(page: Page) {
+async function openOldProject(page: Page) {
     // Without the File System Access API, the CSV export falls back to a regular download.
     await page.addInitScript(() => {
         delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker;
     });
-    await page.goto('/mpa');
-    await page.setInputFiles('input[accept=".unipept"]', 'tests/e2e/resources/project_v6_3_4.unipept');
-    await page.locator('.v-dialog', {hasText: 'Upload project'}).getByRole('button', {name: 'Upload project'}).click();
-    await expect(page).toHaveURL(/.*\/mpa\/result\/single.*/, {timeout: 30000});
-    await expect(page.getByText('Processing sample. Please wait...')).toBeHidden({timeout: 180000});
-    await expect(page.getByText('Analysis summary')).toBeVisible({timeout: 60000});
-    await expect(page.locator('body')).not.toContainText('An error occurred while analysing this sample');
+    await openProject(page, '6_3_4');
 }
 
 function treeCheckbox(scope: Locator, label: string): Locator {
@@ -212,7 +207,7 @@ test('PathwayPilot / Single analysis: select, filter and visualize a pathway', a
     test.setTimeout(300000);
     page.setDefaultTimeout(30000);
 
-    await openProject(page);
+    await openOldProject(page);
 
     const tab = page.getByRole('tab', {name: /PathwayPilot/});
     await tab.scrollIntoViewIfNeeded();
@@ -255,7 +250,7 @@ test('PathwayPilot / Comparative analysis: select, filter and visualize a pathwa
     test.setTimeout(300000);
     page.setDefaultTimeout(30000);
 
-    await openProject(page);
+    await openOldProject(page);
 
     await page.locator('a[href$="/compare"]').click();
     await expect(page).toHaveURL(/.*\/mpa\/result\/compare.*/);
