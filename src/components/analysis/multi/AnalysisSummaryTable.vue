@@ -141,6 +141,7 @@
             <template #no-data>
                 <ui-callout
                     type="info"
+                    role="alert"
                     class="ma-3"
                 >
                     <p>No peptides found</p>

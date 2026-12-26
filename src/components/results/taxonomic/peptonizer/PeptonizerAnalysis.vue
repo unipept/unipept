@@ -112,7 +112,7 @@
                         role="alert"
                         class="my-2"
                     >
-                        <p>Please try again. Please contact us if the issue persists.</p>
+                        <p>Please try again. You can contact us if the issue persists.</p>
                         <details>
                             <summary>Technical details</summary>
                             <pre>{{ peptonizerStore.peptonizerError }}</pre>

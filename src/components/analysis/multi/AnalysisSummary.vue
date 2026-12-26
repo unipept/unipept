@@ -36,6 +36,7 @@
                             v-if="latest === analysis.databaseVersion"
                             type="success"
                             title="Analysis up-to-date"
+                            role="alert"
                             class="mt-3"
                         >
                             <p>Last analysed on {{ analysis.lastAnalysedString }}</p>
@@ -46,6 +47,7 @@
                             v-else-if="latest"
                             type="warning"
                             title="Analysis outdated"
+                            role="alert"
                             class="mt-3"
                         >
                             <p>Last analysed on {{ analysis.lastAnalysedString }}</p>

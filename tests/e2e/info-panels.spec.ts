@@ -4,7 +4,6 @@ const PEPT2DATA = /\/mpa\/pept2/;
 const PATHWAYPILOT = 'https://pathwaypilot.ugent.be/**';
 
 test('Metaproteomics Analysis / A failed sample shows its error and can be analysed again', async ({page}) => {
-    test.setTimeout(120000);
     await page.route(PEPT2DATA, route => route.abort());
 
     await page.goto('/mpa');
@@ -49,13 +48,14 @@ test('Metaproteomics Analysis / Failed samples of a comparison can be analysed a
 });
 
 test('Metaproteomics Analysis / An outdated analysis can be started again, and pathways load after a failure', async ({page}) => {
-    test.setTimeout(180000);
+    test.setTimeout(300000);
     await page.route(PATHWAYPILOT, route => route.abort());
 
     await page.goto('/mpa');
     await page.setInputFiles('input[accept=".unipept"]', 'tests/e2e/resources/project_v6_3_4.unipept');
     await page.locator('.v-dialog', {hasText: 'Upload project'}).getByRole('button', {name: 'Upload project'}).click();
-    await expect(page.getByText('Analysis outdated')).toBeVisible({timeout: 60000});
+    // The upgrade of an older project asks the API for all peptides in batches, one after the other
+    await expect(page.getByText('Analysis outdated')).toBeVisible({timeout: 120000});
 
     await page.getByRole('tab', {name: /PathwayPilot/}).click();
     const failure = page.getByRole('alert').filter({hasText: 'Failed to load pathway data'});
@@ -64,6 +64,16 @@ test('Metaproteomics Analysis / An outdated analysis can be started again, and p
     await failure.getByRole('button', {name: 'Try again'}).click();
     await expect(page.getByText('map01100')).toBeVisible({timeout: 60000});
     await expect(failure).toBeHidden();
+
+    // The picture of a pathway comes from the same server
+    await page.route(PATHWAYPILOT, route => route.abort());
+    await page.getByText('map01100').click();
+    const pictureFailure = page.getByRole('alert').filter({hasText: 'Failed to load pathway visualization'});
+    await expect(pictureFailure).toBeVisible({timeout: 30000});
+    await page.unroute(PATHWAYPILOT);
+    await pictureFailure.getByRole('button', {name: 'Try again'}).click();
+    await expect(page.locator('.pathway-wrapper img').first()).toBeVisible({timeout: 60000});
+    await expect(pictureFailure).toBeHidden();
 
     await page.getByRole('button', {name: 'Restart analysis'}).click();
     await expect(page.getByText('Analysis up-to-date')).toBeVisible({timeout: 60000});

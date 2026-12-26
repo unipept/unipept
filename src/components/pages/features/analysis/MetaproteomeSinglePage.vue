@@ -40,10 +40,7 @@
                     style="width: inherit; z-index: 1000; top: 110px; background-color: #F9FAFC;"
                 >
                     <ui-callout type="info" role="alert">
-                        <div
-                            class="d-flex justify-space-between align-center"
-                            style="width: inherit;"
-                        >
+                        <div class="d-flex justify-space-between align-center ga-2">
                             <span>
                                 <b>Filtered results:</b> these results are limited to the all peptides specific
                                 to <b>{{ selectedAnalysis.filteredOrganism!.name }} ({{ selectedAnalysis.filteredOrganism!.extra.rank }})</b>
@@ -52,6 +49,7 @@
                                 text="Reset filter"
                                 variant="outlined"
                                 size="small"
+                                class="my-n1"
                                 @click="resetTaxonomicFilter"
                             />
                         </div>
