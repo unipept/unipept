@@ -64,7 +64,8 @@ describe("SinglePeptideReport", () => {
 
         const cards = wrapper.findAll("h2, h3").map(heading => [heading.attributes("id"), heading.text()]);
         expect(cards).toEqual([
-            ["function", "Function"], ["go-terms", "GO terms"], ["ec-numbers", "EC numbers"], ["interpro", "InterPro"]
+            ["function", "Function"], ["go-terms", "GO terms"], ["ec-numbers", "EC numbers"], ["interpro", "InterPro"],
+            ["proteins", "Matched proteins"]
         ]);
         const listed = page.headers.value.flatMap((header: any) => [header, ...header.children]);
         expect(listed.map((header: any) => [header.slug, header.title])).toEqual(cards);
