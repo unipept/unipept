@@ -1,5 +1,5 @@
 <template>
-    <!-- One element, a control of a row as an icon button, which holds the button, the menu and the announcement -->
+    <!-- One element, a control of a row as an icon button, which holds the button, the menu and the message -->
     <div
         ref="root"
         class="control-download-menu control-icon-button"
@@ -16,7 +16,7 @@
                 <control-icon-button
                     v-bind="activator"
                     :icon="icon"
-                    :label="error ? `${label}. ${error}` : label"
+                    :label="label"
                     :loading="busy"
                     :disabled="disabled"
                     :tooltip-disabled="quiet"
@@ -49,10 +49,22 @@
                 </button>
             </template>
         </control-menu>
-        <span
-            class="d-sr-only"
-            aria-live="polite"
-        >{{ error }}</span>
+        <v-snackbar
+            v-model="failed"
+            content-class="control-download-menu__failure"
+            :timeout="-1"
+            :attach="attach"
+        >
+            <span role="alert">The file could not be saved. Please try again.</span>
+            <template #actions>
+                <v-btn
+                    variant="text"
+                    color="var(--docs-danger-text)"
+                    text="Dismiss"
+                    @click="failed = false"
+                />
+            </template>
+        </v-snackbar>
     </div>
 </template>
 
@@ -65,7 +77,8 @@ import "@/styles/docs.css";
 
 /**
  * A download button that opens a menu of choices, such as file formats. A choice saves the file at once. While a file
- * is made, the button is busy; a failure shows in the label of the button and is announced.
+ * is made, the button is busy; a failure shows in a message at the bottom of the page until it is dismissed or the next
+ * choice.
  */
 const props = withDefaults(defineProps<{
     /** The choices of the menu, read each time the menu opens. */
@@ -73,7 +86,7 @@ const props = withDefaults(defineProps<{
     /** Makes and saves the file of a choice. */
     save: (choice: T) => Promise<unknown>;
     label: string;
-    /** The element that holds the menu, such as an element in fullscreen, instead of the body of the page. */
+    /** The element that holds the menu and the message, such as an element in fullscreen, instead of the body of the page. */
     attach?: Element;
     /** Nothing can be saved yet, such as an image that is not loaded. */
     disabled?: boolean;
@@ -100,7 +113,7 @@ watch(open, value => {
 });
 
 const items = shallowRef<T[]>([]);
-const { busy, error, choose } = useDownloadMenu<T>(choice => props.save(choice));
+const { busy, failed, choose } = useDownloadMenu<T>(choice => props.save(choice));
 
 const opened = (value: boolean) => {
     if (value) {
@@ -136,5 +149,19 @@ const select = (choice: T) => {
     font-size: 12px;
     color: var(--docs-text-muted);
     font-variant-numeric: tabular-nums;
+}
+
+/* The message has the colours of a danger callout. The page holds it outside this component, so its style is global. */
+:global(.control-download-menu__failure) {
+    border: 1px solid var(--docs-danger-border);
+    border-radius: 8px;
+    background: var(--docs-danger-bg);
+    box-shadow: 0 8px 24px rgb(var(--docs-shadow) / 12%);
+    color: var(--docs-text-strong);
+}
+
+:global(.control-download-menu__failure .v-btn) {
+    letter-spacing: normal;
+    text-transform: none;
 }
 </style>

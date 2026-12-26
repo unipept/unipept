@@ -21,6 +21,8 @@ export default function useSvgDownload() {
         if (saved) {
             analyticsCommunicator.logDownloadVisualization(filename, 'svg', 'svg');
         }
+
+        return saved;
     }
 
     const downloadHtmlAsSvg = async (element: HTMLElement, filename = 'image.svg') => {
@@ -32,6 +34,8 @@ export default function useSvgDownload() {
         if (saved) {
             analyticsCommunicator.logDownloadVisualization(filename, 'svg', 'html');
         }
+
+        return saved;
     };
 
     return {

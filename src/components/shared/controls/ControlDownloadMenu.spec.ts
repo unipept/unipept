@@ -75,18 +75,34 @@ describe("ControlDownloadMenu", () => {
         expect(mounted.wrapper.find(".v-btn--loading").exists()).toBe(false);
     });
 
-    it("names and announces a failure, until the next choice", async () => {
-        const save = vi.fn().mockRejectedValueOnce(new Error("No space left")).mockResolvedValueOnce(true);
-        const mounted = await mountMenu({ save });
-        const failure = "The file could not be saved. Please try again.";
+    it("shows a message after a failure, until it is dismissed or the next choice", async () => {
+        const save = vi.fn().mockRejectedValue(new Error("No space left"));
+        const { page } = await mountMenu({ save });
+        const shown = () => page.findAll(".v-snackbar--active").map(message => message.get("[role=alert]").text());
+        expect(shown()).toEqual([]);
 
-        await chooseIn(mounted.page, "Download", "PNG, 300");
-        expect(focused()).toBe(`Download. ${failure}`);
-        expect(mounted.wrapper.get("[aria-live=polite]").text()).toBe(failure);
-
-        await chooseIn(mounted.page, "Download", "PNG, 300");
+        await chooseIn(page, "Download", "PNG, 300");
+        expect(shown()).toEqual(["The file could not be saved. Please try again."]);
         expect(focused()).toBe("Download");
-        expect(mounted.wrapper.get("[aria-live=polite]").text()).toBe("");
+
+        await page.get(".v-snackbar button").trigger("click");
+        expect(shown()).toEqual([]);
+
+        await chooseIn(page, "Download", "PNG, 300");
+        expect(shown()).toHaveLength(1);
+        save.mockResolvedValue(true);
+        await chooseIn(page, "Download", "PNG, 300");
+        expect(shown()).toEqual([]);
+    });
+
+    it("shows the message in the element that holds the menu, such as one in fullscreen", async () => {
+        const attach = document.body.appendChild(document.createElement("div"));
+        const { page } = await mountMenu({ attach, save: () => Promise.reject(new Error("No space left")) });
+
+        await chooseIn(page, "Download", "PNG, 300");
+
+        expect(attach.querySelector("[role=alert]")).not.toBeNull();
+        attach.remove();
     });
 
     it("does not open when it is disabled", async () => {

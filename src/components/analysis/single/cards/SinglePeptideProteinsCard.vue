@@ -40,7 +40,7 @@ const props = defineProps<{
 }>();
 
 const proteinFilter = ref("");
-const proteinList = useTemplateRef<{ downloadTable(format: TableFormat): Promise<void> }>("proteinList");
+const proteinList = useTemplateRef<{ downloadTable(format: TableFormat): Promise<boolean> }>("proteinList");
 
 /** Exports the matched proteins of the list in a format. */
 const downloadProteins = async (format: TableFormat) => {

@@ -90,6 +90,17 @@ describe("DownloadImage", () => {
         expect(saves.downloadDomPng.mock.calls).toEqual([[dialog.image, "tree.png", 1]]);
     });
 
+    it("stays open with the chosen format when the save is cancelled", async () => {
+        const dialog = await openDialog();
+        await dialog.pick("Image format", "PNG");
+        saves.downloadPng.mockResolvedValue(false);
+
+        await dialog.download();
+
+        expect(dialog.isOpen()).toBe(true);
+        expect(dialog.text()).toContain("a resolution of 300 x 200 pixels");
+    });
+
     it("can save an image without a preview, and tries the preview again when it opens again", async () => {
         toSvg.mockRejectedValueOnce(new Error("A font is missing."));
         const dialog = await openDialog("<div>Heatmap</div>");

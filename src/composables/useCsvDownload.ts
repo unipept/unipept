@@ -1,4 +1,4 @@
-import {useFileSystemAccess} from "@vueuse/core";
+import useBlobDownload from "@/composables/useBlobDownload";
 import type { DownloadChoice } from "@/composables/useDownloadMenu";
 
 /** A format of a table download: the separator of the cells and the extension of the file. */
@@ -30,40 +30,12 @@ export const createCsvString = (data: string[][], separator = ";") => {
     ).join("\n");
 };
 
+/** Saves rows as a CSV file. Gives false when the user cancels, and fails when the file cannot be saved. */
 export default function useCsvDownload() {
-    const {
-        isSupported,
-        data: content,
-        saveAs
-    } = useFileSystemAccess();
+    const { saveBlobAs } = useBlobDownload();
 
-    const download = async (data: string[][], filename: string, separator = ";"): Promise<void> => {
-        if (isSupported.value) {
-            content.value = createCsvString(data, separator);
+    const download = (data: string[][], filename: string, separator = ";"): Promise<boolean> =>
+        saveBlobAs(new Blob([createCsvString(data, separator)], { type: "text/csv;charset=utf-8" }), filename);
 
-            try {
-                await saveAs({
-                    suggestedName: filename
-                });
-            } catch (e) {
-                // ignore error (otherwise a useless error is printed to the console)
-                console.error(e);
-            }
-        } else {
-            console.warn("Saving files is not supported by this browser. Falling back to direct download alternative...");
-
-            const blob = new Blob([createCsvString(data, separator)], { type: "text/csv" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-    }
-
-    return {
-        isSupported,
-        download,
-    };
+    return { download };
 }

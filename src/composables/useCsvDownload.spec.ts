@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { createCsvString, TABLE_FORMATS, tableFileName } from "./useCsvDownload";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const saveBlobAs = vi.hoisted(() => vi.fn());
+
+vi.mock("@/composables/useBlobDownload", () => ({ default: () => ({ saveBlobAs }) }));
+
+import useCsvDownload, { createCsvString, TABLE_FORMATS, tableFileName } from "./useCsvDownload";
 import { proteinTable } from "@/logic/utils/SinglePeptideReport";
 
 describe("createCsvString", () => {
@@ -42,5 +47,31 @@ describe("TABLE_FORMATS", () => {
         expect(line(",")).toBe("P1,\"Alcohol dehydrogenase, zinc-type\",Saccharomyces cerevisiae,4932,GO:1; GO:2,EC:1.1.1.1,");
         expect(line(";")).toBe("P1;Alcohol dehydrogenase, zinc-type;Saccharomyces cerevisiae;4932;\"GO:1; GO:2\";EC:1.1.1.1;");
         expect(line("\t")).toBe("P1\tAlcohol dehydrogenase, zinc-type\tSaccharomyces cerevisiae\t4932\tGO:1; GO:2\tEC:1.1.1.1\t");
+    });
+});
+
+describe("useCsvDownload", () => {
+    const rows = [["name", "count"], ["a;b", "1"]];
+
+    beforeEach(() => {
+        saveBlobAs.mockReset();
+    });
+
+    it("saves the rows as CSV text with the separator under the file name", async () => {
+        saveBlobAs.mockResolvedValue(true);
+
+        await expect(useCsvDownload().download(rows, "table.tsv", "\t")).resolves.toBe(true);
+
+        const [blob, name] = saveBlobAs.mock.calls[0];
+        expect(name).toBe("table.tsv");
+        expect(blob.type).toBe("text/csv;charset=utf-8");
+        await expect(blob.text()).resolves.toBe("name\tcount\na;b\t1");
+    });
+
+    it("tells that a save was cancelled, and passes on a failure", async () => {
+        saveBlobAs.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("The file cannot be written."));
+
+        await expect(useCsvDownload().download(rows, "table.csv")).resolves.toBe(false);
+        await expect(useCsvDownload().download(rows, "table.csv")).rejects.toThrow("cannot be written");
     });
 });
