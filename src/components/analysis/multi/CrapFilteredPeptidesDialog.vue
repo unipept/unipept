@@ -16,19 +16,19 @@
             </v-card-title>
 
             <v-card-text>
-                <v-alert
-                    color="warning"
-                    variant="tonal"
-                    icon="mdi-filter-outline"
+                <ui-callout
+                    type="warning"
                     class="mb-4"
                 >
-                    These <b>{{ peptides.length }}</b> peptides match proteins in the
-                    <a href="https://www.thegpm.org/crap/" target="_blank">cRAP database</a>
-                    (Common Repository of Adventitious Proteins) and were excluded from the
-                    analysis. cRAP proteins are common laboratory contaminants such as keratins,
-                    trypsin, and BSA. Their presence in your sample is typically not biologically
-                    meaningful.
-                </v-alert>
+                    <p>
+                        These <b>{{ peptides.length }}</b> peptides match proteins in the
+                        <a href="https://www.thegpm.org/crap/" target="_blank" class="ui-link">cRAP database</a>
+                        (Common Repository of Adventitious Proteins) and were excluded from the
+                        analysis. cRAP proteins are common laboratory contaminants such as keratins,
+                        trypsin, and BSA. Their presence in your sample is typically not biologically
+                        meaningful.
+                    </p>
+                </ui-callout>
 
                 <v-data-table-virtual
                     v-if="peptides.length > 0"
@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import {computed} from "vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const dialogOpen = defineModel<boolean>();
 

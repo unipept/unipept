@@ -21,12 +21,14 @@
 
         <p v-if="subtitle" class="text-body-1 mb-4">{{ subtitle }}</p>
 
-        <v-alert v-if="error" type="error" variant="tonal">
-            Failed to load pathway data. Please check your network connection and try again.
-            <template #append>
-                <v-btn variant="text" @click="emit('retry')">Retry</v-btn>
+        <ui-callout v-if="error" type="danger" role="alert">
+            <p>Failed to load pathway data. Please check your network connection and try again.</p>
+            <template #actions>
+                <v-btn variant="outlined" prepend-icon="mdi-refresh" @click="emit('retry')">
+                    Try again
+                </v-btn>
             </template>
-        </v-alert>
+        </ui-callout>
 
         <div v-else-if="loading" class="d-flex justify-center align-center py-8">
             <v-progress-circular indeterminate color="primary" />
@@ -95,6 +97,7 @@
 import { categoryColor } from '@/logic/pathway/PathwayColors';
 import { injectPathwayFilters } from '@/composables/pathway/usePathwayFilters';
 import PathwaySelectionFilter from './PathwaySelectionFilter.vue';
+import UiCallout from '@/components/shared/UiCallout.vue';
 
 defineProps<{
     headers: { title: string; key: string; sortable?: boolean; width?: string; align?: 'start' | 'end' | 'center' }[];

@@ -76,19 +76,21 @@
                 <analysis-summary-progress />
             </div>
             <template v-else-if="hasSomeFailed">
-                <v-alert
-                    variant="tonal"
-                    type="error"
+                <ui-callout
+                    type="danger"
+                    role="alert"
                     class="my-2"
                 >
-                    <div>
+                    <p>
                         An error occurred during the analysis of one or more samples. Check the single analysis page for
                         more information about what might have caused this error.
-                    </div>
-                    <v-btn variant="flat" class="float-right mt-4" @click="reanalyseFailedSamples()">
-                        Reanalyse failed samples
-                    </v-btn>
-                </v-alert>
+                    </p>
+                    <template #actions>
+                        <v-btn variant="outlined" prepend-icon="mdi-refresh" @click="reanalyseFailedSamples()">
+                            Reanalyse failed samples
+                        </v-btn>
+                    </template>
+                </ui-callout>
             </template>
         </template>
     </project-view>
@@ -107,6 +109,7 @@ import AnalysisSummaryProgress from "@/components/analysis/multi/AnalysisSummary
 import ComparativeHeatmap from "@/components/analysis/comparative/heatmap/ComparativeHeatmap.vue";
 import ComparativePathwayPilot from "@/components/analysis/comparative/pathway/ComparativePathwayPilot.vue";
 import {GroupAnalysisStore} from "@/store/GroupAnalysisStore";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const manageSamplesDialogOpen: Ref<[boolean, GroupAnalysisStore | undefined]> = ref([false, undefined]);
 const selectedComparativeTab = ref(0);

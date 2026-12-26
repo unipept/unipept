@@ -1,26 +1,24 @@
 <template>
     <v-row>
         <v-col>
-            <v-alert
-                color="primary"
-                variant="tonal"
+            <ui-callout
                 type="info"
+                :title="text"
+                role="alert"
             >
-                <div class="d-flex flex-column justify-center">
-                    <b>{{ text }}</b>
-                    <v-progress-linear
-                        class="mt-3"
-                        color="primary"
-                        indeterminate
-                        rounded
-                    />
-                </div>
-            </v-alert>
+                <v-progress-linear
+                    color="primary"
+                    indeterminate
+                    rounded
+                />
+            </ui-callout>
         </v-col>
     </v-row>
 </template>
 
 <script setup lang="ts">
+import UiCallout from "@/components/shared/UiCallout.vue";
+
 defineProps<{
     text: string
 }>();

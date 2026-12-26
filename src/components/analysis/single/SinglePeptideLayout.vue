@@ -80,6 +80,11 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
     min-width: 0;
 }
 
+/* A callout has the width of a readable line, from the left. */
+.spa-layout__main :deep(.ui-callout) {
+    max-width: 720px;
+}
+
 /*
  * The breakpoint of the docs pages: below 1280 px "On this page" is a menu in a bar from edge to edge at the top of
  * the page, as on the docs pages. Without headings, the bar is empty and keeps its place, so that the page does not

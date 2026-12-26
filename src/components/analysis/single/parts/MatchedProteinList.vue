@@ -420,12 +420,7 @@ const tagLabel = (kind: typeof KINDS[number], count: number) =>
 
 .matched-proteins__more {
     margin-top: 4px;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
     font-size: 12px;
-    cursor: pointer;
 }
 
 /* The tags below the name, and the annotations of an open row in one column. */

@@ -26,6 +26,10 @@ export default defineConfig([
             'vue/valid-v-slot': ['error', { allowModifiers: true }],
             'vue/max-attributes-per-line': 'off',
             'vue/singleline-html-element-content-newline': 'off',
+            'vue/no-restricted-html-elements': ['error', {
+                element: ['v-alert', 'VAlert'],
+                message: 'Use UiCallout, the info panel of the site.',
+            }],
 
             // TypeScript rules
             '@typescript-eslint/explicit-function-return-type': 'off',

@@ -106,20 +106,18 @@
                 </template>
 
                 <template v-if="peptonizerStore.status === PeptonizerStatus.Failed">
-                    <v-alert
-                        variant="tonal"
-                        type="error"
+                    <ui-callout
+                        type="danger"
+                        title="An error occurred while running Peptonizer"
+                        role="alert"
                         class="my-2"
                     >
-                        <div>
-                            An error occurred while running Peptonizer. Please try again.
-                            Please contact us if the issue persists.
-                        </div>
-                        <div class="font-weight-bold">
-                            Error details:
-                        </div>
-                        <pre>{{ peptonizerStore.peptonizerError }}</pre>
-                    </v-alert>
+                        <p>Please try again. You can contact us if the issue persists.</p>
+                        <details>
+                            <summary>Technical details</summary>
+                            <pre>{{ peptonizerStore.peptonizerError }}</pre>
+                        </details>
+                    </ui-callout>
 
                     <v-divider />
 
@@ -150,6 +148,7 @@ import useCsvDownload from "@/composables/useCsvDownload";
 import AnalysisSummaryExport from "@/components/analysis/multi/AnalysisSummaryExport.vue";
 import {ShareableMap} from "shared-memory-datastructures";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const props = defineProps<{
     usesDefaultScores: boolean,

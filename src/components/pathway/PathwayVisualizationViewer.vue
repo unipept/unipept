@@ -24,15 +24,16 @@
                                 </v-expansion-panel-text>
                             </v-expansion-panel>
                         </v-expansion-panels>
-                        <v-alert
+                        <ui-callout
                             v-if="crowdingWarning"
                             type="warning"
-                            variant="tonal"
-                            density="compact"
+                            role="alert"
                             class="mt-2"
                         >
-                            More than 6 groups are active. The visualization may become too crowded to interpret clearly.
-                        </v-alert>
+                            <p>
+                                More than 6 groups are active. The visualization may become too crowded to interpret clearly.
+                            </p>
+                        </ui-callout>
                     </div>
 
                     <template v-if="viz.loading.value">
@@ -47,12 +48,14 @@
                         </v-card-text>
                     </template>
 
-                    <v-alert v-else-if="viz.error.value" type="error" variant="tonal" class="ma-4">
-                        <div>Failed to load pathway visualization.</div>
-                        <v-btn variant="tonal" class="mt-3" prepend-icon="mdi-refresh" @click="emit('retry')">
-                            Try again
-                        </v-btn>
-                    </v-alert>
+                    <ui-callout v-else-if="viz.error.value" type="danger" role="alert" class="ma-4">
+                        <p>Failed to load pathway visualization.</p>
+                        <template #actions>
+                            <v-btn variant="outlined" prepend-icon="mdi-refresh" @click="emit('retry')">
+                                Try again
+                            </v-btn>
+                        </template>
+                    </ui-callout>
 
                     <div
                         v-else-if="viz.pngUrl.value"
@@ -165,6 +168,7 @@ import PathwayInfoPanel from '@/components/pathway/PathwayInfoPanel.vue';
 import PathwayDownloadDialog from '@/components/pathway/PathwayDownloadDialog.vue';
 import VisualizationControls from '@/components/results/taxonomic/VisualizationControls.vue';
 import PathwayLegend from "@/components/pathway/PathwayLegend.vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 defineProps<{
     coloredAreas: any[];

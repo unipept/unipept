@@ -139,13 +139,13 @@
             @update:options="refresh"
         >
             <template #no-data>
-                <v-alert
-                    class="ma-3"
-                    density="compact"
+                <ui-callout
                     type="info"
-                    variant="tonal"
-                    text="No peptides found"
-                />
+                    role="alert"
+                    class="ma-3"
+                >
+                    <p>No peptides found</p>
+                </ui-callout>
             </template>
 
             <template #item.peptide="{ item }">
@@ -318,6 +318,7 @@ import { onBeforeUnmount, ref } from "vue";
 import { useRouter } from "vue-router";
 import { SingleAnalysisStore } from "@/store/SingleAnalysisStore";
 import { useTableSortFilter } from "@/composables/useTableSortFilter";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const { analysis } = defineProps<{
     analysis: SingleAnalysisStore

@@ -510,9 +510,10 @@ test('Single Peptide Analysis shows the annotations of a matched protein', async
     await expect(details.getByRole('link', {name: 'IPR:020818'})).toHaveAttribute('href', /interpro\/search\/text\/IPR020818/);
     await expect(details.locator('section', {hasText: 'EC numbers'})).toContainText('None');
 
-    // A protein without annotations shows the three kinds, each with None
+    // A protein without annotations shows the three kinds, each with None. The keyboard opens it, because a
+    // click right after the first one sometimes only gives the button the focus in Firefox.
     const bare = proteins.locator('.ui-rows > li').filter({hasText: 'A0ACT0YYS3'});
-    await bare.getByRole('button', {name: /^Annotations of/}).click();
+    await bare.getByRole('button', {name: /^Annotations of/}).press('Enter');
     await expect(bare.getByText('None')).toHaveCount(3);
 
     await toggle.click();

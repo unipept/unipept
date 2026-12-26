@@ -12,28 +12,30 @@
             </div>
         </div>
 
-        <v-alert
+        <ui-callout
             v-if="usesDefaultScores"
-            variant="tonal"
             type="info"
             class="my-2"
         >
-            No peptide scores provided.
-            Peptonizer 2000 has used default values instead.
-            This may impact the accuracy of your analysis results.
-            For optimal performance, please provide scores from your search engine using the
-            sample management dialog.
-        </v-alert>
-        <v-alert
+            <p>
+                No peptide scores provided.
+                Peptonizer 2000 has used default values instead.
+                This may impact the accuracy of your analysis results.
+                For optimal performance, please provide scores from your search engine using the
+                sample management dialog.
+            </p>
+        </ui-callout>
+        <ui-callout
             v-else
-            variant="tonal"
             type="success"
             class="my-2"
         >
-            Custom peptide scores provided.
-            Peptonizer 2000 will use these scores for analysis, which typically improves result accuracy.
-            Ensure the scores are correctly derived from your search engine for optimal performance.
-        </v-alert>
+            <p>
+                Custom peptide scores provided.
+                Peptonizer 2000 will use these scores for analysis, which typically improves result accuracy.
+                Ensure the scores are correctly derived from your search engine for optimal performance.
+            </p>
+        </ui-callout>
 
         <div ref="chartContainer" class="chart-container" />
 
@@ -52,6 +54,7 @@
 import {PeptonizerResult} from "peptonizer";
 import { onMounted, ref, watch, onUnmounted } from "vue";
 import * as d3 from 'd3';
+import UiCallout from '@/components/shared/UiCallout.vue';
 
 const props = defineProps<{
     rank: string,

@@ -40,4 +40,18 @@ test('Metaproteomics Analysis / Comparative Analysis works', async ({page}) => {
         const rectCount = await barplotSvg.locator('rect').count();
         expect(rectCount).toBeGreaterThan(10);
     }).toPass();
+
+    // The help above the heatmap opens and closes with its title, and closes with the button below the text
+    await page.getByRole('tab', {name: 'Heatmap'}).click();
+    const title = page.getByText('Relative or absolute peptide counts?');
+    const help = page.getByText('Unipept offers three normalization methods');
+    await expect(help).toBeHidden();
+    await title.click();
+    await expect(help).toBeVisible();
+    await page.getByRole('button', {name: 'Hide'}).click();
+    await expect(help).toBeHidden();
+    await title.click();
+    await expect(help).toBeVisible();
+    await title.click();
+    await expect(help).toBeHidden();
 });

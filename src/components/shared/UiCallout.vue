@@ -1,7 +1,8 @@
 <template>
-    <div :class="['ui-callout', type, 'custom-block']">
+    <div :class="['ui-callout', type, 'custom-block', { 'ui-callout--untitled': !title }]">
         <component
             :is="titleTag"
+            v-if="title"
             class="custom-block-title"
         >
             {{ title }}
@@ -18,12 +19,15 @@
 
 <script setup lang="ts">
 /**
- * A tip, info, warning or danger block, with the markup and the look of such a block in the Markdown of the docs
- * pages. Buttons go in the actions slot.
+ * The info panel of the site: a tip, info, success, warning or danger block, with the markup and the look of such a
+ * block in the Markdown of the docs pages. The text is in paragraphs, a <details> in it opens and closes, and buttons go
+ * in the actions slot. A panel that appears while the user is on the page takes role="alert", so that a screen reader
+ * reads it.
  */
 withDefaults(defineProps<{
-    type: "tip" | "info" | "warning" | "danger";
-    title: string;
+    type: "tip" | "info" | "success" | "warning" | "danger";
+    /** Without a title, the icon is in front of the text. */
+    title?: string;
     /** The element of the title, such as h1 when the block is the main content of a page. */
     titleTag?: string;
 }>(), {
@@ -39,7 +43,7 @@ withDefaults(defineProps<{
     margin-top: 12px;
 }
 
-.ui-callout__actions :deep(.v-btn) {
+.ui-callout :deep(.v-btn) {
     border-radius: var(--ui-control-radius);
     letter-spacing: normal;
     text-transform: none;

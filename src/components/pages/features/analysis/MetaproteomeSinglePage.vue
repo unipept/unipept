@@ -7,23 +7,23 @@
     >
         <template v-if="project && !project.empty">
             <div v-if="selectedAnalysisFailed">
-                <v-alert
-                    variant="tonal"
-                    type="error"
+                <ui-callout
+                    type="danger"
+                    title="An error occurred while analysing this sample"
+                    role="alert"
                     class="my-2"
                 >
-                    <div>
-                        An error occurred while analysing this sample. Please try again.
-                        You can contact us if the issue persists.
-                    </div>
-                    <div class="font-weight-bold">
-                        Error details:
-                    </div>
-                    <pre>{{ selectedAnalysis.analysisError }}</pre>
-                    <v-btn variant="flat" class="float-right" @click="reanalyseSample(selectedAnalysis)">
-                        Reanalyse sample
-                    </v-btn>
-                </v-alert>
+                    <p>Please try again. You can contact us if the issue persists.</p>
+                    <details>
+                        <summary>Technical details</summary>
+                        <pre>{{ selectedAnalysis.analysisError }}</pre>
+                    </details>
+                    <template #actions>
+                        <v-btn variant="outlined" prepend-icon="mdi-refresh" @click="reanalyseSample(selectedAnalysis)">
+                            Reanalyse sample
+                        </v-btn>
+                    </template>
+                </ui-callout>
             </div>
 
             <div
@@ -39,14 +39,8 @@
                     class="position-sticky py-5 mt-n5 mx-n2"
                     style="width: inherit; z-index: 1000; top: 110px; background-color: #F9FAFC;"
                 >
-                    <v-alert
-                        variant="tonal"
-                        type="info"
-                    >
-                        <div
-                            class="d-flex justify-space-between align-center"
-                            style="width: inherit;"
-                        >
+                    <ui-callout type="info" role="alert">
+                        <div class="d-flex justify-space-between align-center ga-2">
                             <span>
                                 <b>Filtered results:</b> these results are limited to the all peptides specific
                                 to <b>{{ selectedAnalysis.filteredOrganism!.name }} ({{ selectedAnalysis.filteredOrganism!.extra.rank }})</b>
@@ -55,10 +49,11 @@
                                 text="Reset filter"
                                 variant="outlined"
                                 size="small"
+                                class="my-n1"
                                 @click="resetTaxonomicFilter"
                             />
                         </div>
-                    </v-alert>
+                    </ui-callout>
                 </div>
 
                 <analysis-summary
@@ -94,6 +89,7 @@ import {AnalysisStatus} from "@/store/AnalysisStatus";
 import useAppStateStore from "@/store/AppStateStore";
 import useUnipeptAnalysisStore from "@/store/UnipeptAnalysisStore";
 import {GroupAnalysisStore} from "@/store/GroupAnalysisStore";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 export interface Sample {
     name: string;

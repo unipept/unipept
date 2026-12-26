@@ -13,23 +13,19 @@
             </v-card-text>
         </v-unipept-card>
 
-        <v-alert
+        <ui-callout
             v-if="finishedAnalyses < amountOfSamples || peptonizerJobs > 0"
             type="warning"
-            variant="tonal"
             class="mb-6"
-            icon="mdi-alert-circle-outline"
         >
-            <div class="d-flex justify-space-between align-center">
-                <span>
-                    <b>Warning:</b> Not all samples have been analyzed yet <b>({{ finishedAnalyses }} out of {{ amountOfSamples }} are finished)</b> OR
-                    some peptonizer jobs are still running <b>({{ peptonizerJobs }} {{ peptonizerJobs === 1 ? 'job' : 'jobs' }} running)</b>.
-                    Exporting your data now may result in incomplete results.
-                    Unfinished analyses will be analysed upon importing the project. The latest version of UniProtKB will be used for
-                    the analysis, rather than the version used in this project.
-                </span>
-            </div>
-        </v-alert>
+            <p>
+                <b>Warning:</b> Not all samples have been analyzed yet <b>({{ finishedAnalyses }} out of {{ amountOfSamples }} are finished)</b> OR
+                some peptonizer jobs are still running <b>({{ peptonizerJobs }} {{ peptonizerJobs === 1 ? 'job' : 'jobs' }} running)</b>.
+                Exporting your data now may result in incomplete results.
+                Unfinished analyses will be analysed upon importing the project. The latest version of UniProtKB will be used for
+                the analysis, rather than the version used in this project.
+            </p>
+        </ui-callout>
 
         <v-row class="mb-6" density="compact">
             <v-col cols="12" sm="3">
@@ -117,6 +113,7 @@ import useAppStateStore from "@/store/AppStateStore";
 import AnalyticsCommunicator from "@/logic/communicators/analytics/AnalyticsCommunicator";
 import DownloadDialog from "@/components/dialogs/DownloadDialog.vue";
 import type { DataTableHeader } from "vuetify";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const { project } = defineProps<{
     project: ProjectAnalysisStore

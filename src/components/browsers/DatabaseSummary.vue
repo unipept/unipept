@@ -5,13 +5,16 @@
 
             <v-row>
                 <v-col cols="9" :class="invalidItems.length !== 0 ? 'pt-0' : ''">
-                    <v-alert
+                    <ui-callout
                         v-if="invalidItems.length !== 0"
                         class="mb-2"
-                        type="error"
-                        variant="outlined"
-                        :text="`Some items from the file you've uploaded are invalid: ${invalidItems.join(', ')}. Please check and correct any mistakes.`"
-                    />
+                        type="danger"
+                        role="alert"
+                    >
+                        <p>
+                            Some items from the file you've uploaded are invalid: {{ invalidItems.join(', ') }}. Please check and correct any mistakes.
+                        </p>
+                    </ui-callout>
                     <h4>{{ title }}</h4>
                     <div class="text-body-small">
                         {{ description }}
@@ -113,6 +116,7 @@ import {onMounted, ref, watch} from "vue";
 import FileUploadButton from "@/components/filesystem/FileUploadButton.vue";
 import {formatNumber} from "@/logic/utils/Formatting";
 import useAsync from "@/composables/useAsync";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const props = defineProps<{
     title: string;
