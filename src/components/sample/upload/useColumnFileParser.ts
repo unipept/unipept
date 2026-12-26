@@ -2,25 +2,7 @@ import useAsyncWebWorker from "@/composables/useAsyncWebWorker";
 import ColumnFileParserWebWorker from "@/composables/workers/columnFileParser.worker?worker";
 import {ref, Ref} from "vue";
 import { refDebounced } from '@vueuse/core'
-
-export interface ColumnFileParserData {
-    linesBuffer: Uint8Array
-    useFirstRowAsHeader: boolean
-    sanitizeSequenceColumn: boolean
-    selectedSequenceColumn: string
-    selectedIntensitiesColumn: string
-    delimiter: string
-}
-
-export interface ColumnFileParserWorkerOutput {
-    columns: string[]
-    rows: string[][]
-    rawPeptides: string
-    intensities: Map<string, number> | undefined,
-    validPeptides: boolean,
-    validIntensities: boolean
-}
-
+import type { ColumnFileParserInput, ColumnFileParserOutput } from "@/logic/parsers/ColumnFileParser";
 
 export default function useColumnFileParser() {
     const columns: Ref<string[]> = ref([]);
@@ -36,7 +18,7 @@ export default function useColumnFileParser() {
 
     const debouncedDisabledInputs: Ref<boolean> = refDebounced(disabledInputs, debounceMs);
 
-    const { post } = useAsyncWebWorker<ColumnFileParserData, ColumnFileParserWorkerOutput>(
+    const { post } = useAsyncWebWorker<ColumnFileParserInput, ColumnFileParserOutput>(
         () => new ColumnFileParserWebWorker()
     );
 
