@@ -97,7 +97,7 @@ examples:
     params: { input: [AIPQLEVARPADAYETAEAYR], extra: true }
 ---
 
-This method returns the list of UniProt entries containing a given peptide. This is the same information as provided on the Protein matches
-tab when performing a search with the [Single Peptide Analysis](/tpa) in the web interface.
+This method returns the list of UniProt entries containing a given peptide. This is the same information as provided in the
+*Matched proteins* section when performing a search with the [Single Peptide Analysis](/tpa) in the web interface.
 
 [Making requests](./index.md#requests) explains how to send a request to this endpoint.
