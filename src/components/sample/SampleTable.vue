@@ -11,13 +11,12 @@
         class="sample-table bg-transparent"
     >
         <template #no-data>
-            <v-alert
-                class="ma-3"
-                density="compact"
+            <ui-callout
                 type="info"
-                variant="tonal"
-                text="No samples added yet"
-            />
+                class="ma-3"
+            >
+                <p>No samples added yet</p>
+            </ui-callout>
         </template>
 
         <template #header.crap>
@@ -148,6 +147,7 @@ import {ref} from "vue";
 import DatabaseSelect from "@/components/database/DatabaseSelect.vue";
 import SampleContentTable from "@/components/sample/SampleContentTable.vue";
 import type { DataTableHeader } from "vuetify";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const samples = defineModel<SampleTableItem[]>({ required: true });
 

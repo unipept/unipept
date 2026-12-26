@@ -26,4 +26,12 @@ describe("UiCallout", () => {
         expect(wrapper.get("h2.custom-block-title").text()).toBe("The analysis failed");
         expect(wrapper.get(".ui-callout__actions button").text()).toBe("Try again");
     });
+
+    it("has no title element without a title", async () => {
+        const { wrapper } = await mountComponent(UiCallout, { type: "success" }, { default: text });
+
+        expect(wrapper.classes()).toEqual(expect.arrayContaining(["success", "ui-callout--untitled"]));
+        expect(wrapper.find(".custom-block-title").exists()).toBe(false);
+        expect(wrapper.text()).toBe("Use AALTER.");
+    });
 });

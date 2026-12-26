@@ -51,13 +51,12 @@
                     density="compact"
                 >
                     <template #no-data>
-                        <v-alert
-                            class="ma-3"
-                            density="compact"
+                        <ui-callout
                             type="info"
-                            variant="tonal"
-                            text="No proteomes added yet"
-                        />
+                            class="ma-3"
+                        >
+                            <p>No proteomes added yet</p>
+                        </ui-callout>
                     </template>
 
                     <template #item.type="{ item }">
@@ -174,6 +173,7 @@
 import {computed, ref, watch} from "vue";
 import UniprotCommunicator, {ProteomeType} from "@/logic/communicators/uniprot/UniprotCommunicator";
 import type { DataTableHeader } from "vuetify";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const headers: DataTableHeader[] = [
     {

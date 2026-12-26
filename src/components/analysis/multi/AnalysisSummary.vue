@@ -32,46 +32,37 @@
                             ({{ displayPercentage(analysis.peptideTrust.crapFilteredPeptides.length / analysis.peptideTrust.searchedPeptides) }}) were removed by the cRAP filter.
                         </h1>
 
-                        <v-alert
+                        <ui-callout
                             v-if="latest === analysis.databaseVersion"
-                            color="success"
-                            variant="tonal"
+                            type="success"
+                            title="Analysis up-to-date"
                             class="mt-3"
-                            icon="mdi-check-circle"
                         >
-                            <div class="font-weight-bold">Analysis up-to-date</div>
-                            <div class="mb-1">Last analysed on {{ analysis.lastAnalysedString }}</div>
-                            <div>Analysis is up-to-date with the latest UniProt release ({{ analysis.databaseVersion }}).</div>
-                        </v-alert>
+                            <p>Last analysed on {{ analysis.lastAnalysedString }}</p>
+                            <p>Analysis is up-to-date with the latest UniProt release ({{ analysis.databaseVersion }}).</p>
+                        </ui-callout>
 
-                        <v-alert
+                        <ui-callout
                             v-else-if="latest"
-                            color="warning"
-                            variant="tonal"
+                            type="warning"
+                            title="Analysis outdated"
                             class="mt-3"
-                            icon="mdi-history"
                         >
-                            <v-tooltip text="Restart analysis">
-                                <template #activator="{ props: tooltip }">
-                                    <v-btn
-                                        v-bind="tooltip"
-                                        variant="outlined"
-                                        size="small"
-                                        class="float-end"
-                                        icon="mdi-restart"
-                                        @click="restartAnalysis"
-                                    />
-                                </template>
-                            </v-tooltip>
-                            <div>
-                                <div class="font-weight-bold">Analysis Outdated</div>
-                                <div class="mb-1">Last analysed on {{ analysis.lastAnalysedString }}</div>
-                                <div>The results are based on database version {{ analysis.databaseVersion }}, but the latest UniProt release is {{ latest }}.</div>
-                                <div class="text-body-small mt-1">
-                                    Warning: Reanalysing will update results to the latest database version ({{ latest }}). You will not be able to revert to the previous results.
-                                </div>
-                            </div>
-                        </v-alert>
+                            <p>Last analysed on {{ analysis.lastAnalysedString }}</p>
+                            <p>The results are based on database version {{ analysis.databaseVersion }}, but the latest UniProt release is {{ latest }}.</p>
+                            <p class="text-body-small">
+                                Warning: Reanalysing will update results to the latest database version ({{ latest }}). You will not be able to revert to the previous results.
+                            </p>
+                            <template #actions>
+                                <v-btn
+                                    variant="outlined"
+                                    prepend-icon="mdi-restart"
+                                    @click="restartAnalysis"
+                                >
+                                    Restart analysis
+                                </v-btn>
+                            </template>
+                        </ui-callout>
                     </template>
                 </v-col>
                 <v-col cols="12" lg="4">
@@ -185,6 +176,7 @@ import useMetaData from "@/composables/communication/unipept/useMetaData";
 import {GroupAnalysisStore} from "@/store/GroupAnalysisStore";
 import UnipeptCommunicator from "@/logic/communicators/unipept/UnipeptCommunicator";
 import useCustomFilterStore from "@/store/CustomFilterStore";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const customFilterStore = useCustomFilterStore();
 const { generateExport } = usePeptideExport();

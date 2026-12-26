@@ -70,18 +70,23 @@
     </v-navigation-drawer>
 
     <v-container class="py-0" fluid>
-        <v-alert
+        <ui-callout
             v-if="project.isDemoMode"
             type="info"
         >
-            You are currently in <b>demo</b> mode. Changes made to the project will not be saved.
-            To save your changes, click
-            <span
-                class="text-white text-decoration-underline font-weight-bold cursor-pointer"
-                @click="newDialogOpen = true"
-            >here</span>
-            to create a new project.
-        </v-alert>
+            <p>
+                You are currently in <b>demo</b> mode. Changes made to the project will not be saved.
+                To save your changes, click
+                <button
+                    type="button"
+                    class="ui-link"
+                    @click="newDialogOpen = true"
+                >
+                    here
+                </button>
+                to create a new project.
+            </p>
+        </ui-callout>
 
         <new-project-dialog
             v-model="newDialogOpen"
@@ -126,6 +131,7 @@ import {GroupAnalysisStore} from "@/store/GroupAnalysisStore";
 import ManageSampleGroupDialog from "@/components/sample/ManageSampleGroupDialog.vue";
 import NewProjectDialog from "@/components/analysis/multi/NewProjectDialog.vue";
 import useUnipeptAnalysisStore from "@/store/UnipeptAnalysisStore";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const { getProjects } = useUnipeptAnalysisStore();
 

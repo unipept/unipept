@@ -133,7 +133,7 @@ button.ui-menu__item {
 }
 
 /* Links: the colour, and a light dotted line that darkens on hover. The ui-link class gives a link outside the
-   Markdown the same style. */
+   Markdown the same style, and a button in a text the look of a link. */
 .vp-doc a,
 .ui-link {
     color: var(--ui-link);
@@ -142,13 +142,22 @@ button.ui-menu__item {
     text-underline-offset: 3px;
 }
 
+button.ui-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
 .vp-doc a:hover,
 .ui-link:hover {
     color: var(--ui-selected-text);
     text-decoration-color: currentColor;
 }
 
-/* Callouts: the tip, info, warning and danger blocks of the Markdown, and the UiCallout component. */
+/* Callouts: the tip, info, warning and danger blocks of the Markdown, and the UiCallout component. The kind sets the
+   icon and the colours. */
 
 :is(.vp-doc .custom-block, .ui-callout) {
     padding: 12px 16px;
@@ -157,9 +166,9 @@ button.ui-menu__item {
     font-size: 15px;
 }
 
-/* A callout outside the docs pages has the width of a readable line, from the left. */
+/* A callout in a table takes no alignment from its cell. */
 .ui-callout {
-    max-width: 720px;
+    text-align: start;
 }
 
 :is(.vp-doc .custom-block, .ui-callout) > * {
@@ -203,42 +212,76 @@ button.ui-menu__item {
     width: 18px;
     margin-right: 6px;
     font: normal 18px/1 "Material Design Icons";
+    content: var(--callout-icon);
     text-indent: 0;
     vertical-align: -1.5px;
 }
 
-:is(.vp-doc .custom-block, .ui-callout).tip .custom-block-title::before {
-    content: "\F0336"; /* mdi-lightbulb-outline */
+/* Without a title, the icon is in front of the first line of the text. */
+.ui-callout.ui-callout--untitled {
+    padding-left: 40px;
 }
 
-:is(.vp-doc .custom-block, .ui-callout).info .custom-block-title::before {
-    content: "\F02FD"; /* mdi-information-outline */
+.ui-callout--untitled::before {
+    float: left;
+    margin: 2px 0 0 -24px;
+    font: normal 18px/1 "Material Design Icons";
+    content: var(--callout-icon);
 }
 
-:is(.vp-doc .custom-block, .ui-callout).warning .custom-block-title::before {
-    content: "\F002A"; /* mdi-alert-outline */
+/* A part of the text that opens and closes, and the exact text of an error. */
+.ui-callout.custom-block > p + details {
+    margin: 16px 0 20px;
 }
 
-:is(.vp-doc .custom-block, .ui-callout).danger .custom-block-title::before {
-    content: "\F0CE6"; /* mdi-alert-octagon-outline */
+.ui-callout summary {
+    width: fit-content;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.ui-callout summary:focus-visible {
+    outline: 2px solid var(--ui-action);
+    outline-offset: 2px;
+}
+
+.ui-callout pre {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: var(--ui-surface);
+    font-family: var(--ui-font-mono);
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 :is(.vp-doc .custom-block, .ui-callout).tip {
+    --callout-icon: "\F0336"; /* mdi-lightbulb-outline */
     border-color: var(--ui-tip-border);
     background: var(--ui-tip-bg);
 }
 
 :is(.vp-doc .custom-block, .ui-callout).info {
+    --callout-icon: "\F02FD"; /* mdi-information-outline */
     border-color: var(--ui-info-border);
     background: var(--ui-info-bg);
 }
 
+.ui-callout.success {
+    --callout-icon: "\F05E1"; /* mdi-check-circle-outline */
+    border-color: var(--ui-success-border);
+    background: var(--ui-success-bg);
+}
+
 :is(.vp-doc .custom-block, .ui-callout).warning {
+    --callout-icon: "\F002A"; /* mdi-alert-outline */
     border-color: var(--ui-warning-border);
     background: var(--ui-warning-bg);
 }
 
 :is(.vp-doc .custom-block, .ui-callout).danger {
+    --callout-icon: "\F0CE6"; /* mdi-alert-octagon-outline */
     border-color: var(--ui-danger-border);
     background: var(--ui-danger-bg);
 }

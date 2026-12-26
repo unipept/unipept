@@ -22,14 +22,17 @@
                 </v-card-title>
 
                 <v-card-text class="pb-0">
-                    <v-alert
+                    <ui-callout
                         v-if="projectExists(projectName)"
                         class="mb-4"
                         type="warning"
+                        role="alert"
                     >
-                        A project with the name <b>{{ projectName }}</b> already exists. You can either overwrite the
-                        existing project or choose a different name.
-                    </v-alert>
+                        <p>
+                            A project with the name <b>{{ projectName }}</b> already exists. You can either overwrite the
+                            existing project or choose a different name.
+                        </p>
+                    </ui-callout>
 
                     <v-text-field
                         v-model="projectName"
@@ -60,6 +63,7 @@
 <script setup lang="ts">
 import FileUploadButton from "@/components/filesystem/FileUploadButton.vue";
 import {ref} from "vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const props = defineProps<{
     projects: { name: string, lastAccessed: Date }[],

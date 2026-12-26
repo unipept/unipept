@@ -1,5 +1,6 @@
 /*
- * Colours of the docs pages and the single peptide pages, also of the search dialog, which is outside the layout.
+ * Colours of the docs pages and the single peptide pages, of the search dialog, which is outside the layout, and of the
+ * callouts on every page.
  * A colour shows what an element does:
  * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, for the
  *   progress of that action, such as the line on the search bar while a peptide is analysed, and for the focus
@@ -7,7 +8,7 @@
  * - Selection and navigation: a soft amber background or amber text, for the active item of segments, a chip or a
  *   menu, and for links. A field has a grey border, darker under the pointer; the focus does not change it.
  * - Data: a blue ramp, for bars, charts and other data graphics.
- * - Status: the colours of the callouts, for warnings, errors and information only.
+ * - Status: the colours of the callouts, for information, success, warnings and errors only.
  * Everything else is grey.
  */
 :root {
@@ -53,6 +54,8 @@
     --ui-info-border: #90caf9;
     --ui-info-bg: #e3f2fd;
     --ui-info-text: #0d47a1;
+    --ui-success-border: #a5d6a7;
+    --ui-success-bg: #e8f5e9;
     --ui-warning-border: #ffb74d;
     --ui-warning-bg: #fff3e0;
     --ui-danger-border: #ef9a9a;

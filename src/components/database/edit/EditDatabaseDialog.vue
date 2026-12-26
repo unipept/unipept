@@ -9,10 +9,12 @@
                     Are you sure you want to update this custom database <strong>{{ databaseName }}</strong>?
                     This action is <b>irreversible</b>.
                 </p>
-                <v-alert v-if="amountOfLinkedSamples > 0" type="warning" class="mt-4">
-                    Updating this database will trigger a <em>reanalysis</em> of all samples that currently use this database.
-                    This reanalysis will be performed using the most recent version of the underlying UniProtKB database.
-                </v-alert>
+                <ui-callout v-if="amountOfLinkedSamples > 0" type="warning" class="mt-4">
+                    <p>
+                        Updating this database will trigger a <em>reanalysis</em> of all samples that currently use this database.
+                        This reanalysis will be performed using the most recent version of the underlying UniProtKB database.
+                    </p>
+                </ui-callout>
             </v-card-text>
             <v-card-actions class="justify-end">
                 <v-btn variant="text" @click="cancel">Cancel</v-btn>
@@ -25,6 +27,7 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import useCustomFilterStore from "@/store/CustomFilterStore";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const customFilterStore = useCustomFilterStore();
 

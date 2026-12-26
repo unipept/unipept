@@ -12,9 +12,9 @@
             role="alert"
         >
             <p>{{ failureMessage.text }}</p>
-            <details class="spa-report__details">
+            <details>
                 <summary>Technical details</summary>
-                <pre class="spa-report__error">{{ assay.analysisError }}</pre>
+                <pre>{{ assay.analysisError }}</pre>
             </details>
             <template #actions>
                 <v-btn
@@ -230,31 +230,5 @@ useSinglePeptideHeaders(computed(() => hasResult.value ? [
 /* While the peptide is analysed, the search bar shows the progress; this space keeps the footer down. */
 .spa-report__loading {
     min-height: 360px;
-}
-
-.ui-callout .spa-report__details {
-    margin: 16px 0 20px;
-}
-
-.spa-report__details summary {
-    width: fit-content;
-    border-radius: 2px;
-    cursor: pointer;
-}
-
-.spa-report__details summary:focus-visible {
-    outline: 2px solid var(--ui-action);
-    outline-offset: 2px;
-}
-
-.spa-report__error {
-    margin: 8px 0 0;
-    padding: 8px 10px;
-    border-radius: 4px;
-    background: var(--ui-surface);
-    font-family: var(--ui-font-mono);
-    font-size: 13px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
 }
 </style>

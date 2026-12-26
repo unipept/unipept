@@ -17,19 +17,9 @@
                                     Heatmap settings
                                 </v-expansion-panel-title>
                                 <v-expansion-panel-text>
-                                    <v-alert icon="mdi-help-circle-outline" class="my-2" density="compact">
-                                        <v-alert-title style="cursor: pointer;" @click="showAlertContent = !showAlertContent">
-                                            <div class="d-flex" style="width: 100%;">
-                                                <div class="flex-grow-1" style="font-size: 16px;">Relative or absolute peptide counts?</div>
-                                                <v-icon v-if="showAlertContent" class="float-end">
-                                                    mdi-chevron-up
-                                                </v-icon>
-                                                <v-icon v-else class="float-end">
-                                                    mdi-chevron-down
-                                                </v-icon>
-                                            </div>
-                                        </v-alert-title>
-                                        <div v-if="showAlertContent">
+                                    <ui-callout type="info" class="my-2">
+                                        <details :open="showHelp" @toggle="showHelp = ($event.target as HTMLDetailsElement).open">
+                                            <summary class="font-weight-bold">Relative or absolute peptide counts?</summary>
                                             <div class="my-4">
                                                 Unipept offers three normalization methods to gain different insights into your data.
                                                 Each method provides a unique perspective on how your samples relate to each other.
@@ -92,13 +82,13 @@
                                             </div>
 
                                             <div class="d-flex justify-center mt-4">
-                                                <v-btn variant="text" @click="showAlertContent = false">
+                                                <v-btn variant="text" @click="showHelp = false">
                                                     <v-icon>mdi-chevron-up</v-icon>
                                                     <span>Hide</span>
                                                 </v-btn>
                                             </div>
-                                        </div>
-                                    </v-alert>
+                                        </details>
+                                    </ui-callout>
 
                                     <v-row class="mt-1">
                                         <v-col :cols="6">
@@ -311,6 +301,7 @@ import HeatmapNcbiSelector from "@/components/analysis/comparative/heatmap/Heatm
 import {NcbiRank} from "@/logic/ontology/taxonomic/Ncbi";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 import {useDebounceFn} from "@vueuse/core";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 export type FeatureId = number | string;
 
@@ -323,7 +314,7 @@ const showCellLabels = ref(true);
 const showTooltips = ref(true);
 
 const settingsPanelOpen: Ref<string[]> = ref(["settings"]);
-const showAlertContent = ref(false);
+const showHelp = ref(false);
 
 enum TransformationType {
     RelativePerSample,

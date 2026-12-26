@@ -22,16 +22,12 @@
                     :expanded="3"
                 />
 
-                <v-unipept-card
-                    class="position-absolute top-0 right-0 pa-0"
+                <ui-callout
+                    type="info"
+                    class="position-absolute top-0 right-0"
                 >
-                    <v-alert
-                        color="primary"
-                        variant="tonal"
-                    >
-                        <b>Click on a node in the tree to see the peptides associated with that organism.</b>
-                    </v-alert>
-                </v-unipept-card>
+                    <p>Click on a node in the tree to see the peptides associated with that organism.</p>
+                </ui-callout>
             </div>
 
             <v-dialog
@@ -151,6 +147,7 @@ import { useRouter } from "vue-router";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 import {SingleAnalysisStore} from "@/store/SingleAnalysisStore";
 import {FilteredTree} from "@/logic/utils/TreeFilter";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const { analysis } = defineProps<{
     analysis: SingleAnalysisStore

@@ -1,9 +1,9 @@
 <template>
     <div>
         <div v-if="analysis.status !== AnalysisStatus.Finished" class="pa-4">
-            <v-alert type="warning" variant="tonal">
-                Analysis is not yet finished. Pathway data will be available once the analysis completes.
-            </v-alert>
+            <ui-callout type="warning">
+                <p>Analysis is not yet finished. Pathway data will be available once the analysis completes.</p>
+            </ui-callout>
         </div>
 
         <template v-else>
@@ -31,6 +31,7 @@ import { AnalysisStatus } from '@/store/AnalysisStatus';
 import SamplePathwaySelection from "@/components/results/functional/pathway/SamplePathwaySelection.vue";
 import SamplePathwayVisualization from "@/components/results/functional/pathway/SamplePathwayVisualization.vue";
 import {PathwayPilotStatus} from "@/store/PathwayPilotStore";
+import UiCallout from "@/components/shared/UiCallout.vue";
 
 const props = defineProps<{
     analysis: SingleAnalysisStore;
