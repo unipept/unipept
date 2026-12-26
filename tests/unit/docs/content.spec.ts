@@ -17,5 +17,6 @@ describe("the docs content in src/content/docs", () => {
         );
 
         expect(problems).toEqual([]);
-    });
+    // It renders all pages, which takes a few seconds on a busy computer
+    }, 30_000);
 });
