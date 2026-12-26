@@ -48,8 +48,28 @@ export const focused = () => document.activeElement?.getAttribute("aria-label") 
 export const segments = (page: Page) => page.findAll("button[aria-pressed]")
     .map(button => [button.text().replace(/\s+/g, " "), button.attributes("aria-pressed") === "true"]);
 
+/** Clicks on the segment that starts with the given text. */
+export async function choose(page: Page, title: string) {
+    await page.findAll("button[aria-pressed]").find(button => button.text().startsWith(title))!.trigger("click");
+    await flushPromises();
+}
+
 /** Types in the field with the given label. */
 export async function type(page: Page, label: string, text: string) {
     await page.get(`input[aria-label="${label}"]`).setValue(text);
     await flushPromises();
 }
+
+/** Opens the menu of a button and clicks on the choice that starts with the given text. */
+export async function chooseIn(page: Page, button: string, choice: string) {
+    await page.get(`button[aria-label^="${button}"]`).trigger("click");
+    await flushPromises();
+    await page.findAll(".v-overlay--active [role=menuitem], .v-overlay--active [role=option]")
+        .find(item => (item.attributes("aria-label") ?? item.text()).startsWith(choice))!.trigger("click");
+    await flushPromises();
+    // Vuetify does not open a menu again within 50 ms after it closed
+    await new Promise(resolve => setTimeout(resolve, 60));
+}
+
+/** The names of the rows that a list shows. */
+export const rowNames = (page: Page) => page.findAll(".docs-row strong").map(name => name.text());

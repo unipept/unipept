@@ -4,7 +4,7 @@
         style="height: 100%; position: relative; background-color: white;"
     >
         <div
-            v-show="hasControls"
+            v-show="hasControls && !hideBar"
             class="control-bar"
             :style="overlap ? 'position: absolute' : 'position: relative'"
         >
@@ -86,7 +86,7 @@
             </v-btn>
         </div>
 
-        <div :style="overlap ? 'height: 100%;' : 'height: calc(100% - 40px); position: relative'">
+        <div :style="overlap || hideBar ? 'height: 100%;' : 'height: calc(100% - 40px); position: relative'">
             <slot name="visualization" />
         </div>
     </div>
@@ -101,6 +101,8 @@ export interface Props {
     hideDownload?: boolean
     internalDownload?: boolean
     settings?: boolean
+    /** Whether to leave out the bar, because the page shows the controls itself. The visualization takes the full height. */
+    hideBar?: boolean
 
     rotate?: () => void
     download?: () => void
@@ -112,7 +114,8 @@ const props = withDefaults(defineProps<Props>(), {
     overlap: true,
     hideDownload: false,
     internalDownload: false,
-    settings: false
+    settings: false,
+    hideBar: false
 });
 
 const hasControls = computed(() =>

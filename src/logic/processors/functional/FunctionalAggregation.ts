@@ -2,6 +2,9 @@ import {ShareableMap, TransferableState} from "shared-memory-datastructures";
 import PeptideDataSerializer from "@/logic/ontology/peptides/PeptideDataSerializer";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
 
+/** A peptide has the terms that are on more than this percentage of its proteins with an annotation of that kind. */
+export const DEFAULT_PERCENTAGE = 5;
+
 export interface FunctionalAggregationInput {
     countsMapTransferable: TransferableState;
     peptideDataTransferable: TransferableState;

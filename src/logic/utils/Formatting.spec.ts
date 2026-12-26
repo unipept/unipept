@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { convertDurationToString, displayPercentage, formatNumber } from "./Formatting";
+import { convertDurationToString, displayPercentage, formatNumber, proteinCount } from "./Formatting";
 
 describe("formatNumber", () => {
     it("separates thousands with a thin space", () => {
         expect(formatNumber(1234567)).toBe("1\u2009234\u2009567");
         expect(formatNumber(999)).toBe("999");
+    });
+});
+
+describe("proteinCount", () => {
+    it("counts the proteins", () => {
+        expect(proteinCount(620)).toBe("620 proteins");
+        expect(proteinCount(1)).toBe("1 protein");
+        expect(proteinCount(7697)).toBe("7\u2009697 proteins");
     });
 });
 

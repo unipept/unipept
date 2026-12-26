@@ -6,6 +6,7 @@
         :reset="reset"
         :fullscreen="toggleFullscreen"
         :hide-download="isFullscreen"
+        :hide-bar="externalControls && !isFullscreen"
     >
         <template #visualization>
             <div
@@ -27,16 +28,27 @@
 
 <script setup lang="ts">
 import { Treeview as UnipeptTreeview, TreeviewSettings, DataNodeLike } from 'unipept-visualizations';
-import {computed, onMounted, ref, useTemplateRef, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
 import VisualizationControls from "@/components/results/taxonomic/VisualizationControls.vue";
 import {useElementSize, useFullscreen} from "@vueuse/core";
 import DownloadImage from "@/components/image/DownloadImage.vue";
+import { branchColors as branchColorOf } from "@/logic/utils/BranchColors";
 
 const props = defineProps<{
     ncbiRoot: DataNodeLike
     linkStrokeColor?: (d: any) => string
     nodeStrokeColor?: (d: any) => string
     nodeFillColor?: (d: any) => string
+    /**
+     * The colours of the branches: each child of the root starts a branch with the next colour, in the order of the
+     * icicle (most counts first), and the nodes below it have the colour of their branch. Without them, the tree has
+     * the colours of the library.
+     */
+    branchColors?: string[]
+    /** Whether the page shows the buttons, through the exposed actions, instead of the bar over the tree. */
+    externalControls?: boolean
+    /** What the tree counts, in the singular and the plural. */
+    unit?: [string, string]
 }>();
 
 const controls = useTemplateRef<HTMLElement>("controls");
@@ -60,7 +72,7 @@ const createTreeview = (fullscreen = false): UnipeptTreeview | undefined => {
     const settings = new TreeviewSettings();
     settings.width = width.value;
     settings.height = height.value;
-    settings.getTooltipText = tooltipContent;
+    settings.getTooltipText = (node: DataNodeLike) => tooltipContent(node, props.unit);
 
     if (props.linkStrokeColor) {
         settings.linkStrokeColor = props.linkStrokeColor;
@@ -72,6 +84,10 @@ const createTreeview = (fullscreen = false): UnipeptTreeview | undefined => {
 
     if (props.nodeFillColor) {
         settings.nodeFillColor = props.nodeFillColor;
+    }
+
+    if (props.branchColors && props.branchColors.length > 0) {
+        settings.colorProvider = branchColorOf(props.ncbiRoot, props.branchColors);
     }
 
     const treeview = new UnipeptTreeview(
@@ -91,9 +107,22 @@ const createTreeview = (fullscreen = false): UnipeptTreeview | undefined => {
     return treeview;
 }
 
+/** Builds the tree at the size of its box. A box without a size, for example while it is hidden, gets no tree. */
 const redraw = () => {
+    if (width.value === 0 || height.value === 0) {
+        return;
+    }
     visualizationObject.value = createTreeview(!isFullscreen.value);
-    visualizationObject.value?.reset();
+};
+
+// A change of the width and the height in the same frame, or of the data, builds the tree once.
+let frame = 0;
+const scheduleRedraw = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+        frame = 0;
+        redraw();
+    });
 };
 
 const reset = () => {
@@ -102,32 +131,21 @@ const reset = () => {
 
 const toggleFullscreen = async () => {
     await toggle();
-    redraw();
+    scheduleRedraw();
 };
 
-watch(width, () => {
-    redraw();
-});
+watch([width, height, () => props.ncbiRoot], scheduleRedraw);
 
-watch(height, () => {
-    redraw();
-});
+defineExpose({ image: svg, reset });
 
-watch(() => props.ncbiRoot, () => {
-    redraw();
-});
-
-onMounted(() => {
-    redraw();
-});
+onMounted(scheduleRedraw);
+onBeforeUnmount(() => cancelAnimationFrame(frame));
 </script>
 
 <script lang="ts">
-const tooltipContent = (d: any): string => {
-    return (!d.selfCount ? "0" : d.selfCount) +
-        (d.selfCount && d.selfCount === 1 ? " sequence" : " sequences") + " specific to this level<br/>" +
-        (!d.count ? "0" : d.count) +
-        (d.count && d.count === 1 ? " sequence" : " sequences") + " specific to this level or lower";
+const tooltipContent = (d: DataNodeLike, [one, many]: [string, string] = ["sequence", "sequences"]): string => {
+    const counted = (count = 0) => `${count} ${count === 1 ? one : many}`;
+    return `${counted(d.selfCount)} specific to this level<br/>${counted(d.count)} specific to this level or lower`;
 };
 </script>
 

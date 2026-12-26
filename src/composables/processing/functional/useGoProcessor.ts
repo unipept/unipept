@@ -1,4 +1,5 @@
 import useFunctionalProcessor from "@/composables/processing/functional/useFunctionalProcessor";
+import { DEFAULT_PERCENTAGE } from "@/logic/processors/functional/FunctionalAggregation";
 import {ShareableMap} from "shared-memory-datastructures";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
 import {markRaw, shallowRef} from "vue";
@@ -16,7 +17,7 @@ export default function useGoProcessor() {
     const process = async (
         peptideCounts: CountTable<string>,
         peptideData: ShareableMap<string, PeptideData>,
-        percentage = 5
+        percentage = DEFAULT_PERCENTAGE
     ) => {
         const peptideDataTransferable = peptideData.toTransferableState();
         const peptideCountsTransferable = peptideCounts.counts.toTransferableState();

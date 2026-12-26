@@ -3,6 +3,16 @@ export function formatNumber(value: number): string {
     return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009');
 }
 
+// Writes a count with the singular or the plural of what it counts, for example "1 term" or "620 terms".
+export function plural(count: number, singular: string, pluralForm: string): string {
+    return `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
+}
+
+// Writes a number of proteins, for example "620 proteins" or "1 protein".
+export function proteinCount(proteins: number): string {
+    return plural(proteins, "protein", "proteins");
+}
+
 // Formats a fraction as a percentage, for example 0.1 as "10.00%". Infinity as number of digits keeps all digits.
 export function displayPercentage(value: number, fractionDigits = 2): string {
     if (fractionDigits === Infinity) {
