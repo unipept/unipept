@@ -10,6 +10,7 @@ import useAsyncWebWorker from "@/composables/useAsyncWebWorker";
 export interface Pept2filteredData {
     peptides: string[],
     equate: boolean,
+    tryptic: boolean,
     useCrap: boolean,
     filter: Filter | undefined,
     baseUrl: string,
@@ -38,11 +39,13 @@ export default function usePept2filtered(
         peptides: string[],
         equate: boolean,
         useCrap: boolean,
-        filter: Filter | undefined
+        filter: Filter | undefined,
+        tryptic = false
     ) => {
         const { peptToDataTransferable, crapFilteredPeptides: filtered } = await post({
             peptides,
             equate,
+            tryptic,
             useCrap,
             filter: toRaw(filter),
             baseUrl,

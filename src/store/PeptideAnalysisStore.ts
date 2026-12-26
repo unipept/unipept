@@ -51,14 +51,14 @@ const usePeptideAnalysisStore = (
         analysisError.value = "";
 
         try {
-            await processProteins(peptide.value, config.value.equate);
+            await processProteins(peptide.value, config.value.equate, config.value.tryptic);
 
             const peptideTableMap = new ShareableMap<string, number>();
             peptideTableMap.set(peptide.value, 1);
 
             const peptideTable: CountTable<string> = new CountTable(peptideTableMap);
 
-            await processPept2Filtered([peptide.value], config.value.equate, config.value.useCrap, undefined);
+            await processPept2Filtered([peptide.value], config.value.equate, config.value.useCrap, undefined, config.value.tryptic);
 
             await processEc(peptideTable, peptideToData.value!);
             await processGo(peptideTable, peptideToData.value!);
