@@ -1,5 +1,8 @@
 export type NcbiId = number;
 
+/** The root of the taxonomy. */
+export const ROOT_ID: NcbiId = 1;
+
 export class NcbiTaxon {
     constructor(
         public readonly id: number,

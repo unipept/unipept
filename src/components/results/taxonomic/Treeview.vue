@@ -33,6 +33,7 @@ import VisualizationControls from "@/components/results/taxonomic/VisualizationC
 import {useElementSize, useFullscreen} from "@vueuse/core";
 import DownloadImage from "@/components/image/DownloadImage.vue";
 import { branchColors as branchColorOf } from "@/logic/utils/BranchColors";
+import { nodeTooltip } from "@/logic/utils/NodeTooltip";
 
 const props = defineProps<{
     ncbiRoot: DataNodeLike
@@ -72,7 +73,7 @@ const createTreeview = (fullscreen = false): UnipeptTreeview | undefined => {
     const settings = new TreeviewSettings();
     settings.width = width.value;
     settings.height = height.value;
-    settings.getTooltipText = (node: DataNodeLike) => tooltipContent(node, props.unit);
+    settings.getTooltipText = (node: DataNodeLike) => nodeTooltip(node, props.unit);
 
     if (props.linkStrokeColor) {
         settings.linkStrokeColor = props.linkStrokeColor;
@@ -140,13 +141,6 @@ defineExpose({ image: svg, reset });
 
 onMounted(scheduleRedraw);
 onBeforeUnmount(() => cancelAnimationFrame(frame));
-</script>
-
-<script lang="ts">
-const tooltipContent = (d: DataNodeLike, [one, many]: [string, string] = ["sequence", "sequences"]): string => {
-    const counted = (count = 0) => `${count} ${count === 1 ? one : many}`;
-    return `${counted(d.selfCount)} specific to this level<br/>${counted(d.count)} specific to this level or lower`;
-};
 </script>
 
 <style scoped>
