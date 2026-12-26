@@ -11,7 +11,9 @@
   "codepoints": {
     "file-lightning-outline": 59392,
     "test-tube-multiple": 59393,
-    "file-lightning-outline-check": 59394
+    "file-lightning-outline-check": 59394,
+    "table-download": 59395,
+    "image-download": 59396
   },
   "normalize": true,
   "fontsUrl": "../fonts/unipept-icons"

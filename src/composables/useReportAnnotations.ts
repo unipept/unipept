@@ -2,6 +2,7 @@ import { computed } from "vue";
 import type { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
 import useOntologyStore from "@/store/OntologyStore";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
+import useCsvDownload, { type TableFormat, tableFileName } from "@/composables/useCsvDownload";
 import type { RankedTerm } from "@/components/analysis/single/parts/RankedTermList.vue";
 import type CountTable from "@/logic/processors/CountTable";
 import type { FunctionalDefinition, FunctionalNamespace } from "@/logic/communicators/unipept/functional/FunctionalDefinition";
@@ -25,6 +26,9 @@ export interface TermRow extends RankedTerm {
 export interface Annotation {
     slug: string;
     title: string;
+    /** The name of the code column and of the file of the CSV export. */
+    column: string;
+    file: string;
     /** The number of matched proteins with at least one annotation of this kind. */
     annotated: number;
     /** The number of those proteins and of the terms, as a line. */
@@ -40,6 +44,22 @@ const UNKNOWN = "Unknown";
 /** The rows of a table whose code, name or detail contains the filter. */
 export const filterRows = (rows: TermRow[], filter: string) =>
     rows.filter(row => matchesFilter([row.id, row.code, row.name, row.detail ?? ""], filter));
+
+/** Exports the rows of a table of a peptide as they are on screen, in a format. */
+export function useTermTableDownload() {
+    const { download } = useCsvDownload();
+
+    const downloadTable = (peptide: string, annotation: Annotation, rows: TermRow[], format: TableFormat) => {
+        const lines = rows.map(row => [row.count.toString(), row.code, row.name]);
+        return download(
+            [["proteins", annotation.column, "name"], ...lines],
+            tableFileName(`unipept_${peptide}_${annotation.file}_table`, format),
+            format.separator
+        );
+    };
+
+    return { downloadTable };
+}
 
 /**
  * The GO terms, EC numbers and InterPro entries of an analysed peptide, each with its counts and its line, and the
@@ -87,7 +107,7 @@ export default function useReportAnnotations(assay: PeptideAnalysisStore) {
         `${summaryLine(annotated, item)}${annotated > 0 ? `, but no term is on more than ${DEFAULT_PERCENTAGE}% of them` : ""}.`;
 
     const annotation = (
-        kind: Pick<Annotation, "slug" | "title">,
+        kind: Pick<Annotation, "slug" | "title" | "column" | "file">,
         term: [string, string],
         item: string,
         rows: TermRow[],
@@ -98,7 +118,7 @@ export default function useReportAnnotations(assay: PeptideAnalysisStore) {
 
     const annotations = computed(() => [
         annotation(
-            { slug: "go-terms", title: "GO terms" },
+            { slug: "go-terms", title: "GO terms", column: "go term", file: "go" },
             ["term", "terms"],
             "a GO term",
             // A term without a definition has no namespace, so it has no place in the card
@@ -106,14 +126,14 @@ export default function useReportAnnotations(assay: PeptideAnalysisStore) {
             peptideData.value?.faCounts.go
         ),
         annotation(
-            { slug: "ec-numbers", title: "EC numbers" },
+            { slug: "ec-numbers", title: "EC numbers", column: "ec number", file: "ec" },
             ["number", "numbers"],
             "an EC number",
             termRows(assay.ecTable, peptideData.value?.ec, getEcDefinition, "ec"),
             peptideData.value?.faCounts.ec
         ),
         annotation(
-            { slug: "interpro", title: "InterPro" },
+            { slug: "interpro", title: "InterPro", column: "ipr entry", file: "ipr" },
             ["entry", "entries"],
             "an InterPro entry",
             termRows(assay.iprTable, peptideData.value?.ipr, getIprDefinition, "ipr", interproCategoryName),

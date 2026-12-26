@@ -146,8 +146,10 @@ import {
     annotationUrl,
     byAnnotationCount,
     interproCategoryName,
-    matchesFilter
+    matchesFilter,
+    proteinTable
 } from "@/logic/utils/SinglePeptideReport";
+import useCsvDownload, { type TableFormat, tableFileName } from "@/composables/useCsvDownload";
 import "@/styles/docs.css";
 
 /**
@@ -165,6 +167,7 @@ interface MatchedProtein {
     id: string;
     name: string;
     organism: string;
+    taxonId: number;
     annotations: Record<AnnotationKind, Annotation[]>;
 }
 
@@ -225,6 +228,7 @@ const proteins = computed<MatchedProtein[]>(() => byAnnotationCount(props.assay.
     id: protein.id,
     name: protein.name,
     organism: getNcbiDefinition(protein.taxonId)?.name ?? "",
+    taxonId: protein.taxonId,
     annotations: {
         go: annotations("go", annotationReferences("GO", protein.goReferences), getGoDefinition),
         ec: annotations("ec", annotationReferences("EC", protein.ecReferences), getEcDefinition),
@@ -249,6 +253,17 @@ const filteredProteins = computed(() => proteins.value.filter(protein => matches
     ...Object.values(protein.annotations).flat().flatMap(annotation =>
         [annotation.code, annotationCode(annotation.code), annotation.name ?? ""])
 ], props.filter)));
+
+const { download } = useCsvDownload();
+
+/** Saves the proteins of the filter, of all pages, in the order of the list, as a table in a format. */
+const downloadTable = (format: TableFormat) => download(
+    proteinTable(filteredProteins.value),
+    tableFileName(`unipept_${props.assay.peptide}_proteins_table`, format),
+    format.separator
+);
+
+defineExpose({ downloadTable });
 
 const { current, page, size } = usePaging(filteredProteins);
 

@@ -37,9 +37,10 @@ import "@/styles/docs.css";
  * A menu that opens below a button, as one surface in the look of the docs menus. The page gives the button and the
  * items, with the classes docs-menu__item and docs-menu__item--current. The menu is at least as wide as the button,
  * and at most as wide as the window. It opens with the focus on the current item, or else on the first one; the arrow
- * keys, Home and End move through the items. In a menu without items, those keys scroll it.
+ * keys, Home and End move through the items, and round in a menu of choices (the role "menu"). In a menu without items,
+ * those keys scroll it.
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
     /** The element of the menu, such as nav for a menu of links. */
     tag?: string;
     menuClass?: string;
@@ -89,15 +90,12 @@ watch(open, async isOpen => {
 const move = (event: KeyboardEvent) => {
     const all = items();
     const index = all.indexOf(document.activeElement as HTMLElement);
-    const next = {
-        ArrowDown: Math.min(index + 1, all.length - 1),
-        ArrowUp: Math.max(index - 1, 0),
-        Home: 0,
-        End: all.length - 1
-    }[event.key];
+    const last = all.length - 1;
+    const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: last }[event.key];
     if (next !== undefined && all.length > 0) {
         event.preventDefault();
-        all[next]?.focus();
+        const place = props.menuRole === "menu" ? (next + all.length) % all.length : Math.min(Math.max(next, 0), last);
+        all[place].focus();
     }
 };
 </script>

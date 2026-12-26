@@ -34,4 +34,8 @@ describe("ControlIconButton", () => {
         expect(shown.isVisible()).toBe(true);
         expect(shown.text()).toBe("Reset the view");
     });
+
+    it("shows no tooltip when that is turned off", async () => {
+        expect((await tooltip(await mountButton({ tooltipDisabled: true }))).isVisible()).toBe(false);
+    });
 });
