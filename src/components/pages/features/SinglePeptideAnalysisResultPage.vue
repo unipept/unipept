@@ -5,20 +5,20 @@
         :equate-il="equateIl"
         :tryptic="tryptic"
     />
-    <docs-callout
+    <ui-callout
         v-else
         type="warning"
         title="This sequence is not a valid peptide"
         title-tag="h2"
     >
         <p>A peptide consists of {{ MIN_PEPTIDE_LENGTH }} to {{ MAX_PEPTIDE_LENGTH }} letters, one for each amino acid.</p>
-    </docs-callout>
+    </ui-callout>
 </template>
 
 <script setup lang="ts">
 import { useRoute } from "vue-router";
 import SinglePeptideReport from "@/components/analysis/single/SinglePeptideReport.vue";
-import DocsCallout from "@/components/shared/DocsCallout.vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
 import { isValidPeptide, MAX_PEPTIDE_LENGTH, MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
 
 /**

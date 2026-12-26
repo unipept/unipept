@@ -42,22 +42,22 @@ const EXAMPLES = [
 .spa-examples__try {
     margin-right: 4px;
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .spa-examples__chip {
-    border-color: var(--docs-border);
-    background: var(--docs-surface);
+    border-color: var(--ui-border);
+    background: var(--ui-surface);
 }
 
 .spa-examples__sequence {
-    font-family: var(--docs-font-mono);
+    font-family: var(--ui-font-mono);
     letter-spacing: 0.04em;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .spa-examples__note {
     margin-left: 6px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

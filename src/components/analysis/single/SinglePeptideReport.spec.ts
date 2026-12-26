@@ -35,7 +35,7 @@ const mountReport = async (assay: Record<string, unknown>, props: Record<string,
 };
 
 const actions = (wrapper: Awaited<ReturnType<typeof mountReport>>["wrapper"]) =>
-    wrapper.findAll(".docs-callout__actions a").map(link => [link.text(), link.attributes("href")]);
+    wrapper.findAll(".ui-callout__actions a").map(link => [link.text(), link.attributes("href")]);
 
 describe("SinglePeptideReport", () => {
     beforeEach(() => {

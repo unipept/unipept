@@ -1,10 +1,10 @@
 <template>
     <v-select
-        class="control-multi-select docs-field"
+        class="control-multi-select ui-field"
         density="compact"
         variant="outlined"
         menu-icon="mdi-unfold-more-horizontal"
-        :menu-props="{ contentClass: 'docs-menu control-multi-select__menu', transition: 'docs-fade', offset: 6 }"
+        :menu-props="{ contentClass: 'ui-menu control-multi-select__menu', transition: 'ui-fade', offset: 6 }"
         multiple
         chips
         closable-chips
@@ -15,7 +15,7 @@
                 v-bind="itemProps"
                 role="option"
                 :active="false"
-                :class="['docs-menu__item', { 'docs-menu__item--current': isSelected(internalItem.value) }]"
+                :class="['ui-menu__item', { 'ui-menu__item--current': isSelected(internalItem.value) }]"
             >
                 <template #append>
                     <v-icon
@@ -33,7 +33,7 @@
 import { useAttrs } from "vue";
 
 /**
- * A select of several values, shown as chips, with the look of the docs fields. Its menu is a docs menu, as that of
+ * A select of several values, shown as chips, with the look of the other fields. Its menu is the same as that of
  * ControlSelect, with each chosen value in the soft accent and a check. Other attributes go to the Vuetify select.
  */
 const attrs = useAttrs();
@@ -43,7 +43,7 @@ const isSelected = (value: unknown) => ([] as unknown[]).concat(attrs.modelValue
 
 <style scoped>
 .control-multi-select {
-    --v-input-control-height: var(--docs-control-height);
+    --v-input-control-height: var(--ui-control-height);
 }
 </style>
 
@@ -61,7 +61,7 @@ const isSelected = (value: unknown) => ([] as unknown[]).concat(attrs.modelValue
 }
 
 /* The grid of a list item keeps its parts in place. */
-.control-multi-select__menu .docs-menu__item {
+.control-multi-select__menu .ui-menu__item {
     display: grid;
     min-height: 0;
 }

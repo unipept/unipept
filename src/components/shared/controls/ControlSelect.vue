@@ -15,7 +15,7 @@
                 <button
                     ref="button"
                     type="button"
-                    class="control-select docs-control docs-control--menu"
+                    class="control-select ui-control ui-control--menu"
                     v-bind="activator"
                     aria-haspopup="listbox"
                     :aria-controls="listId"
@@ -25,7 +25,7 @@
                     <v-icon
                         icon="mdi-unfold-more-horizontal"
                         size="18"
-                        class="docs-control__toggle"
+                        class="ui-control__toggle"
                     />
                 </button>
             </template>
@@ -36,19 +36,19 @@
             >
                 <div
                     v-if="item.type === 'subheader'"
-                    class="docs-menu__heading"
+                    class="ui-menu__heading"
                     role="presentation"
                 >
                     {{ item.title }}
                 </div>
                 <div
                     v-else-if="item.type === 'divider'"
-                    class="docs-menu__divider"
+                    class="ui-menu__divider"
                     role="separator"
                 />
                 <div
                     v-else
-                    :class="['docs-menu__item', 'control-select__option', { 'docs-menu__item--current': item.value === model }]"
+                    :class="['ui-menu__item', 'control-select__option', { 'ui-menu__item--current': item.value === model }]"
                     role="option"
                     :tabindex="item.disabled ? undefined : -1"
                     :aria-selected="item.value === model"
@@ -81,8 +81,8 @@ export type ControlSelectItem<V> =
     | { type: "divider" };
 
 /**
- * A select of one value: a button with the chosen value that opens a docs menu, with the chosen value in the soft
- * accent and a check, as high as the other controls in its row. Enter and Space choose, and Escape closes the menu.
+ * A select of one value: a button with the chosen value that opens a menu, with the chosen value in the soft accent and a
+ * check, as high as the other controls in its row. Enter and Space choose, and Escape closes the menu.
  */
 const props = defineProps<{
     items: ControlSelectItem<T>[];
@@ -121,17 +121,17 @@ const choose = (item: ControlSelectItem<T>) => {
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: var(--docs-control-height);
+    height: var(--ui-control-height);
     padding: 0 10px 0 12px;
     font: inherit;
     font-size: 14px;
     text-align: left;
-    color: var(--docs-text);
+    color: var(--ui-text);
     cursor: pointer;
 }
 
 .control-select:focus-visible {
-    outline: 2px solid var(--docs-action);
+    outline: 2px solid var(--ui-action);
     outline-offset: -1px;
 }
 

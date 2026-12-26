@@ -6,7 +6,7 @@
         >
             <h2
                 id="spa-start-preview"
-                class="docs-label"
+                class="ui-label"
             >
                 What you get
             </h2>
@@ -102,23 +102,23 @@ const BARS = [100, 72, 55, 31];
     align-content: start;
     gap: 6px 14px;
     padding: 12px 14px 14px;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
+    background: var(--ui-surface);
 }
 
 .spa-start__tile h3 {
     margin-top: 4px;
     font-size: 14px;
     font-weight: 600;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
 }
 
 .spa-start__tile p {
     margin: 0 !important;
     font-size: 13px;
     line-height: 1.4;
-    color: var(--docs-text-muted) !important;
+    color: var(--ui-text-muted) !important;
 }
 
 /* The miniatures of the report: an icicle, a ranking and a list. */
@@ -143,11 +143,11 @@ const BARS = [100, 72, 55, 31];
 }
 
 .spa-start__mini--icicle i {
-    background: var(--docs-data-soft);
+    background: var(--ui-data-soft);
 }
 
 .spa-start__mini--icicle i.spa-start__mini-on {
-    background: var(--docs-data);
+    background: var(--ui-data);
 }
 
 .spa-start__mini--bars,
@@ -160,7 +160,7 @@ const BARS = [100, 72, 55, 31];
 
 .spa-start__mini--bars i {
     height: 8px;
-    background: var(--docs-data);
+    background: var(--ui-data);
 }
 
 .spa-start__mini--rows i {
@@ -178,12 +178,12 @@ const BARS = [100, 72, 55, 31];
 
 .spa-start__mini--rows i::before {
     flex: 1;
-    background: var(--docs-border);
+    background: var(--ui-border);
 }
 
 .spa-start__mini--rows i::after {
     width: 40px;
-    background: var(--docs-data-soft);
+    background: var(--ui-data-soft);
 }
 
 /* On a phone, the tiles are below each other, with the miniature on the left of the text. */

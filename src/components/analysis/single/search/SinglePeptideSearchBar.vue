@@ -22,8 +22,8 @@
                     <v-progress-linear
                         v-if="isActive"
                         class="spa-search__progress"
-                        color="var(--docs-action)"
-                        bg-color="var(--docs-selected)"
+                        color="var(--ui-action)"
+                        bg-color="var(--ui-selected)"
                         bg-opacity="1"
                         height="3"
                         indeterminate
@@ -107,7 +107,7 @@ const props = withDefaults(defineProps<{
     sequence?: string;
     equateIl?: boolean;
     tryptic?: boolean;
-    /** The wide field of the search page, instead of the field above a result. */
+    /** The wide field of the start page, instead of the field above a result. */
     large?: boolean;
     /** A peptide is analysed: a search does not start. */
     analysing?: boolean;
@@ -180,7 +180,7 @@ const changeSettings = (selected: Setting[]) => {
 
 /* A sequence, but not the placeholder, is in capitals and in the monospace font. */
 .spa-search__sequence :deep(input:not(:placeholder-shown)) {
-    font-family: var(--docs-font-mono);
+    font-family: var(--ui-font-mono);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -192,8 +192,8 @@ const changeSettings = (selected: Setting[]) => {
 /* As high as the field. */
 .spa-search__submit {
     flex: none;
-    height: var(--docs-control-height);
-    border-radius: var(--docs-control-radius);
+    height: var(--ui-control-height);
+    border-radius: var(--ui-control-radius);
     letter-spacing: normal;
     text-transform: none;
 }
@@ -203,8 +203,8 @@ const changeSettings = (selected: Setting[]) => {
  * Vuetify. They are not disabled for the browser, so that they keep the focus.
  */
 .spa-search__submit[aria-disabled="true"] {
-    background: var(--docs-selected) !important;
-    color: var(--docs-text-muted) !important;
+    background: var(--ui-selected) !important;
+    color: var(--ui-text-muted) !important;
     box-shadow: none;
     cursor: default;
 }
@@ -220,7 +220,7 @@ const changeSettings = (selected: Setting[]) => {
 }
 
 .spa-search--large .spa-search__submit {
-    height: var(--docs-control-height-large);
+    height: var(--ui-control-height-large);
 }
 
 /* A change between the large and the normal size moves, in the time of the content that folds away around the bar. */
@@ -242,13 +242,13 @@ const changeSettings = (selected: Setting[]) => {
 }
 
 .spa-search__settings :deep(.v-chip) {
-    color: var(--docs-text-muted);
-    border-color: var(--docs-border);
+    color: var(--ui-text-muted);
+    border-color: var(--ui-border);
 }
 
 .spa-search__settings :deep(.spa-search__setting--on) {
-    color: var(--docs-selected-text);
-    border-color: var(--docs-selected-border);
-    background: var(--docs-selected);
+    color: var(--ui-selected-text);
+    border-color: var(--ui-selected-border);
+    background: var(--ui-selected);
 }
 </style>

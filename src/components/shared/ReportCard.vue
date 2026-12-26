@@ -188,9 +188,9 @@ const pinInPlace = (element: Element) => {
 <style scoped>
 .report-card {
     overflow: hidden;
-    border: 1px solid var(--docs-border);
+    border: 1px solid var(--ui-border);
     border-radius: 8px;
-    background: var(--docs-surface);
+    background: var(--ui-surface);
 }
 
 .report-card--3 > .report-card__head:not(.report-card__head--stacked) > .report-card__title {
@@ -204,7 +204,7 @@ const pinInPlace = (element: Element) => {
     justify-content: space-between;
     gap: 8px 16px;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--docs-border);
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .report-card__title {
@@ -238,8 +238,8 @@ const pinInPlace = (element: Element) => {
 .report-card__heading {
     font-weight: 600;
     line-height: 1.3;
-    color: var(--docs-text-strong);
-    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--docs-bar-height, 0px) + 24px);
+    color: var(--ui-text-strong);
+    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--ui-bar-height, 0px) + 24px);
 }
 
 .report-card__heading--2 {
@@ -253,7 +253,7 @@ const pinInPlace = (element: Element) => {
 .report-card__result {
     margin-top: 2px;
     font-size: 14px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .report-card__actions {
@@ -293,8 +293,8 @@ const pinInPlace = (element: Element) => {
 
 .report-card__footer {
     padding: 8px 16px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     font-size: 13px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

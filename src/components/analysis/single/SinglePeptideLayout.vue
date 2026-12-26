@@ -1,7 +1,7 @@
 <template>
-    <div :class="['docs-frame', 'spa-layout', { 'spa-layout--toc': hasToc }]">
-        <div :class="['docs-layout__bar', 'spa-layout__bar', { 'spa-layout__bar--empty': !hasToc }]">
-            <docs-toc-menu
+    <div :class="['ui-frame', 'spa-layout', { 'spa-layout--toc': hasToc }]">
+        <div :class="['ui-layout__bar', 'spa-layout__bar', { 'spa-layout__bar--empty': !hasToc }]">
+            <page-toc-menu
                 v-if="hasToc"
                 :headers="headers!"
             />
@@ -19,9 +19,9 @@
             <aside
                 v-if="hasToc"
                 ref="toc"
-                :class="['docs-layout__toc', 'docs-sticky-column', tocFade]"
+                :class="['ui-layout__toc', 'ui-sticky-column', tocFade]"
             >
-                <docs-toc :headers="headers!" />
+                <page-toc :headers="headers!" />
             </aside>
         </div>
     </div>
@@ -30,9 +30,9 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import type { MarkdownHeader } from "virtual:docs-pages";
-import DocsToc from "@/components/docs/DocsToc.vue";
-import DocsTocMenu from "@/components/docs/DocsTocMenu.vue";
-import useScrollFade from "@/composables/docs/useScrollFade";
+import PageToc from "@/components/shared/PageToc.vue";
+import PageTocMenu from "@/components/shared/PageTocMenu.vue";
+import useScrollFade from "@/composables/useScrollFade";
 
 /**
  * The layout of a single peptide page, with the width, padding and "On this page" of the docs pages: the top slot, such
@@ -52,7 +52,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 <style scoped>
 .spa-layout {
     container: spa-layout / inline-size;
-    color: var(--docs-text);
+    color: var(--ui-text);
 }
 
 /* The space between the top slot and the content: --spa-layout-gap, with a move when it changes. */
@@ -73,7 +73,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 }
 
 .spa-layout__grid--toc {
-    grid-template-columns: minmax(0, 1fr) var(--docs-toc-width);
+    grid-template-columns: minmax(0, 1fr) var(--ui-toc-width);
 }
 
 .spa-layout__main {
@@ -87,7 +87,7 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
  */
 @media (max-width: 1279.98px) {
     .spa-layout--toc {
-        --docs-bar-height: 44px;
+        --ui-bar-height: 44px;
     }
 
     .spa-layout__grid--toc {
@@ -95,8 +95,8 @@ const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
     }
 
     .spa-layout__bar {
-        margin-left: calc(-1 * var(--docs-gutter));
-        padding-left: var(--docs-gutter);
+        margin-left: calc(-1 * var(--ui-gutter));
+        padding-left: var(--ui-gutter);
     }
 
     .spa-layout__bar--empty {

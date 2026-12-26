@@ -3,7 +3,7 @@
         v-model="open"
         :location="location"
         :offset="6"
-        transition="docs-fade"
+        transition="ui-fade"
         :close-on-content-click="closeOnContentClick"
         :attach="attach"
     >
@@ -18,7 +18,7 @@
             :is="tag"
             :id="menuId"
             ref="menu"
-            :class="['docs-menu', menuClass]"
+            :class="['ui-menu', menuClass]"
             :role="menuRole"
             :aria-label="menuLabel"
             :style="minWidth === undefined ? undefined : { minWidth: `${minWidth}px` }"
@@ -33,11 +33,11 @@
 import { nextTick, useTemplateRef, watch } from "vue";
 
 /**
- * A menu that opens below a button, as one surface in the look of the docs menus. The page gives the button and the
- * items, with the classes docs-menu__item and docs-menu__item--current. The menu is at least as wide as the button,
- * and at most as wide as the window. It opens with the focus on the current item, or else on the first one; the arrow
- * keys, Home and End move through the items, and round in a menu of choices (the role "menu"). In a menu without items,
- * those keys scroll it.
+ * A menu that opens below a button, as one surface in the look of all menus. The page gives the button and the items,
+ * with the classes ui-menu__item and ui-menu__item--current. The menu is at least as wide as the button, and at most as
+ * wide as the window. It opens with the focus on the current item, or else on the first one; the arrow keys, Home and
+ * End move through the items, and round in a menu of choices (the role "menu"). In a menu without items, those keys
+ * scroll it.
  */
 const props = withDefaults(defineProps<{
     /** The element of the menu, such as nav for a menu of links. */
@@ -73,13 +73,13 @@ const open = defineModel<boolean>({ default: false });
 
 const menu = useTemplateRef<HTMLElement>("menu");
 
-const items = () => [...(menu.value?.querySelectorAll<HTMLElement>(".docs-menu__item:not([aria-disabled=true])") ?? [])];
+const items = () => [...(menu.value?.querySelectorAll<HTMLElement>(".ui-menu__item:not([aria-disabled=true])") ?? [])];
 
 watch(open, async isOpen => {
     if (isOpen) {
         await nextTick();
         const all = items();
-        const first = all.find(item => item.matches(".docs-menu__item--current")) ?? all[0];
+        const first = all.find(item => item.matches(".ui-menu__item--current")) ?? all[0];
         // The menu gets its place in the next frame; a scroll to the item before that would move the page.
         first?.focus({ preventScroll: true });
         requestAnimationFrame(() => first?.scrollIntoView({ block: "nearest" }));

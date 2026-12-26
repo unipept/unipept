@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
-import mountComponent from "../../../tests/unit/mountComponent";
+import mountComponent from "../../tests/unit/mountComponent";
 import useActiveHeading from "./useActiveHeading";
 
 /** The place of each heading in the window, which happy-dom does not have. */

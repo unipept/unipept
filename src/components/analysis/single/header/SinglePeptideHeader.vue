@@ -1,6 +1,6 @@
 <template>
     <header class="spa-header">
-        <docs-callout
+        <ui-callout
             v-if="assay.cutoffUsed"
             type="warning"
             title="Not all matched proteins"
@@ -9,14 +9,14 @@
                 This peptide matches more proteins than the limit of the Unipept API. The results below use the first
                 {{ formatNumber(assay.proteins.length) }} matched proteins and are possibly not representative.
             </p>
-        </docs-callout>
+        </ui-callout>
 
         <dl class="spa-header__facts">
             <single-peptide-fact label="Lowest common ancestor">
                 <a
                     v-if="lca && lca.id !== 1"
                     :href="ncbiUrl(lca.id)"
-                    class="docs-link"
+                    class="ui-link"
                     target="_blank"
                     rel="noreferrer"
                 >{{ lca.name }}</a>
@@ -58,7 +58,7 @@ import { ncbiUrl } from "@/logic/ontology/taxonomic/Ncbi";
 import { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
 import SinglePeptideLineage from "@/components/analysis/single/header/SinglePeptideLineage.vue";
 import SinglePeptideFact from "@/components/analysis/single/header/SinglePeptideFact.vue";
-import DocsCallout from "@/components/shared/DocsCallout.vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
 
 /** The header of the report of a peptide: a warning when the API limits the matches, and the facts of the result. */
@@ -97,6 +97,6 @@ const annotatedCount = computed(() => peptideData.value?.faCounts.all ?? 0);
     margin-left: 8px;
     font-size: 14px;
     font-weight: 400;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

@@ -8,7 +8,7 @@
             <template #activator="{ props: activator }">
                 <button
                     type="button"
-                    class="docs-section-switcher docs-control docs-control--menu"
+                    class="docs-section-switcher ui-control ui-control--menu"
                     v-bind="activator"
                 >
                     <span
@@ -28,7 +28,7 @@
                     <v-icon
                         icon="mdi-unfold-more-horizontal"
                         size="18"
-                        class="docs-control__toggle"
+                        class="ui-control__toggle"
                     />
                 </button>
             </template>
@@ -36,7 +36,7 @@
                 v-for="other in ordered"
                 :key="other.name"
                 :to="other.path"
-                :class="['docs-menu__item', { 'docs-menu__item--current': other.name === section.name }]"
+                :class="['ui-menu__item', { 'ui-menu__item--current': other.name === section.name }]"
                 :aria-current="other.name === section.name ? 'true' : undefined"
             >
                 <v-icon
@@ -58,7 +58,7 @@
             </router-link>
             <router-link
                 :to="docsHubBreadcrumb.path!"
-                class="docs-menu__item docs-section-switcher__all"
+                class="ui-menu__item docs-section-switcher__all"
             >
                 <v-icon
                     icon="mdi-view-grid-outline"
@@ -94,7 +94,7 @@ const ordered = computed(() => orderDocsSections(props.sections));
     border-radius: 8px;
     font: inherit;
     text-align: left;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     cursor: pointer;
 }
 
@@ -106,8 +106,8 @@ const ordered = computed(() => orderDocsSections(props.sections));
     width: 36px;
     height: 36px;
     border-radius: 8px;
-    background: var(--docs-selected);
-    color: var(--docs-selected-text);
+    background: var(--ui-selected);
+    color: var(--ui-selected-text);
 }
 
 .docs-section-switcher__text {
@@ -119,7 +119,7 @@ const ordered = computed(() => orderDocsSections(props.sections));
 
 .docs-section-switcher__label {
     font-size: 12px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-section-switcher__title {
@@ -130,7 +130,7 @@ const ordered = computed(() => orderDocsSections(props.sections));
 .docs-section-switcher__note {
     font-size: 12px;
     font-weight: 400;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 
 .docs-section-switcher__check {
@@ -140,8 +140,8 @@ const ordered = computed(() => orderDocsSections(props.sections));
 .docs-section-switcher__all {
     margin-top: 4px;
     padding-top: 10px;
-    border-top: 1px solid var(--docs-border);
+    border-top: 1px solid var(--ui-border);
     border-radius: 0 0 6px 6px;
-    color: var(--docs-text-muted);
+    color: var(--ui-text-muted);
 }
 </style>

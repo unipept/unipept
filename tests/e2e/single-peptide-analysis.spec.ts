@@ -455,14 +455,14 @@ test('Single Peptide Analysis marks the links in its tables as the docs do', asy
 
     const ipr = card(page, 'interpro');
     const code = ipr.getByRole('link', {name: 'IPR:020818'});
-    await expect(code).toHaveClass(/docs-link/, {timeout: 30000});
+    await expect(code).toHaveClass(/ui-link/, {timeout: 30000});
     // The page has the shared styles and their tokens, also without a docs page before it
     await expect(code).toHaveCSS('color', 'rgb(143, 91, 0)');
     await expect(code).toHaveAttribute('target', '_blank');
 
     const proteins = card(page, 'proteins');
     const entry = proteins.getByRole('link', {name: 'A0ABR7IJG5'});
-    await expect(entry).toHaveClass(/docs-link/);
+    await expect(entry).toHaveClass(/ui-link/);
     await expect(entry).toHaveAttribute('href', 'https://www.uniprot.org/uniprot/A0ABR7IJG5');
 
     await proteins.getByLabel('Filter the matched proteins').fill('xyz');
@@ -475,7 +475,7 @@ test('Single Peptide Analysis follows a link to a part of the report after the a
     const heading = page.locator('h3#interpro');
     await expect(heading).toBeVisible({timeout: 30000});
     await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(300);
-    await expect(page.locator('.docs-layout__toc .docs-toc__link--active')).toHaveText('InterPro');
+    await expect(page.locator('.ui-layout__toc .page-toc__link--active')).toHaveText('InterPro');
 });
 
 test('Single Peptide Analysis filters the matched proteins', async ({page}) => {
@@ -483,17 +483,17 @@ test('Single Peptide Analysis filters the matched proteins', async ({page}) => {
 
     const proteins = card(page, 'proteins');
     await expect(proteins).toContainText('4 UniProt entries', {timeout: 30000});
-    await expect(proteins.locator('.docs-rows > li')).toHaveCount(4);
+    await expect(proteins.locator('.ui-rows > li')).toHaveCount(4);
     await expect(proteins.getByRole('button', {name: 'Next page'})).toHaveCount(0);
     await proteins.getByLabel('Filter the matched proteins').fill('luti');
-    await expect(proteins.locator('.docs-rows > li')).toHaveCount(1);
+    await expect(proteins.locator('.ui-rows > li')).toHaveCount(1);
 });
 
 test('Single Peptide Analysis shows the annotations of a matched protein', async ({page}) => {
     await page.goto('/spa/MDGTEYIIVK?equate=true');
 
     const proteins = card(page, 'proteins');
-    const row = proteins.locator('.docs-rows > li').filter({hasText: 'A0ABR7IJG5'});
+    const row = proteins.locator('.ui-rows > li').filter({hasText: 'A0ABR7IJG5'});
     await expect(row).toContainText('Blautia difficilis', {timeout: 30000});
     await expect(row.getByRole('img', {name: '5 GO terms'})).toHaveText('GO 5');
     await expect(row.getByRole('img', {name: 'No EC numbers'})).toHaveText('EC');
@@ -510,7 +510,7 @@ test('Single Peptide Analysis shows the annotations of a matched protein', async
     await expect(details.locator('section', {hasText: 'EC numbers'})).toContainText('None');
 
     // A protein without annotations shows the three kinds, each with None
-    const bare = proteins.locator('.docs-rows > li').filter({hasText: 'A0ACT0YYS3'});
+    const bare = proteins.locator('.ui-rows > li').filter({hasText: 'A0ACT0YYS3'});
     await bare.getByRole('button', {name: /^Annotations of/}).click();
     await expect(bare.getByText('None')).toHaveCount(3);
 
@@ -523,7 +523,7 @@ test('Single Peptide Analysis exports all matched proteins as a table', async ({
     await page.goto('/spa/VVGLSTLPEIYEK?equate=true');
 
     const proteins = card(page, 'proteins');
-    await expect(proteins.locator('.docs-rows > li')).toHaveCount(5, {timeout: 60000});
+    await expect(proteins.locator('.ui-rows > li')).toHaveCount(5, {timeout: 60000});
 
     // The menu offers comma, semicolon and tab separated files
     const button = proteins.getByRole('button', {name: 'Download the table'});
@@ -559,7 +559,7 @@ test('Single Peptide Analysis shows the EC number of a matched protein', async (
 
     const proteins = card(page, 'proteins');
     await proteins.getByLabel('Filter the matched proteins').fill('A0A318LRF2', {timeout: 60000});
-    const row = proteins.locator('.docs-rows > li');
+    const row = proteins.locator('.ui-rows > li');
     await expect(row).toHaveCount(1);
     await expect(row.getByRole('img', {name: '1 EC number'})).toHaveText('EC 1');
     await row.getByRole('button', {name: 'Annotations of A0A318LRF2'}).click();
@@ -620,7 +620,7 @@ test('Single Peptide Analysis shows the warning about the limit of the API only 
     const line = (await page.locator('.spa-report__divider').boundingBox())!;
     expect(line.y).toBeGreaterThan((await warning.boundingBox())!.y);
     expect(line.y).toBeLessThan((await page.locator('h2#taxonomy').boundingBox())!.y);
-    expect((await page.locator('.docs-callout').boundingBox())!.width).toBeLessThanOrEqual(720);
+    expect((await page.locator('.ui-callout').boundingBox())!.width).toBeLessThanOrEqual(720);
 });
 
 test('Single Peptide Analysis disables the search and the settings while a peptide is analysed', async ({page}) => {
@@ -689,7 +689,7 @@ test('Single Peptide Analysis enlarges the QuickGO chart in a dialog', async ({p
     await expect(dialog.getByRole('link', {name: 'Open in QuickGO'}))
         .toHaveAttribute('href', `https://www.ebi.ac.uk/QuickGO/annotations?goId=${codes.join(',')}`);
     // The GO codes are the links of the GO list of the page.
-    await expect(tags.first()).toHaveClass(/docs-link/);
+    await expect(tags.first()).toHaveClass(/ui-link/);
 
     // The download menu opens above the dialog with one choice; Escape closes the menu, and then the dialog.
     const button = dialog.getByRole('button', {name: 'Download as image'});
@@ -861,8 +861,8 @@ test('Single Peptide Analysis keeps the search bar from the home page to a resul
     // One h1, the page title, and no heading with the peptide, which is in the search bar
     await expect(page.getByRole('heading', {level: 1})).toHaveText('Single Peptide Analysis');
     await expect(page.getByRole('heading', {name: 'AALTER', exact: true})).toHaveCount(0);
-    await expect(page.locator('.docs-layout__toc')).toBeVisible();
-    const toc = (await page.locator('.docs-layout__toc').boundingBox())!;
+    await expect(page.locator('.ui-layout__toc')).toBeVisible();
+    const toc = (await page.locator('.ui-layout__toc').boundingBox())!;
     expect(Math.abs(toc.y - (await title.boundingBox())!.y)).toBeLessThan(2);
 
     await page.goBack();
@@ -887,19 +887,19 @@ test('Single Peptide Analysis moves On this page into a menu in the bar below 12
     expect((await title.boundingBox())!.y).toBe(loading);
 
     // The bar is at the top of the page, above the title
-    const top = (await page.locator('.docs-layout__bar').boundingBox())!;
+    const top = (await page.locator('.ui-layout__bar').boundingBox())!;
     expect(top.y + top.height).toBeLessThanOrEqual((await title.boundingBox())!.y);
 
-    await expect(page.locator('.docs-layout__toc')).toBeHidden();
-    await page.locator('.docs-layout__bar-toc').click();
-    const menu = page.locator('.docs-layout__toc-menu');
+    await expect(page.locator('.ui-layout__toc')).toBeHidden();
+    await page.locator('.ui-layout__bar-toc').click();
+    const menu = page.locator('.ui-layout__toc-menu');
     await expect(menu).toBeVisible();
     await menu.getByRole('link', {name: 'Matched proteins'}).click();
     await expect(menu).toBeHidden();
     await expect(page).toHaveURL(/\/spa\/MDGTEYIIVK\?equate=true#proteins$/);
 
     // The heading is below the bar, not under it
-    const bar = await page.locator('.docs-layout__bar').boundingBox();
+    const bar = await page.locator('.ui-layout__bar').boundingBox();
     await expect.poll(async () => (await page.locator('#proteins').boundingBox())!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no horizontal scroll').toBe(true);
 });
@@ -968,7 +968,7 @@ test('Single Peptide Analysis shows the GO terms when QuickGO cannot be reached'
 
     const go = card(page, 'go-terms');
     await expect(go.getByText('The QuickGO chart is not available')).toBeVisible({timeout: 30000});
-    await expect(go.locator('.docs-row').first()).toBeVisible();
+    await expect(go.locator('.ui-row').first()).toBeVisible();
 });
 
 test('Single Peptide Analysis finds no match with I and L apart, and searches again with them equated', async ({page}) => {

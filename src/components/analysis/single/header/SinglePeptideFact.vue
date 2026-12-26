@@ -2,7 +2,7 @@
     <div :class="['spa-fact', { 'spa-fact--wide': wide }]">
         <dt
             :id="labelId"
-            class="docs-label"
+            class="ui-label"
         >
             {{ label }}
         </dt>
@@ -39,7 +39,7 @@ withDefaults(defineProps<{
     font-size: 22px;
     font-weight: 600;
     line-height: 1.3;
-    color: var(--docs-text-strong);
+    color: var(--ui-text-strong);
     font-variant-numeric: tabular-nums;
 }
 

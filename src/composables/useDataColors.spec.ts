@@ -5,7 +5,7 @@ import useDataColors from "./useDataColors";
 
 /** The page with the tokens of the site. */
 const pageWithTokens = () => {
-    const css = readFileSync(new URL("../styles/docs-tokens.css", import.meta.url), "utf8");
+    const css = readFileSync(new URL("../styles/ui-tokens.css", import.meta.url), "utf8");
     vi.stubGlobal("document", {});
     vi.stubGlobal("getComputedStyle", () => ({
         getPropertyValue: (name: string) => css.match(new RegExp(`${name}:([^;]*);`))?.[1] ?? ""

@@ -19,7 +19,7 @@ describe("ControlMultiSelect", () => {
 
         expect(names(list, "[role=option]")).toEqual(["family", "genus", "species"]);
         expect(names(list, "[aria-selected=true]")).toEqual(["genus"]);
-        expect(names(list, ".docs-menu__item--current")).toEqual(["genus"]);
+        expect(names(list, ".ui-menu__item--current")).toEqual(["genus"]);
         expect(list.findAll(".mdi-check")).toHaveLength(1);
     });
 
@@ -30,7 +30,7 @@ describe("ControlMultiSelect", () => {
 
         await species.trigger("click");
         expect(mounted.props.modelValue).toEqual(["genus", "species"]);
-        expect(names(list, ".docs-menu__item--current")).toEqual(["genus", "species"]);
+        expect(names(list, ".ui-menu__item--current")).toEqual(["genus", "species"]);
 
         await species.trigger("click");
         expect(mounted.props.modelValue).toEqual(["genus"]);

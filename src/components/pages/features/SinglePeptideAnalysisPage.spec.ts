@@ -107,7 +107,7 @@ describe("SinglePeptideAnalysisPage", () => {
     it("takes away the progress and On this page with the report that is left", async () => {
         const { page, go, progress, field } = await mountPage("/spa/AALTER");
         await vi.advanceTimersByTimeAsync(300);
-        expect(page.find(".docs-toc__link").exists()).toBe(true);
+        expect(page.find(".page-toc__link").exists()).toBe(true);
         expect(field()).toBe("AALTER");
         expect(page.find(".control-field--large").exists()).toBe(false);
 
@@ -115,7 +115,7 @@ describe("SinglePeptideAnalysisPage", () => {
         await vi.advanceTimersByTimeAsync(300);
 
         expect(progress()).toBe(false);
-        expect(page.find(".docs-toc__link").exists()).toBe(false);
+        expect(page.find(".page-toc__link").exists()).toBe(false);
         expect(field()).toBe("");
         expect(page.find(".control-field--large").exists()).toBe(true);
     });

@@ -38,7 +38,7 @@ describe("SinglePeptideInterproCard", () => {
 
         expect(page.get("h3#interpro").text()).toBe("InterPro");
         expect(page.get(".report-card__result").text()).toBe("4 proteins · 3 entries");
-        expect(names(page, ".docs-row a")).toEqual(["IPR:020818", "IPR:011032", "IPR:037124"]);
+        expect(names(page, ".ui-row a")).toEqual(["IPR:020818", "IPR:011032", "IPR:037124"]);
         expect(names(page, ".ranked-terms__detail")).toEqual(["family", "homologous superfamily", "homologous superfamily"]);
     });
 
