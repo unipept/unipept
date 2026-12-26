@@ -1,4 +1,5 @@
 import {test, expect} from './fixtures';
+import {openProject} from './openProject';
 
 const PEPT2DATA = /\/mpa\/pept2/;
 const PATHWAYPILOT = 'https://pathwaypilot.ugent.be/**';
@@ -51,11 +52,8 @@ test('Metaproteomics Analysis / An outdated analysis can be started again, and p
     test.setTimeout(300000);
     await page.route(PATHWAYPILOT, route => route.abort());
 
-    await page.goto('/mpa');
-    await page.setInputFiles('input[accept=".unipept"]', 'tests/e2e/resources/project_v6_3_4.unipept');
-    await page.locator('.v-dialog', {hasText: 'Upload project'}).getByRole('button', {name: 'Upload project'}).click();
-    // The upgrade of an older project asks the API for all peptides in batches, one after the other
-    await expect(page.getByText('Analysis outdated')).toBeVisible({timeout: 120000});
+    await openProject(page, '6_3_4');
+    await expect(page.getByText('Analysis outdated')).toBeVisible({timeout: 60000});
 
     await page.getByRole('tab', {name: /PathwayPilot/}).click();
     const failure = page.getByRole('alert').filter({hasText: 'Failed to load pathway data'});
