@@ -4,6 +4,9 @@ import {openProject} from './openProject';
 
 const CSV_HEADER = ['peptide', 'peptide_count', 'taxon_id', 'taxon_rank', 'taxon_name', 'pathways', 'pathway_names'];
 
+// These long tests take about 5 minutes in WebKit on GitHub, where four tests share one machine
+const TIME_LIMIT = 600000;
+
 async function openOldProject(page: Page) {
     // Without the File System Access API, the CSV export falls back to a regular download.
     await page.addInitScript(() => {
@@ -204,7 +207,7 @@ async function checkVisualization(page: Page, selection: Locator, legend: string
 }
 
 test('PathwayPilot / Single analysis: select, filter and visualize a pathway', async ({page}) => {
-    test.setTimeout(300000);
+    test.setTimeout(TIME_LIMIT);
     page.setDefaultTimeout(30000);
 
     await openOldProject(page);
@@ -247,7 +250,7 @@ test('PathwayPilot / Single analysis: select, filter and visualize a pathway', a
 });
 
 test('PathwayPilot / Comparative analysis: select, filter and visualize a pathway', async ({page}) => {
-    test.setTimeout(300000);
+    test.setTimeout(TIME_LIMIT);
     page.setDefaultTimeout(30000);
 
     await openOldProject(page);
