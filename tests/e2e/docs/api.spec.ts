@@ -1,5 +1,5 @@
 import {test, expect} from '../fixtures';
-import type {Page, Request} from '@playwright/test';
+import type {Locator, Page, Request} from '@playwright/test';
 
 /** Answers every request to the API with `body`, and keeps the requests that were sent. */
 async function mockApi(page: Page, body: unknown, status = 200): Promise<Request[]> {
@@ -20,7 +20,7 @@ const response = (page: Page) => page.locator('.api-response');
 
 /** Chooses `title` in the request picker. */
 async function pick(page: Page, title: string) {
-    await page.locator('.api-panel__picker .v-field').click();
+    await page.locator('.api-panel__picker button').click();
     await page.getByRole('option', {name: title}).click();
 }
 
@@ -40,8 +40,8 @@ test.describe('API reference', () => {
         await mockApi(page, []);
         await open(page, '/apidocs/pept2lca');
 
-        await page.locator('.api-panel__picker .v-field').click();
-        await expect(page.locator('.v-list-subheader', {hasText: 'Examples'})).toBeVisible();
+        await page.locator('.api-panel__picker button').click();
+        await expect(page.locator('.docs-menu__heading', {hasText: 'Examples'})).toBeVisible();
         await expect(page.getByRole('option')).toHaveText(['One peptide', 'Multiple peptides', 'Equating I and L', 'With the lineage', 'With lineage names', 'Your own input…']);
     });
 
@@ -57,6 +57,32 @@ test.describe('API reference', () => {
         await expect.poll(() => requests.length).toBe(1);
         expect(requests[0].method()).toBe('POST');
         expect(decodeURIComponent(requests[0].postData() ?? '')).toBe('counts[817]=1&counts[329854]=1');
+    });
+
+    test('opens each menu 6 px below its button, with only the chosen item in amber', async ({page}) => {
+        await mockApi(page, []);
+        await open(page, '/apidocs/taxonomy');
+        const menu = page.locator('.v-overlay--active .v-overlay__content');
+        const expectGap = (button: Locator) => expect.poll(async () => {
+            const [above, below] = [(await button.boundingBox())!, (await menu.boundingBox())!];
+            // The browser puts a menu on a whole pixel, and its button can be between two pixels
+            return Math.abs(below.y - above.y - above.height - 6);
+        }).toBeLessThan(1);
+
+        for (const button of [page.locator('.api-panel__picker button'), page.locator('button.docs-section-switcher')]) {
+            await button.click();
+            await page.mouse.move(0, 0);
+            await expect(button).toHaveCSS('background-color', 'rgb(243, 246, 250)');
+            await expect(menu.locator('[aria-current], [aria-selected=true]')).toHaveCSS('background-color', 'rgb(255, 244, 214)');
+            await expectGap(button);
+            await page.keyboard.press('Escape');
+            await expect(menu).toHaveCount(0);
+        }
+
+        await pick(page, 'Your own input…');
+        const ranks = page.locator('.api-panel__form .v-select .v-field');
+        await ranks.click();
+        await expectGap(ranks);
     });
 
     test('sends a choice of ranks for descendants_ranks', async ({page}) => {

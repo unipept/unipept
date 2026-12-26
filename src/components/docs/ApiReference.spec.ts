@@ -70,7 +70,7 @@ describe("ApiReference", () => {
     it("chooses the first example and shows its request", async () => {
         const html = await render(ApiReference, { api });
 
-        expect(html).toMatch(/v-select__selection-text[^>]*>\s*One peptide/);
+        expect(html).toMatch(/control-select__text[^>]*>\s*One peptide/);
         expect(html).toContain("<p>The LCA of AALTER.</p>");
         expect(html).toContain("api.unipept.ugent.be/api/v2/pept2lca \\\n  -d &#39;input[]=AALTER&#39;");
         expect(html).toContain("Try it ▶");
