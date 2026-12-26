@@ -1,10 +1,12 @@
 /*
- * Colours of the docs pages, also of the search dialog, which is outside the layout.
+ * Colours of the docs pages and the single peptide pages, also of the search dialog, which is outside the layout.
  * A colour shows what an element does:
- * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, and for the
- *   focus outline.
+ * - Action: the solid amber of the Vuetify theme, for the one primary action of a view, such as Search, for the
+ *   progress of that action, such as the line on the search bar while a peptide is analysed, and for the focus
+ *   outline.
  * - Selection and navigation: a soft amber background or amber text, for the active item of segments, a chip or a
  *   menu, and for links. A field has a grey border, darker under the pointer; the focus does not change it.
+ * - Data: a blue ramp, for bars, charts and other data graphics.
  * - Status: the colours of the callouts, for warnings, errors and information only.
  * Everything else is grey.
  */
@@ -66,6 +68,16 @@
     --docs-json-string: #bef264;
     --docs-json-number: #fdba74;
     --docs-json-literal: #f9a8d4;
+
+    /*
+     * Data graphics, such as the bars of a ranking: the blue of the strongest cells of the taxonomy icicle, a little
+     * darker so that a thin bar stands out from its track, and the lightest blue of the icicle. Text on the soft blue
+     * is dark blue, and text on the strong blue is dark.
+     */
+    --docs-data: #5f8dc0;
+    --docs-data-soft: #e1e9f4;
+    --docs-data-text: #24507f;
+    --docs-on-data: #111827;
 
     --docs-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
@@ -695,6 +707,19 @@ button.docs-menu__item {
     background: rgb(var(--v-theme-mainBody));
 }
 
+/* Below 1280 px "On this page" is a menu in the bar, not a column. The bar reaches the right edge of the page. */
+@media (max-width: 1279.98px) {
+    .docs-layout__toc {
+        display: none;
+    }
+
+    .docs-layout__bar {
+        display: flex;
+        margin-right: calc(-1 * var(--docs-gutter));
+        padding-right: var(--docs-gutter);
+    }
+}
+
 .docs-layout__bar-button {
     display: inline-flex;
     align-items: center;
@@ -737,4 +762,64 @@ button.docs-menu__item {
     text-align: left;
     color: var(--docs-link);
     cursor: pointer;
+}
+
+/*
+ * Content that folds away: its height goes to zero and it fades out. A folded box keeps its content, hidden, also from
+ * the keyboard and screen readers. Without motion, the content goes at once.
+ */
+.docs-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+
+.docs-fold > * {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.docs-fold--closed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+}
+
+.docs-fold--closed > * {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .docs-fold {
+        transition: grid-template-rows 0.3s ease, opacity 0.15s ease;
+    }
+
+    .docs-fold > * {
+        transition: visibility 0s;
+    }
+
+    .docs-fold--closed > * {
+        transition-delay: 0.3s;
+    }
+}
+
+/* Content that fades in when it appears, such as a report in the place of the empty space of its analysis. */
+@media (prefers-reduced-motion: no-preference) {
+    .docs-fade-in {
+        animation: docs-fade-in 0.2s ease;
+    }
+}
+
+@keyframes docs-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* A small label above a group, such as "What you get" above the tiles. */
+.docs-label {
+    margin: 0;
+    color: var(--docs-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
