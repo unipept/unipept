@@ -224,7 +224,8 @@ const MIN_CHART_HEIGHT = 240;
 /**
  * The largest height of the large chart, so that the whole dialog fits in the window without a scroll: the height of
  * the window, less the margins and everything in the dialog besides the chart, measured as laid out (the header and
- * the term rows can wrap). The chart keeps its aspect ratio and is never larger than its file.
+ * the term rows can wrap). These heights do not depend on the scale of the dialog while it opens. The chart keeps its
+ * aspect ratio and is never larger than its file.
  */
 const imageHeight = ref<number>();
 const fit = () => {
@@ -233,7 +234,7 @@ const fit = () => {
     }
     const borders = dialog.value.offsetHeight - dialog.value.clientHeight;
     const content = head.value.offsetHeight + body.value.scrollHeight + foot.value.offsetHeight + borders;
-    const others = content - image.value.getBoundingClientRect().height;
+    const others = content - image.value.offsetHeight;
     imageHeight.value = Math.max(MIN_CHART_HEIGHT, Math.floor(window.innerHeight - 2 * DIALOG_MARGIN - others));
 };
 useEventListener(window, "resize", fit);

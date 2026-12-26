@@ -13,6 +13,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# From quick to slow: the browser tests start only when all other jobs passed.
 jobs:
   lint:
     name: Lint
@@ -42,6 +43,7 @@ jobs:
 
   test:
     name: Test
+    needs: [lint, typecheck]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -63,6 +65,7 @@ jobs:
 
   build:
     name: Build
+    needs: [lint, typecheck]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -74,10 +77,15 @@ jobs:
       - run: yarn install --frozen-lockfile
       - run: yarn build
 
-  e2e:
-    name: E2E
+  e2e-browser:
+    name: E2E (${{ matrix.browser }})
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -90,12 +98,23 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
-      - run: yarn playwright install --with-deps chromium
-      - run: yarn test:e2e
+          key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ matrix.browser }}
+      - run: yarn playwright install --with-deps ${{ matrix.browser }}
+      - run: yarn test:e2e --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 30
+
+  # The required check. It always runs, because GitHub accepts a skipped check as passed.
+  e2e:
+    name: E2E
+    needs: e2e-browser
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the tests passed in every browser
+        run: test "${{ needs.e2e-browser.result }}" = success

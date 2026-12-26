@@ -69,6 +69,26 @@ describe("SinglePeptideGoChart", () => {
         expect(process).toHaveBeenCalledTimes(2);
     });
 
+    it("fits the chart in the window, also when it loads while the dialog is still scaled", async () => {
+        const HEIGHTS: Record<string, number> = { head: 60, foot: 40, image: 1000 };
+        const heightOf = (element: Element) => HEIGHTS[element.className.replace("spa-go-chart__", "")] ?? 0;
+        vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+            return heightOf(this);
+        });
+        vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(1100);
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+            return new DOMRect(0, 0, 0, heightOf(this) * 0.9);
+        });
+        answers(async () => small, async () => large);
+        const { page } = await mountChart();
+        await enlarge(page);
+
+        await page.get(".spa-go-chart__image").trigger("load");
+
+        // The window, less 16 px above and below, the header, the footer and the 100 px around the chart
+        expect(page.get<HTMLElement>(".spa-go-chart__image").element.style.maxHeight).toBe(`${window.innerHeight - 32 - 60 - 40 - 100}px`);
+    });
+
     it("saves the large chart as a PNG", async () => {
         answers(async () => small, async () => large);
         const { page } = await mountChart();

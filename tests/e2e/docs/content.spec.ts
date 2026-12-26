@@ -6,8 +6,11 @@ test.describe('Documentation content', () => {
         await page.goto('/apidocs');
     });
 
-    test('copies only the commands of a terminal session', async ({page, context}) => {
-        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    test('copies only the commands of a terminal session', async ({page, context, browserName}) => {
+        // Firefox needs no permission for the clipboard, and WebKit has one only for reading
+        if (browserName !== 'firefox') {
+            await context.grantPermissions(browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write']);
+        }
         const button = page.locator('.vp-doc button.copy').first();
 
         await button.click();
