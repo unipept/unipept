@@ -3,6 +3,7 @@ import { vi } from "vitest";
 export interface MockRoute {
     method?: "GET" | "POST";
     url: string | RegExp;
+    /** The answer, or a function that gives it for the JSON body of the request. */
     response: unknown;
     status?: number;
     statusText?: string;
@@ -35,7 +36,8 @@ export function mockFetch(routes: MockRoute[]) {
             throw new Error(`No mocked response for ${method} ${url}`);
         }
 
-        const text = typeof route.response === "string" ? route.response : JSON.stringify(route.response);
+        const response = typeof route.response === "function" ? route.response(JSON.parse(body!)) : route.response;
+        const text = typeof response === "string" ? response : JSON.stringify(response);
         return new Response(text, { status: route.status ?? 200, statusText: route.statusText });
     });
 

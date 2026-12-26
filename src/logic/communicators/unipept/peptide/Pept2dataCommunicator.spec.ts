@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import Pept2dataCommunicator from "./Pept2dataCommunicator";
+import { mockFetch, postBodies } from "../../../../../tests/unit/fetchMock";
+
+const API = "https://api.example.org";
+const settings = { equate_il: true, tryptic: false, filter: { taxa: [816] } };
+
+/** An API that finds every peptide. */
+const mockApi = () => mockFetch([{
+    method: "POST",
+    url: `${API}/mpa/pept2data`,
+    response: ({ peptides }: { peptides: string[] }) => ({ peptides: peptides.map(sequence => ({ sequence })) })
+}]);
+
+const process = async (peptides: string[], parallelRequests?: number) => {
+    const sequences: string[] = [];
+    await new Pept2dataCommunicator(API, 2, parallelRequests)
+        .process(peptides, settings, response => sequences.push(response.sequence));
+    return sequences;
+};
+
+describe("Pept2dataCommunicator", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("splits the peptides in batches and gives all responses", async () => {
+        const { requests } = mockApi();
+
+        expect((await process(["A", "B", "C", "D", "E"])).sort()).toEqual(["A", "B", "C", "D", "E"]);
+        expect(postBodies(requests)).toEqual([
+            { peptides: ["A", "B"], ...settings },
+            { peptides: ["C", "D"], ...settings },
+            { peptides: ["E"], ...settings }
+        ]);
+    });
+
+    it("sends no more requests at once than allowed", async () => {
+        const { fetch } = mockApi();
+        const answer = fetch.getMockImplementation()!;
+        let atOnce = 0, most = 0;
+        fetch.mockImplementation(async (...request) => {
+            most = Math.max(most, ++atOnce);
+            await new Promise(resolve => setTimeout(resolve));
+            atOnce--;
+            return answer(...request);
+        });
+
+        await process(Array.from({ length: 12 }, (_, i) => `${i}`), 3);
+
+        expect(fetch).toHaveBeenCalledTimes(6);
+        expect(most).toBe(3);
+    });
+
+    it("rejects when a request fails", async () => {
+        mockFetch([{ method: "POST", url: `${API}/mpa/pept2data`, response: "", status: 500 }]);
+
+        await expect(process(["A"])).rejects.toThrow("Request failed: 500");
+    });
+});

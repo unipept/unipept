@@ -25,6 +25,13 @@ describe("TaxonRanks", () => {
         expect(ranks.phylum[815]).toBe(976);
     });
 
+    it("finds the family of a species when only a strain of it is given", () => {
+        const ranks = new TaxonRanks([{ id: 272559, lineage: lineage(bacteroidesFragilis) }]);
+
+        expect(ranks.family[817]).toBe(815);
+        expect(ranks.species[817]).toBe(UNKNOWN);
+    });
+
     it("gives 0 for a rank that a taxon does not have", () => {
         const ranks = new TaxonRanks([{ id: 816, lineage: lineage({ ...bacteroidesFragilis, [NcbiRank.Species]: undefined }) }]);
 
