@@ -3,7 +3,8 @@ import { speciesAmounts } from "./SpeciesAmounts";
 
 /** The amounts per species of peptides that are given as their species and their amount in each sample. */
 const amountsOf = (...peptides: [species: number[], amounts: number[]][]) => {
-    const result = speciesAmounts(peptides.map(([species]) => species), peptides.map(([, amounts]) => amounts));
+    const result = speciesAmounts(peptides.map(([species, amounts]) =>
+        ({ species, amounts: Float64Array.from(amounts) })));
     return Object.fromEntries([...result].map(([species, amounts]) => [species, [...amounts]]));
 };
 
@@ -13,6 +14,15 @@ describe("speciesAmounts", () => {
         expect(amountsOf([[1], [20]], [[1], [40]], [[2], [10]], [[1, 2], [100]])).toEqual({
             1: [60 + 75],
             2: [10 + 25]
+        });
+    });
+
+    it("divides a peptide that three species share, also when some have no own amount in the sample", () => {
+        expect(amountsOf([[1], [2, 0]], [[3], [1, 0]], [[4], [5, 5]], [[1, 2, 3], [9, 9]])).toEqual({
+            1: [2 + 6, 3],
+            2: [0, 3],
+            3: [1 + 3, 3],
+            4: [5, 5]
         });
     });
 

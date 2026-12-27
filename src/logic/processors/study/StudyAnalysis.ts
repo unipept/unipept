@@ -124,9 +124,7 @@ function calculateStudy(
         annotations: vote.annotationsOf({ fa, taxa_fa: taxa_fa! }),
         amounts: amounts.get(sequence)!
     }));
-    const species = speciesAmounts(
-        peptides.map(peptide => peptide.species), peptides.map(peptide => peptide.amounts)
-    );
+    const species = speciesAmounts(peptides);
     return {
         peptides,
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),
