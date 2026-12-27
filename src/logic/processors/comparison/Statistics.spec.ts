@@ -15,6 +15,11 @@ describe("welchTest", () => {
         expect(result.pValue).toBeCloseTo(pValue, 8);
     });
 
+    it("is exact for a very small p-value", () => {
+        const { pValue } = welchTest([1, 2, 3, 4, 5, 6, 7, 8], [21, 22, 23, 24, 25, 26, 27, 28]);
+        expect(pValue / 1.6458254017e-10).toBeCloseTo(1, 8);
+    });
+
     it("gives the opposite change with the same p-value when the groups are swapped", () => {
         const result = welchTest([1, 4, 2.5, 3], [2, 9, 6]);
         const swapped = welchTest([2, 9, 6], [1, 4, 2.5, 3]);

@@ -31,15 +31,18 @@ describe("GroupComparison.changes", () => {
 
     it("calls a change clear from 1.5 times on", () => {
         const clear = (row: number[]) => comparison.changes([["row", row]])[0].isClear;
-        expect(clear([60, 61, 62, 100, 99, 98])).toBe(true);
-        expect(clear([60, 61, 62, 87, 86, 85])).toBe(false);
+        expect(clear([300, 300.5, 301, 452.5, 452, 453])).toBe(true);
+        expect(clear([300, 300.5, 301, 447.5, 447, 448])).toBe(false);
     });
 
-    it("does not call a change clear with a p-value just above 0.05", () => {
-        const [change] = comparison.changes([["row", [20, 30, 25, 40, 80, 45]]]);
-        expect(change.pValue).toBeCloseTo(0.052, 3);
+    it.each([
+        { row: [20, 30, 25, 40, 80, 45], pValue: 0.052, isClear: false },
+        { row: [20, 30, 25, 41, 80, 45], pValue: 0.048, isClear: true }
+    ])("calls a change clear with a p-value up to 0.05: $pValue", ({ row, pValue, isClear }) => {
+        const [change] = comparison.changes([["row", row]]);
+        expect(change.pValue).toBeCloseTo(pValue, 3);
         expect(change.change).toBeGreaterThan(1);
-        expect(change.isClear).toBe(false);
+        expect(change.isClear).toBe(isClear);
     });
 
     it("adds half a spectrum to every amount, in a sample of average size", () => {
@@ -147,12 +150,31 @@ describe("GroupComparison.beyondFamily", () => {
     });
 
     it("needs the summed amounts to change at least half as much", () => {
-        // The largest peptide of the enzyme stays the same, so the sum changes less than half as much
+        // One peptide of the enzyme stays the same. The larger it is, the less the sum changes
+        const compareWith = (amount: number) => {
+            const peptides = familyWith({ enzyme: 3 });
+            peptides[0].amounts = Array(8).fill(amount);
+            return compare(peptides)[0];
+        };
+        expect(compareWith(180)).toMatchObject({ change: compareWith(200).change, isClear: true });
+        expect(compareWith(200).isClear).toBe(false);
+    });
+
+    it("needs a lower p-value when there is more to compare", () => {
         const peptides = familyWith({ enzyme: 3 });
-        peptides[0].amounts = Array(8).fill(400);
-        const [change] = compare(peptides);
-        expect(change.change).toBeGreaterThan(1);
-        expect(change.isClear).toBe(false);
+        for (const peptide of peptides.slice(0, 10)) {
+            peptide.amounts = Array.from(peptide.amounts, (amount, i) => amount * [1, 1, 1, 1, 1.5, 0.4, 1, 1][i]);
+        }
+        expect(compare(peptides)[0]).toMatchObject({ annotation: ENZYME, isClear: true });
+        peptides.slice(10).forEach((peptide, i) => peptide.annotations = [`other ${i % 6}`]);
+        expect(compare(peptides).find(change => change.annotation === ENZYME)!.isClear).toBe(false);
+    });
+
+    it("adds half a spectrum to the amounts of every peptide", () => {
+        const peptides = familyWith({}).map((peptide, i) => ({
+            ...peptide, amounts: i < 10 ? [0, 0, 0, 0, 4, 4, 4, 4] : Array(8).fill(20)
+        }));
+        expect(compare(peptides)[0].change).toBeCloseTo(Math.log2(4.5 / 0.5), 12);
     });
 
     it("leaves out small families and annotations with few peptides", () => {

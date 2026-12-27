@@ -36,8 +36,10 @@ export interface FamilyPeptide {
 }
 
 /**
- * The change is a logarithm, on top of that of the family. Its direction is more reliable than its size, and it is less
- * certain when the family itself changes a lot.
+ * The change is a logarithm, on top of that of the family. Its direction is more reliable than its size.
+ *
+ * It is less certain when the family itself changes a lot, or when the samples of one group are much larger. The changes
+ * of rare peptides are then measured too small, so an annotation with rare peptides seems to differ from its family.
  */
 export interface AnnotationChange extends TestResult {
     family: NcbiId;
@@ -152,8 +154,7 @@ export default class GroupComparison {
                 }
                 const result = this.test(this.medians(own).map((median, i) => median - familyMedians[i]));
                 const { change: changeOfSum } = this.test(this.logSums(own).map((sum, i) => sum - familySums[i]));
-                const isConfirmed = Math.sign(changeOfSum) === Math.sign(result.change)
-                    && Math.abs(changeOfSum) >= Math.abs(result.change) / 2;
+                const isConfirmed = changeOfSum / result.change >= 0.5;
                 changes.push({ family, annotation, ...result, familyChange, peptides: measured, isConfirmed });
             }
         }
