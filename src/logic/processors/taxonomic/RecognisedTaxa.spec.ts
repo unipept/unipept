@@ -148,6 +148,9 @@ describe("RecognisedTaxa", () => {
 
             expect(taxa.place([2, 1])).toEqual({ species: [1, 2], family: 100 });
             expect(taxa.place([2])).toEqual({ species: [], family: 0 });
+
+            const withOtherFamily = recognised([...peptides(5, 1), ...peptides(95, 1, 2), ...peptides(5, 4)]);
+            expect(withOtherFamily.place([2, 4])).toEqual({ species: [2, 4], family: 0 });
         });
 
         it("trusts a stand-in for its family, not for its species", () => {
@@ -161,6 +164,8 @@ describe("RecognisedTaxa", () => {
             const taxa = recognised([...peptides(5, 1, 3), ...peptides(5, 4)], peptides(5, 4));
 
             expect(taxa.place([1, 3])).toEqual({ species: [], family: 100 });
+            // Taxon 10 is a genus, so it has no species
+            expect(taxa.place([10])).toEqual({ species: [], family: 100 });
             expect(taxa.place([1, 4])).toEqual({ species: [], family: 0 });
             expect(taxa.place([])).toEqual({ species: [], family: 0 });
         });

@@ -21,8 +21,8 @@ export default class TaxonRanks {
     public readonly phylum: Int32Array;
 
     /**
-     * Give all taxa of the peptides. A taxon that is missing here is ignored later, so that a shared peptide can seem to
-     * point to one species.
+     * Give all taxa of the peptides. A taxon that is missing here is ignored later, so that a shared peptide can seem
+     * to point to one species.
      */
     constructor(taxa: Pick<NcbiTaxon, "id" | "lineage">[]) {
         const size = taxa.reduce((max, { id, lineage }) => Math.max(max, id, ...lineage.map(lineageTaxon)), 0) + 1;
