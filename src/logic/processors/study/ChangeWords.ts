@@ -1,5 +1,9 @@
 import { formatNumber } from "@/logic/utils/Formatting";
 
+/** The answer of a page that needs a test. */
+export const TOO_SMALL_TEXT =
+    "The groups are too small to tell which changes are clear. That needs at least three samples in each group.";
+
 /** Below this p-value, only that it is smaller is given. */
 const SMALLEST_P_VALUE = 1e-4;
 const SMALLEST_SHARE = 1e-4;
@@ -65,6 +69,20 @@ export function verdictText(result?: { isClear: boolean }): string {
 /** How often chance alone gives a difference that is at least this large. */
 export function chanceText(pValue: number): string {
     return `By chance alone, a difference like this comes up ${studiesText(pValue)} (${pValueText(pValue)}).`;
+}
+
+/** How often two reasons that are equally large would seem to differ at least this much. */
+export function reasonChanceText(pValue: number): string {
+    return "If both reasons were equally large, a difference like this would come up "
+        + `${studiesText(pValue)} (${pValueText(pValue)}).`;
+}
+
+/** A part of a change of the share, for example "+1.8 of every 100 proteins". */
+export function partText(part: number): string {
+    if (Math.abs(part) < SMALLEST_SHARE) {
+        return `${part === 0 ? "0" : "less than 0.01"} of every 100 proteins`;
+    }
+    return `${part > 0 ? "+" : "−"}${twoDigits(100 * Math.abs(part))} of every 100 proteins`;
 }
 
 /** The p-value after the correction for the number of tests, with the limit that a clear change must pass. */

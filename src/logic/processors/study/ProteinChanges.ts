@@ -4,6 +4,7 @@ import { UNKNOWN } from "@/logic/ontology/taxonomic/TaxonRanks";
 import type { AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
 import { mainEnzyme } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
+import { addUp } from "./SampleRows";
 import { groupSimilarSets } from "./SimilarSets";
 import type { StudyPeptide } from "./StudyAnalysis";
 import { sampleShares } from "./StudyParts";
@@ -78,14 +79,15 @@ export function proteinChanges(
 
     return [...d3.group(clear, ({ family }) => family)].flatMap(([family, ofFamily]) => {
         const members = seen.get(family)!;
-        const totals = addUp(members.map(({ amounts }) => amounts));
+        const samples = members[0].amounts.length;
+        const totals = addUp(samples, members.map(({ amounts }) => amounts));
         const holders = holdersOf(members);
 
         const describe = (change: typeof ofFamily[number]): FunctionChange => {
             const own = holders.get(change.annotation)!.map(i => members[i]);
             return {
                 ...change,
-                ...sampleShares(addUp(own.map(({ amounts }) => amounts)), totals, first, second),
+                ...sampleShares(addUp(samples, own.map(({ amounts }) => amounts)), totals, first, second),
                 allPeptides: own.length,
                 makers: makersOf(own, amountsPerSpecies, amounts =>
                     sampleShares(amounts, totals, first, second).averages),
@@ -128,7 +130,7 @@ function makersOf(
     const rows = peptides.flatMap((peptide): [NcbiId, Float64Array][] =>
         peptide.species.length > 0 ? amountsPerSpecies(peptide) : [[UNKNOWN, peptide.amounts]]);
     const parts = d3.rollups(
-        rows, ofSpecies => averagesOf(addUp(ofSpecies.map(([, amounts]) => amounts))), ([species]) => species
+        rows, ofSpecies => averagesOf(addUp(peptides[0].amounts.length, ofSpecies.map(([, amounts]) => amounts))), ([species]) => species
     );
     const totals = [0, 1].map(group => d3.sum(parts, ([, averages]) => averages[group]));
     // Each group tells who makes it there, unless it has almost nothing
@@ -143,10 +145,4 @@ function makersOf(
         second: second === UNKNOWN ? undefined : second,
         isUnknown: first === UNKNOWN && second === UNKNOWN
     };
-}
-
-function addUp(rows: Float64Array[]): Float64Array {
-    const sums = new Float64Array(rows[0].length);
-    rows.forEach(row => row.forEach((amount, sample) => sums[sample] += amount));
-    return sums;
 }

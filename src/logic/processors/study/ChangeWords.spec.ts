@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { chanceText, correctionText, identityText, shareText, sizeText, timesText, verdictText } from "./ChangeWords";
+import {
+    chanceText, correctionText, identityText, partText, reasonChanceText, shareText, sizeText, timesText, verdictText
+} from "./ChangeWords";
 
 describe("shareText", () => {
     it.each([
@@ -50,6 +52,21 @@ describe("correctionText", () => {
         expect(correctionText("4 species", 0.0502)).toContain("p\u00a0=\u00a00.0502.");
         expect(correctionText("4 species", 0.0498)).toContain("p\u00a0=\u00a00.0498.");
         expect(correctionText("4 species", 0.05)).toContain("p\u00a0=\u00a00.050.");
+    });
+});
+
+describe("reasonChanceText", () => {
+    it("tells how rare a difference between two equal reasons is", () => {
+        expect(reasonChanceText(0.0056)).toBe("If both reasons were equally large, a difference like this would come up "
+            + "in about 1 of 180 studies (p\u00a0=\u00a00.0056).");
+    });
+});
+
+describe("partText", () => {
+    it.each([
+        [0.0179, "+1.8"], [-0.0013, "−0.13"], [0.21, "+21"], [0.0001, "+0.010"], [-0.00009, "less than 0.01"], [0, "0"]
+    ])("writes %d as %s of every 100 proteins", (part, text) => {
+        expect(partText(part)).toBe(`${text} of every 100 proteins`);
     });
 });
 

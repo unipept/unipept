@@ -2,7 +2,7 @@
     <study-page title="What changed?">
         <template #answer>
             <template v-if="!study.canTest">
-                The groups are too small to tell which changes are clear. That needs at least three samples in each group.
+                {{ TOO_SMALL_TEXT }}
             </template>
             <template v-else-if="proteins.length === 0">
                 <strong>No clear changes.</strong> That does not mean that nothing changes. With few samples, or samples
@@ -14,21 +14,7 @@
             </template>
         </template>
 
-        <ui-callout
-            v-if="study.canTest && study.lacksPathways"
-            type="warning"
-        >
-            <p>
-                The pathways could not be loaded, so they are not in this comparison.
-                <button
-                    type="button"
-                    class="ui-link"
-                    @click="study.compare()"
-                >
-                    Try again
-                </button>
-            </p>
-        </ui-callout>
+        <pathways-missing />
         <template v-if="proteins.length > 0">
             <p
                 v-if="isLoading"
@@ -64,12 +50,13 @@ import ChangesCard from "@/components/analysis/study/changed/ChangesCard.vue";
 import { changesTable } from "@/components/analysis/study/changed/changesTable";
 import FamilyBalance from "@/components/analysis/study/changed/FamilyBalance.vue";
 import type { ShownChange, ShownMakers } from "@/components/analysis/study/changed/ShownChange";
+import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import UiCallout from "@/components/shared/UiCallout.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import useCsvDownload, { tableFileName } from "@/composables/useCsvDownload";
 import type { TableFormat } from "@/composables/useCsvDownload";
+import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
 import { ANNOTATION_KINDS } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind, Makers } from "@/logic/processors/study/ProteinChanges";

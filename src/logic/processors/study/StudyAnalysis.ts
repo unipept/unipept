@@ -10,6 +10,7 @@ import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
+import { addUp } from "./SampleRows";
 
 /** Some peptides have more matches than the 10,000 that the API gives by default, and their species would be wrong. */
 const CUTOFF = 100_000;
@@ -214,10 +215,4 @@ function calculateStudy(
             ...withoutSpecies.filter(({ family }) => isMicrobe(family)).map(({ amounts }) => amounts)
         ])
     };
-}
-
-function addUp(samples: number, rows: Float64Array[]): Float64Array {
-    const sums = new Float64Array(samples);
-    rows.forEach(row => row.forEach((amount, sample) => sums[sample] += amount));
-    return sums;
 }

@@ -31,6 +31,8 @@ describe("withPathways", () => {
         ];
 
         expect(withPathways(peptides, all)).toEqual(peptides);
+        // In another group it can have three
+        expect(withPathways(peptides, all, () => 0).every(({ annotations }) => annotations.includes("KEGG:map1"))).toBe(true);
     });
 });
 

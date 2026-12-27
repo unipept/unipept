@@ -51,6 +51,7 @@
 import * as d3 from "d3";
 import { computed, ref } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import type { ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { shareText } from "@/logic/processors/study/ChangeWords";
 import useStudyStore from "@/store/StudyStore";
@@ -76,10 +77,10 @@ const layers = computed(() => {
     return [
         ...props.species.slice(0, props.colored)
             .map(one => ({ name: one.name, color: one.color, shares: sharesOf(one), isRest: false })),
-        { name: "Other species", color: "var(--ui-taxon-other)", shares: addedUp(others), isRest: true },
+        { name: "Other species", color: OTHER_COLOR, shares: addedUp(others), isRest: true },
         {
             name: "Species unknown",
-            color: "var(--ui-border)",
+            color: UNKNOWN_COLOR,
             shares: addedUp(all).map((share, i) => microbes[i] > 0 ? Math.max(0, 1 - share) : 0),
             isRest: true
         }

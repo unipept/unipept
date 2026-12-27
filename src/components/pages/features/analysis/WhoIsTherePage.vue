@@ -69,6 +69,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
+import { COLORS, taxonColor } from "@/components/analysis/study/taxonColors";
 import ChosenTaxonCard from "@/components/analysis/study/who/ChosenTaxonCard.vue";
 import FamiliesCard from "@/components/analysis/study/who/FamiliesCard.vue";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
@@ -93,16 +94,13 @@ const names = useTaxonNames(() => {
     return [...species, ...families, ...animalsAndPlants.species, ...animalsAndPlants.families].map(({ id }) => id);
 });
 
-/** The number of species with a colour of their own. More colours are hard to tell apart. */
-const COLORS = 8;
-
 const species = computed((): ShownSpecies[] => (study.parts?.species ?? []).map((part, i) => {
     const family = names.familyOf(part.id);
     return {
         ...part,
         kind: "species",
         name: names.nameOf(part.id),
-        color: i < COLORS ? `var(--ui-taxon-${i + 1})` : "var(--ui-taxon-other)",
+        color: taxonColor(i),
         change: study.comparison?.species.find(({ key }) => key === part.id),
         family,
         familyName: family ? names.nameOf(family) : "",

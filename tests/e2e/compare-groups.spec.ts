@@ -25,6 +25,15 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await changes.getByRole('button', {name: 'Hide the details'}).click();
     await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeHidden();
 
+    await page.getByRole('link', {name: 'Why did it change?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/why/);
+    await expect(answer('Why did it change?')).toHaveText(/[1-9]\d* pathways? changes? clearly\. (There|In )/);
+    const reasons = page.getByRole('table').last();
+    await expect(reasons.getByRole('img', {name: /^how many there are: .* of every 100 proteins/}).first()).toBeVisible();
+    await expect(reasons.getByRole('heading', {name: 'Which reason is larger?'})).toBeVisible();
+    await page.getByRole('button', {name: 'Families', exact: true}).click();
+    await expect(reasons.getByRole('img', {name: /Bacteroidaceae: \+/}).first()).toBeVisible();
+
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
     await expect(answer('Who is there?')).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);

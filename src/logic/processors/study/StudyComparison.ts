@@ -4,6 +4,8 @@ import type { AmountChange, AnnotationChange } from "@/logic/processors/comparis
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { pathwayReasons } from "./PathwayReasons";
+import type { PathwayReasons } from "./PathwayReasons";
 import { proteinChanges } from "./ProteinChanges";
 import type { AnnotationKind, ProteinChange } from "./ProteinChanges";
 import type { Study } from "./StudyAnalysis";
@@ -27,6 +29,8 @@ export interface StudyComparison {
     annotations: Record<AnnotationKind, AnnotationChange[]>;
     /** The annotations that change clearly, with those of the same proteins together. */
     proteins: ProteinChange[];
+    /** Why the pathways of all microbes together change. */
+    pathways: PathwayReasons;
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -49,14 +53,13 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
     const annotations = {
         EC: beyondFamily("EC"), GO: beyondFamily("GO"), IPR: beyondFamily("IPR"), KEGG: beyondFamily("KEGG")
     };
+    const amountsPerSpecies = divisionOverSpecies(study.peptides);
     return {
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
         familiesNextToMiddle: ofMicrobes?.changesNextToMiddle(families) ?? [],
         annotations,
-        proteins: proteinChanges({
-            peptides, changes: annotations, first, second, pathways,
-            amountsPerSpecies: divisionOverSpecies(study.peptides)
-        })
+        proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
+        pathways: pathwayReasons({ study, pathways, first, second, amountsPerSpecies })
     };
 }
