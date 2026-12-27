@@ -269,7 +269,10 @@ const useSingleAnalysisStore = (
                 const node = nodes.pop();
                 if (node && lcaToPeptides.value!.has(node.id)) {
                     for (const p of lcaToPeptides.value!.get(node?.id)!) {
-                        sequences.push(p);
+                        // As often as in the sample
+                        for (let i = 0; i < peptidesTable.value!.getOrDefault(p); i++) {
+                            sequences.push(p);
+                        }
                     }
                 }
 
