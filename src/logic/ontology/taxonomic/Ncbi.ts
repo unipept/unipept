@@ -12,6 +12,12 @@ export class NcbiTaxon {
     ) {}
 }
 
+/**
+ * The taxon at one place of a lineage, or 0. The API gives null or -1 for a rank without a taxon, and a negative id for
+ * a taxon that it does not use for the lowest common ancestor.
+ */
+export const lineageTaxon = (id: NcbiId | null | undefined): NcbiId => !id || id === -1 ? 0 : Math.abs(id);
+
 /** The page of a taxon in the NCBI Taxonomy Browser. */
 export const ncbiUrl = (id: NcbiId) => `https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&id=${id}`;
 
