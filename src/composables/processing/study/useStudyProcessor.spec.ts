@@ -11,7 +11,7 @@ vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => ({ 
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => ({ default: ComparisonWorker }));
 vi.mock("@/composables/useAsyncWebWorker", () => ({
     default: (createWorker: () => object) => ({
-        post: (data: unknown) => post(createWorker().constructor, data),
+        post: (data: unknown, ...onProgress: unknown[]) => post(createWorker().constructor, data, ...onProgress),
         stop: () => stop(createWorker().constructor)
     })
 }));
@@ -37,7 +37,7 @@ describe("useStudyProcessor", () => {
         expect(post).toHaveBeenCalledExactlyOnceWith(AnalysisWorker, {
             samples, filterDuplicates: false, equate: true, tryptic: false, useCrap: true, filter: { taxa: [2] },
             baseUrl: "https://api.example.org"
-        });
+        }, expect.any(Function));
         // A worker cannot receive the proxies of Vue
         expect(() => structuredClone(post.mock.calls[0][1])).not.toThrow();
         expect(processor.study.value).toBe(study);
@@ -96,6 +96,22 @@ describe("useStudyProcessor", () => {
         expect(processor.comparison.value).toBeUndefined();
     });
 
+    it("tells how far the last analysis is", async () => {
+        const processor = useStudyProcessor();
+        const answers = answerLater();
+        const progress = { step: "taxa", number: 3, steps: 4, count: { done: 1, total: 2 } };
+
+        const first = processor.analyse([], config);
+        expect(processor.progress.value).toBeUndefined();
+        post.mock.calls[0][2](progress);
+        expect(processor.progress.value).toBe(progress);
+        const second = processor.analyse([], config);
+        expect(processor.progress.value).toBeUndefined();
+
+        answers.forEach(answer => answer(study));
+        await Promise.all([first, second]);
+    });
+
     it("stops the earlier analysis when a new one starts", async () => {
         const processor = useStudyProcessor();
         const answers = answerLater();
@@ -129,12 +145,14 @@ describe("useStudyProcessor", () => {
         await processor.compare([0, 1], [2, 3]);
         const answers = answerLater();
         const work = [processor.compare([0, 2], [1, 3]), processor.analyse([], config)];
+        post.mock.lastCall![2]({ step: "calculation", number: 4, steps: 4 });
         stop.mockClear();
 
         processor.clear();
 
         expect(stop).toHaveBeenCalledExactlyOnceWith(AnalysisWorker);
         expect(processor.isAnalysing.value).toBe(false);
+        expect(processor.progress.value).toBeUndefined();
         answers[0](comparison);
         answers[1](study);
         await Promise.all(work);

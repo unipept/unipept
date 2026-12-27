@@ -19,7 +19,7 @@ const useStudyStore = defineStore("studyStore", () => {
     const customFilterStore = useCustomFilterStore();
 
     const {
-        study, comparison, isAnalysing, isComparing,
+        study, comparison, progress, isAnalysing, isComparing,
         analyse: processStudy, compare: processComparison, clear, clearComparison
     } = useStudyProcessor();
     const analysisError = ref("");
@@ -159,6 +159,7 @@ const useStudyStore = defineStore("studyStore", () => {
         canTest,
         study,
         comparison,
+        progress,
         status,
         analysisError,
 

@@ -1,12 +1,18 @@
-export default function useAsyncWebWorker<In, Out>(workerFunction: () => Worker) {
+/**
+ * Runs web workers that give one answer. Before it, a worker can tell how far it is with messages of the form
+ * { progress }. The posts to such a worker need onProgress, or the first of these messages counts as the answer.
+ */
+export default function useAsyncWebWorker<In, Out, Progress = never>(workerFunction: () => Worker) {
     let stopLast: (() => void) | undefined;
 
-    const post = async (data: In): Promise<Out> => {
+    const post = async (data: In, onProgress?: (progress: Progress) => void): Promise<Out> => {
         const worker = workerFunction();
 
         return await new Promise((resolve, reject) => {
             const end = () => {
                 worker.terminate();
+                // A message that is already under way does not count
+                worker.onmessage = null;
                 // This function keeps the data in memory
                 if (stopLast === stopThis) {
                     stopLast = undefined;
@@ -19,6 +25,10 @@ export default function useAsyncWebWorker<In, Out>(workerFunction: () => Worker)
             stopLast = stopThis;
 
             worker.onmessage = (event) => {
+                if (onProgress && "progress" in event.data) {
+                    onProgress(event.data.progress);
+                    return;
+                }
                 end();
                 resolve(event.data);
             };

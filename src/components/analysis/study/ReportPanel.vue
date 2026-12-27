@@ -42,21 +42,32 @@
             </details>
         </ui-callout>
 
+        <v-progress-linear
+            v-if="isRunning"
+            color="var(--ui-action)"
+            bg-color="var(--ui-selected)"
+            bg-opacity="1"
+            height="6"
+            rounded
+            :aria-label="running.text"
+            :aria-valuetext="running.count"
+            :indeterminate="!running.count"
+            :model-value="study.progress?.count?.done"
+            :max="study.progress?.count?.total"
+        />
         <div
             class="report-panel__result"
             aria-live="polite"
         >
             <template v-if="isRunning">
-                <v-progress-linear
-                    color="var(--ui-action)"
-                    bg-color="var(--ui-selected)"
-                    bg-opacity="1"
-                    height="3"
-                    indeterminate
-                />
-                <span v-if="study.study">Comparing the groups.</span>
-                <span v-else>
-                    Analysing all {{ study.samples.length }} samples together. This can take a minute.
+                <span>{{ running.text }}</span>
+                <!-- Not read out: it changes too often, and the bar has the same value -->
+                <span
+                    v-if="running.count"
+                    class="report-panel__hint"
+                    aria-hidden="true"
+                >
+                    {{ running.count }}
                 </span>
             </template>
             <template v-else-if="isReady">
@@ -113,6 +124,7 @@ import { computed, nextTick, useTemplateRef } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import type { AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import type { StudyStep } from "@/logic/processors/study/StudyAnalysis";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import useStudyStore from "@/store/StudyStore";
@@ -149,6 +161,27 @@ const advice = computed((): { type: "success" | "info" | "warning", text: string
 });
 
 const isRunning = computed(() => study.status === AnalysisStatus.Running);
+const STEPS: Record<StudyStep, string> = {
+    matches: "Looking up the peptides",
+    matchesOutsideFilter: "Looking up the peptides without a match again, without the filter",
+    nearMisses: "Looking up the peptides without a match again, with one amino acid replaced",
+    taxa: "Looking up the taxa",
+    calculation: "Calculating the amounts"
+};
+const running = computed((): { text: string, count?: string } => {
+    if (study.study) {
+        return { text: "Comparing the groups" };
+    }
+    if (!study.progress) {
+        return { text: "Starting the analysis" };
+    }
+    const { step, number, steps, count } = study.progress;
+    const unit = step === "taxa" ? "taxa" : "peptides";
+    return {
+        text: `Step ${number} of ${steps}: ${STEPS[step]}`,
+        count: count && `${formatNumber(count.done)} of ${formatNumber(count.total)} ${unit}`
+    };
+});
 const isReady = computed(() => study.status === AnalysisStatus.Finished && study.canCompare
     && (!study.canTest || study.comparison !== undefined));
 

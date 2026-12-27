@@ -35,13 +35,17 @@ export default class Pept2dataCommunicator {
     /**
      * Looks up the peptides in batches, and calls onResponse for every peptide with a match, as soon as its batch is
      * there.
+     *
+     * @param onProgress gets the number of peptides that are looked up, after every batch
      */
     public async process(
         peptides: string[],
         settings: Pept2dataSettings,
-        onResponse: (response: Pept2dataResponse) => void
+        onResponse: (response: Pept2dataResponse) => void,
+        onProgress?: (done: number) => void
     ): Promise<void> {
         let next = 0;
+        let done = 0;
         const sendBatches = async () => {
             while (next < peptides.length) {
                 const batch = peptides.slice(next, next + this.batchSize);
@@ -51,6 +55,8 @@ export default class Pept2dataCommunicator {
                     JSON.stringify({ peptides: batch, ...settings })
                 );
                 response.peptides.forEach(onResponse);
+                done += batch.length;
+                onProgress?.(done);
             }
         };
         await Promise.all(Array.from({ length: this.parallelRequests }, sendBatches));

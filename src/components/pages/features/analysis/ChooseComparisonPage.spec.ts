@@ -79,11 +79,11 @@ describe("ChooseComparisonPage", () => {
         (make.element as HTMLElement).focus();
         await click(page, "Make the report");
         await click(page, "Make the report");
-        expect(report(page).text()).toContain("Analysing all 7 samples together.");
+        expect(report(page).text()).toContain("Starting the analysis");
         expect(make.attributes("aria-disabled")).toBe("true");
         expect(focused()).toBe("Make the report");
         await answer(study);
-        expect(report(page).text()).toContain("Comparing the groups.");
+        expect(report(page).text()).toContain("Comparing the groups");
         // The second click starts nothing: one worker analyses the study, and one compares the groups
         expect(FakeWorker.started).toHaveLength(2);
         await answer(comparison);
@@ -94,6 +94,30 @@ describe("ChooseComparisonPage", () => {
             ["Species", "1"], ["Families", "0"], ["Enzymes", "2"], ["GO terms", "3"], ["InterPro entries", "4"]
         ]);
         expect(button(page, "Make the report")).toBeUndefined();
+    });
+
+    it("shows how far the analysis is, without reading out every count", async () => {
+        const { page } = await openPage({ Healthy: 3, Ill: 3 });
+        const bar = () => page.get("[role=progressbar]");
+        await click(page, "Make the report");
+        expect(bar().attributes("aria-valuenow")).toBeUndefined();
+
+        await answer({ progress: { step: "matches", number: 1, steps: 4, count: { done: 500, total: 12000 } } });
+        const text = "Step 1 of 4: Looking up the peptides";
+        const count = page.findAll("[aria-hidden=true]").find(element => element.text() === "500 of 12\u2009000 peptides");
+        expect(report(page).text()).toContain(text);
+        expect(count).toBeDefined();
+        expect(bar().attributes()).toMatchObject({
+            "aria-label": text, "aria-valuenow": "500", "aria-valuemax": "12000"
+        });
+        await answer({ progress: { step: "taxa", number: 3, steps: 4, count: { done: 0, total: 80 } } });
+        expect(report(page).text()).toContain("Step 3 of 4: Looking up the taxa");
+        expect(report(page).text()).toContain("0 of 80 taxa");
+
+        await answer({ progress: { step: "calculation", number: 4, steps: 4 } });
+        expect(report(page).text()).toContain("Step 4 of 4: Calculating the amounts");
+        expect(report(page).text()).not.toContain("of 80 taxa");
+        expect(bar().attributes("aria-valuenow")).toBeUndefined();
     });
 
     it("lets the user choose and swap the groups", async () => {

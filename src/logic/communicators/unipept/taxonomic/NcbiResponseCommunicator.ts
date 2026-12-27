@@ -17,15 +17,17 @@ export default class NcbiResponseCommunicator {
         private readonly batchSize: number
     ) {}
 
+    /** @param onProgress gets the number of taxa that are done: first those in the cache, then after every request */
     public async getResponses(
-        codes: NcbiId[]
+        codes: NcbiId[],
+        onProgress?: (done: number) => void
     ): Promise<NcbiResponse[]> {
         while (NcbiResponseCommunicator.inProgress) {
             // An error of the previous request is reported to its own caller, not to the requests that wait for it
             await NcbiResponseCommunicator.inProgress.catch(() => undefined);
         }
 
-        NcbiResponseCommunicator.inProgress = this.doProcess(codes);
+        NcbiResponseCommunicator.inProgress = this.doProcess(codes, onProgress);
         let result: NcbiResponse[];
 
         try {
@@ -93,7 +95,8 @@ export default class NcbiResponseCommunicator {
     }
 
     private async doProcess(
-        codes: NcbiId[]
+        codes: NcbiId[],
+        onProgress?: (done: number) => void
     ): Promise<NcbiResponse[]> {
         const responses: NcbiResponse[] = [];
 
@@ -112,6 +115,10 @@ export default class NcbiResponseCommunicator {
             }
         }
 
+        if (responses.length > 0) {
+            onProgress?.(responses.length);
+        }
+
         for (let i = 0; i < codesToProcess.length; i += this.batchSize) {
             const data = JSON.stringify({
                 taxids: codesToProcess.slice(i, i + this.batchSize)
@@ -124,6 +131,8 @@ export default class NcbiResponseCommunicator {
 
             await NcbiResponseCommunicator.lruCache.setAll(new Map(res.map((r: NcbiResponse) => [cacheKey(r.id), r])));
             responses.push(...res);
+            // The API gives no response for a taxon that it does not know
+            onProgress?.(codes.length - Math.max(0, codesToProcess.length - i - this.batchSize));
         }
 
         return responses;

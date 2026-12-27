@@ -54,6 +54,18 @@ describe("NcbiResponseCommunicator", () => {
         expect(result.map(r => r.id).sort((a, b) => a - b)).toEqual([816, 1678]);
     });
 
+    it("getResponses tells how many ids are done: the cached ones first, and also those without a response", async () => {
+        const communicator = new NcbiResponseCommunicator(API, 2);
+        mockFetch([metadataRoute, taxaRoute([taxa[0]])]);
+        await communicator.getResponses([1678]);
+        mockFetch([metadataRoute, taxaRoute([])]);
+        const done: number[] = [];
+
+        await communicator.getResponses([1678, 1, 2, 3], count => done.push(count));
+
+        expect(done).toEqual([1, 3, 4]);
+    });
+
     it("getResponses does not use cached ids from another database version", async () => {
         const communicator = new NcbiResponseCommunicator(API, 100);
         mockFetch([metadataRoute, taxaRoute()]);

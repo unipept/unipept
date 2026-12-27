@@ -52,6 +52,16 @@ describe("Pept2dataCommunicator", () => {
         expect(most).toBe(allowed);
     });
 
+    it("tells after every batch how many peptides are looked up", async () => {
+        mockApi();
+        const done: number[] = [];
+
+        await new Pept2dataCommunicator(API, 2)
+            .process(["A", "B", "C", "D", "E"], settings, () => undefined, count => done.push(count));
+
+        expect(done).toEqual([2, 4, 5]);
+    });
+
     it("rejects when a request fails", async () => {
         mockFetch([{ method: "POST", url: `${API}/mpa/pept2data`, response: "", status: 500 }]);
 

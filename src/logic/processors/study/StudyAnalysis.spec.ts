@@ -4,14 +4,14 @@ import { postBodies } from "../../../../tests/unit/fetchMock";
 import { memoryCache } from "../../../../tests/unit/lruCacheIdbMock";
 import { madeUpStudy, mockStudyApi, STUDY_API, studySamples } from "../../../../tests/unit/studyApi";
 import { analyseStudy } from "./StudyAnalysis";
-import type { StudyInput } from "./StudyAnalysis";
+import type { StudyInput, StudyProgress } from "./StudyAnalysis";
 
 vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
 
-const analyse = (input: Partial<StudyInput> = {}) => analyseStudy({
+const analyse = (input: Partial<StudyInput> = {}, onProgress?: (progress: StudyProgress) => void) => analyseStudy({
     samples: studySamples(), filterDuplicates: false, equate: true, tryptic: false, useCrap: false, baseUrl: STUDY_API,
     ...input
-});
+}, onProgress);
 const [peptide] = madeUpStudy.peptides;
 const [nearMiss] = madeUpStudy.nearMisses;
 const sum = (rows: Iterable<ArrayLike<number>>) =>
@@ -87,6 +87,41 @@ describe("analyseStudy", () => {
             expect.objectContaining({ filter: { taxa: [2] }, one_substitution: true, count: 5 })
         ]);
         expect(peptides.map(({ sequence }) => sequence)).not.toContain(peptide.sequence);
+    });
+
+    /** The steps of an analysis, each with its place and its counts. */
+    const progressOf = async (input: Partial<StudyInput>) => {
+        const messages: StudyProgress[] = [];
+        await analyse(input, progress => messages.push(progress));
+        return messages.map(({ step, number, steps, count }) =>
+            [`${number} of ${steps}`, step, count && `${count.done} of ${count.total}`]);
+    };
+
+    it("tells which step it is at, and how much of it is done", async () => {
+        mockStudyApi();
+
+        expect(await progressOf({})).toEqual([
+            ["1 of 4", "matches", "0 of 252"],
+            ["1 of 4", "matches", "252 of 252"],
+            ["2 of 4", "nearMisses", "0 of 5"],
+            ["2 of 4", "nearMisses", "5 of 5"],
+            ["3 of 4", "taxa", `0 of ${madeUpStudy.taxa.length}`],
+            ["3 of 4", "taxa", `${madeUpStudy.taxa.length} of ${madeUpStudy.taxa.length}`],
+            ["4 of 4", "calculation", undefined]
+        ]);
+    });
+
+    it("tells about the step that a filter adds, but not about steps without work", async () => {
+        const { sequence } = peptide;
+        mockStudyApi({}, [sequence]);
+
+        expect(await progressOf({ filter: { taxa: [2] }, samples: [sequence] })).toEqual([
+            ["1 of 5", "matches", "0 of 1"],
+            ["1 of 5", "matches", "1 of 1"],
+            ["2 of 5", "matchesOutsideFilter", "0 of 1"],
+            ["2 of 5", "matchesOutsideFilter", "1 of 1"],
+            ["5 of 5", "calculation", undefined]
+        ]);
     });
 
     it("leaves out the peptides of contaminants when the cRAP filter is on", async () => {
