@@ -10,7 +10,7 @@ const ERROR_RATE = 0.05;
 /** Added to every amount, because nothing has no logarithm. */
 const SMALL_AMOUNT = 0.5;
 
-/** The average amount that one of the groups needs. */
+/** The average amount that is needed in one of the groups, and for a family in both. */
 const MIN_AVERAGE_AMOUNT = 5;
 
 const MIN_FAMILY_PEPTIDES = 50;
@@ -119,6 +119,8 @@ export default class GroupComparison {
      * family. So one large peptide does not decide. The summed amounts must confirm a clear change: they change in the
      * same direction, and at least half as much.
      *
+     * When a family is almost absent in one of the groups, nothing can be said about its annotations. It is left out.
+     *
      * @param peptides the matched peptides with a family, each once. Give the EC numbers, GO terms and InterPro entries
      * in separate calls
      * @returns the changes, the most certain one first. Families and annotations with few peptides are left out
@@ -140,7 +142,7 @@ export default class GroupComparison {
                     own.push(peptide);
                 }
             }
-            if (all.length < MIN_FAMILY_PEPTIDES) {
+            if (all.length < MIN_FAMILY_PEPTIDES || !this.isInBothGroups(all)) {
                 continue;
             }
 
@@ -173,8 +175,17 @@ export default class GroupComparison {
         return welchTest(values.slice(0, this.first.length), values.slice(this.first.length));
     }
 
+    /** The average of each group. */
+    private averages(values: number[]): number[] {
+        return [d3.mean(values.slice(0, this.first.length))!, d3.mean(values.slice(this.first.length))!];
+    }
+
     private highestAverage(values: number[]): number {
-        return Math.max(d3.mean(values.slice(0, this.first.length))!, d3.mean(values.slice(this.first.length))!);
+        return Math.max(...this.averages(values));
+    }
+
+    private isInBothGroups(family: MeasuredPeptide[]): boolean {
+        return this.averages(this.sums(family)).every(average => average >= MIN_AVERAGE_AMOUNT);
     }
 
     private measure(row: ArrayLike<number>): MeasuredPeptide {
@@ -192,8 +203,12 @@ export default class GroupComparison {
         return this.samples.map((_, i) => median(measured.map(levels => levels[i])));
     }
 
+    private sums(peptides: MeasuredPeptide[]): number[] {
+        return this.samples.map((_, i) => d3.sum(peptides, peptide => peptide.amounts[i]));
+    }
+
     private logSums(peptides: MeasuredPeptide[]): number[] {
-        return this.samples.map((_, i) => Math.log2(d3.sum(peptides, peptide => peptide.amounts[i]) + SMALL_AMOUNT));
+        return this.sums(peptides).map(sum => Math.log2(sum + SMALL_AMOUNT));
     }
 }
 

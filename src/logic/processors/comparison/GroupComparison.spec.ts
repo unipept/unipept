@@ -185,6 +185,20 @@ describe("GroupComparison.beyondFamily", () => {
         expect(compare(peptides.slice(5))).toHaveLength(1);
     });
 
+    it.each([
+        { inGroup: "first", samples: [0, 1, 2, 3] }, { inGroup: "second", samples: [4, 5, 6, 7] }
+    ])("leaves out a family that is almost absent in the $inGroup group", ({ samples }) => {
+        const compareWith = (average: number) => compare(familyWith({}).map((peptide, i) => ({
+            ...peptide,
+            // Only the last peptide is there, in one of the samples
+            amounts: Array.from(peptide.amounts, (amount, sample) =>
+                !samples.includes(sample) ? amount : i === 69 && sample === samples[0] ? 4 * average : 0)
+        })));
+        expect(compareWith(0)).toEqual([]);
+        expect(compareWith(4.9)).toEqual([]);
+        expect(compareWith(5)).toHaveLength(1);
+    });
+
     it("measures the change without the peptides that are hardly seen", () => {
         const peptides = familyWith({ enzyme: 3 });
         peptides.slice(2, 10).forEach(peptide => peptide.amounts = [1, 1, 1, 0, 0, 0, 0, 0]);
