@@ -27,8 +27,11 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     const {
         isExecuting: isAnalysing, performIfLast: performLastAnalysis, forget: forgetAnalysis
     } = useAsync<Study>();
-    const { performIfLast: performLastComparison, forget: forgetComparison } = useAsync<StudyComparison>();
+    const {
+        isExecuting: isComparing, performIfLast: performLastComparison, forget: forgetComparison
+    } = useAsync<StudyComparison>();
 
+    /** Forgets the comparison, also the one that is still under way. */
     const clearComparison = () => {
         forgetComparison();
         comparison.value = undefined;
@@ -79,9 +82,11 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
         study,
         comparison,
         isAnalysing,
+        isComparing,
 
         analyse,
         compare,
-        clear
+        clear,
+        clearComparison
     };
 }

@@ -43,7 +43,9 @@ withDefaults(defineProps<{
     margin-top: 12px;
 }
 
+/* A button can be a link, which has the colour of links on some pages. */
 .ui-callout :deep(.v-btn) {
+    color: inherit;
     border-radius: var(--ui-control-radius);
     letter-spacing: normal;
     text-transform: none;

@@ -13,7 +13,7 @@ async function openOldProject(page: Page) {
     await page.addInitScript(() => {
         delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker;
     });
-    await openProject(page, '6_3_4');
+    await openProject(page, 'v6_3_4');
 }
 
 function treeCheckbox(scope: Locator, label: string): Locator {

@@ -52,7 +52,7 @@ test('Metaproteomics Analysis / An outdated analysis can be started again, and p
     test.setTimeout(300000);
     await page.route(PATHWAYPILOT, route => route.abort());
 
-    await openProject(page, '6_3_4');
+    await openProject(page, 'v6_3_4');
     await expect(page.getByText('Analysis outdated')).toBeVisible({timeout: 60000});
 
     await page.getByRole('tab', {name: /PathwayPilot/}).click();

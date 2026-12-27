@@ -1,0 +1,227 @@
+<template>
+    <div class="ui-frame choose-comparison">
+        <h1 class="ui-title">Choose what to compare</h1>
+        <div
+            v-if="!project.empty"
+            class="choose-comparison__lead"
+        >
+            {{ project.name }}: {{ plural(study.samples.length, "sample", "samples") }} in
+            {{ plural(study.groups.length, "group", "groups") }}.
+        </div>
+
+        <ui-callout
+            v-if="!study.firstGroup || !study.secondGroup"
+            type="info"
+            title="A comparison needs two groups"
+        >
+            <p>
+                Put the samples that belong together in one group, such as all healthy people, and the others in a
+                second group. Use at least three samples in each group.
+            </p>
+            <template #actions>
+                <v-btn
+                    variant="outlined"
+                    :to="{ name: 'mpaSingle' }"
+                >
+                    Go to the samples
+                </v-btn>
+            </template>
+        </ui-callout>
+
+        <div
+            v-else
+            class="choose-comparison__grid"
+        >
+            <div class="choose-comparison__main">
+                <report-card
+                    id="groups"
+                    title="1. Groups"
+                    result="Each group needs at least three samples for a test"
+                >
+                    <div class="choose-comparison__groups">
+                        <group-choice
+                            v-model:group-id="firstId"
+                            v-model:left-out="study.leftOut"
+                            label="First group"
+                            :groups="study.groups"
+                        />
+                        <control-icon-button
+                            class="choose-comparison__swap"
+                            icon="mdi-swap-horizontal"
+                            label="Swap the two groups"
+                            @click="study.choose(secondId, firstId)"
+                        />
+                        <group-choice
+                            v-model:group-id="secondId"
+                            v-model:left-out="study.leftOut"
+                            label="Second group"
+                            :groups="study.groups"
+                            second
+                        />
+                    </div>
+                    <template #footer>
+                        Several measurements of the same person or culture count as one sample. Choose only one of them.
+                    </template>
+                </report-card>
+
+                <report-card
+                    id="amounts"
+                    title="2. Amounts"
+                    :result="study.config!.filter
+                        ? 'Every peptide counts once'
+                        : 'A peptide counts as often as it was measured'"
+                >
+                    <div
+                        ref="amounts"
+                        class="choose-comparison__amounts"
+                        tabindex="-1"
+                    >
+                        <ui-callout
+                            v-if="study.config!.filter"
+                            type="warning"
+                        >
+                            <p>
+                                This project filters duplicate peptides. The report then cannot see how much there is
+                                of a peptide, and it finds far fewer changes.
+                            </p>
+                            <template #actions>
+                                <v-btn
+                                    variant="outlined"
+                                    :disabled="study.status === AnalysisStatus.Running"
+                                    @click="keepDuplicates"
+                                >
+                                    Keep duplicates
+                                </v-btn>
+                            </template>
+                        </ui-callout>
+                        <span v-else>Every line of your list is one measurement of a peptide.</span>
+                        <ui-callout
+                            v-if="study.settingsDiffer"
+                            type="info"
+                        >
+                            <p>
+                                The samples of this project have different settings. To compare them, the report uses
+                                the settings of {{ study.samples[0].name }} for all samples.
+                            </p>
+                        </ui-callout>
+                    </div>
+                </report-card>
+            </div>
+
+            <report-panel class="choose-comparison__report ui-sticky-column" />
+        </div>
+    </div>
+</template>
+
+<script setup lang="ts">
+import { computed, useTemplateRef } from "vue";
+import GroupChoice from "@/components/analysis/study/GroupChoice.vue";
+import ReportPanel from "@/components/analysis/study/ReportPanel.vue";
+import ReportCard from "@/components/shared/ReportCard.vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
+import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
+import { plural } from "@/logic/utils/Formatting";
+import { AnalysisStatus } from "@/store/AnalysisStatus";
+import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
+import useStudyStore from "@/store/StudyStore";
+
+/** The first page of a comparison: the two groups, how the peptides count, and the start of the analysis. */
+
+const project = useProjectAnalysisStore();
+const study = useStudyStore();
+
+const firstId = computed({
+    get: () => study.firstGroup!.id,
+    set: id => study.choose(id, secondId.value)
+});
+const secondId = computed({
+    get: () => study.secondGroup!.id,
+    set: id => study.choose(firstId.value, id)
+});
+
+const amounts = useTemplateRef("amounts");
+const keepDuplicates = () => {
+    study.keepDuplicates();
+    // The button that has the focus disappears
+    amounts.value!.focus();
+};
+</script>
+
+<style scoped>
+.choose-comparison {
+    container-type: inline-size;
+    color: var(--ui-text);
+}
+
+.choose-comparison h1 {
+    margin-bottom: 8px;
+}
+
+.choose-comparison__lead {
+    margin-bottom: 24px;
+    font-size: 19px;
+    line-height: 1.5;
+}
+
+.choose-comparison > .ui-callout {
+    max-width: 720px;
+}
+
+.choose-comparison__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    gap: 24px;
+}
+
+.choose-comparison__main {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.choose-comparison__groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 20px 24px;
+    padding: 16px;
+}
+
+/* Beside the two selects, below the height of their labels. */
+.choose-comparison__swap {
+    margin-top: 23px;
+}
+
+.choose-comparison__amounts {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    font-size: 15px;
+    outline: none;
+}
+
+@container (max-width: 860px) {
+    .choose-comparison__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .choose-comparison__report {
+        position: static;
+        max-height: none;
+    }
+}
+
+@container (max-width: 560px) {
+    .choose-comparison__groups {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .choose-comparison__swap {
+        justify-self: center;
+        margin-top: 0;
+        rotate: 90deg;
+    }
+}
+</style>

@@ -70,7 +70,13 @@ export const routes: RouteRecordRaw[] = [
         children: [
             { path: "home", name: "home", component: () => import("@/components/pages/features/analysis/MetaproteomeHomePage.vue"), meta: mpaMeta },
             { path: "single", name: "mpaSingle", component: () => import("@/components/pages/features/analysis/MetaproteomeSinglePage.vue"), meta: mpaMeta },
-            { path: "compare", component: () => import("@/components/pages/features/analysis/MetaproteomeComparativePage.vue"), meta: mpaMeta },
+            { path: "compare", name: "mpaCompare", component: () => import("@/components/pages/features/analysis/MetaproteomeComparativePage.vue"), meta: mpaMeta },
+            {
+                path: "study",
+                name: "mpaStudy",
+                component: () => import("@/components/pages/features/analysis/ChooseComparisonPage.vue"),
+                meta: { ...mpaMeta, docsFrame: true }
+            },
             { path: "export", name: "mpaExport", component: () => import("@/components/pages/features/analysis/MetaproteomeExportPage.vue"), meta: mpaMeta },
             { path: "database", name: "mpaDatabase", component: () => import("@/components/pages/features/analysis/MetaproteomeDatabasePage.vue"), meta: mpaMeta },
         ],

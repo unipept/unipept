@@ -1,0 +1,279 @@
+<template>
+    <section
+        class="report-panel"
+        aria-labelledby="your-report"
+    >
+        <h2
+            id="your-report"
+            class="report-panel__title"
+        >
+            Your report
+        </h2>
+
+        <div
+            v-for="{ name, samples, second } of sides"
+            :key="String(second)"
+            class="report-panel__group"
+        >
+            <group-mark :second="second" />
+            <div>
+                <strong>{{ name }}</strong>
+                <span>{{ plural(samples, "sample", "samples") }}</span>
+            </div>
+        </div>
+
+        <ui-callout
+            :type="advice.type"
+            aria-live="polite"
+        >
+            <p>{{ advice.text }}</p>
+        </ui-callout>
+
+        <ui-callout
+            v-if="study.status === AnalysisStatus.Failed"
+            type="danger"
+            title="The report could not be made"
+            role="alert"
+        >
+            <p>Please try again. You can contact us if the issue persists.</p>
+            <details>
+                <summary>Technical details</summary>
+                <pre>{{ study.analysisError }}</pre>
+            </details>
+        </ui-callout>
+
+        <div
+            class="report-panel__result"
+            aria-live="polite"
+        >
+            <template v-if="isRunning">
+                <v-progress-linear
+                    color="var(--ui-action)"
+                    bg-color="var(--ui-selected)"
+                    bg-opacity="1"
+                    height="3"
+                    indeterminate
+                />
+                <span v-if="study.study">Comparing the groups.</span>
+                <span v-else>
+                    Analysing all {{ study.samples.length }} samples together. This can take a minute.
+                </span>
+            </template>
+            <template v-else-if="isReady">
+                <h3
+                    ref="heading"
+                    tabindex="-1"
+                >
+                    What we found
+                </h3>
+                <span>
+                    {{ plural(study.study!.species.size, "species", "species") }} and
+                    {{ plural(study.study!.families.size, "family", "families") }}
+                </span>
+                <table v-if="clearChanges.length > 0">
+                    <caption>Clear changes</caption>
+                    <tbody>
+                        <tr
+                            v-for="[name, count] of clearChanges"
+                            :key="name"
+                        >
+                            <th scope="row">{{ name }}</th>
+                            <td>{{ formatNumber(count) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <span
+                    v-if="clearChanges.length > 0"
+                    class="report-panel__hint"
+                >
+                    Clear: at least 1.5 times more or less, and unlikely to be chance. Enzymes, GO terms and InterPro
+                    entries are compared with the family that has them.
+                </span>
+            </template>
+        </div>
+
+        <v-btn
+            v-if="!isReady"
+            class="ui-submit ui-submit--large"
+            color="secondary"
+            variant="flat"
+            block
+            :disabled="!study.canCompare"
+            :aria-disabled="isRunning"
+            :ripple="!isRunning"
+            @click="makeReport"
+        >
+            Make the report
+        </v-btn>
+    </section>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, useTemplateRef } from "vue";
+import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import UiCallout from "@/components/shared/UiCallout.vue";
+import type { AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
+import { AnalysisStatus } from "@/store/AnalysisStatus";
+import useStudyStore from "@/store/StudyStore";
+
+/** The two chosen groups, what can be said about them, and the button that starts the analysis. */
+
+const study = useStudyStore();
+
+const sides = computed(() => [
+    { name: study.firstGroup?.name, samples: study.firstSamples.length, second: false },
+    { name: study.secondGroup?.name, samples: study.secondSamples.length, second: true }
+]);
+
+const advice = computed((): { type: "success" | "info" | "warning", text: string } => {
+    if (study.firstGroup?.id === study.secondGroup?.id) {
+        return { type: "warning", text: "Choose two different groups." };
+    }
+    if (study.samplesWithoutMatch.length > 0) {
+        const names = study.samplesWithoutMatch.map(({ name }) => name).join(", ");
+        return { type: "warning", text: `Leave out ${names}: none of their peptides has a match.` };
+    }
+    if (!study.canCompare) {
+        return { type: "warning", text: "Choose at least one sample in each group." };
+    }
+    if (!study.canTest) {
+        const fewest = Math.min(...sides.value.map(({ samples }) => samples));
+        return {
+            type: "info",
+            text: `A group of ${plural(fewest, "sample", "samples")} is too small for a test. The report shows what is there, `
+                + "but it cannot say which changes are clear."
+        };
+    }
+    return { type: "success", text: "Enough samples for a test." };
+});
+
+const isRunning = computed(() => study.status === AnalysisStatus.Running);
+const isReady = computed(() => study.status === AnalysisStatus.Finished && study.canCompare
+    && (!study.canTest || study.comparison !== undefined));
+
+const clearChanges = computed((): [string, number][] => {
+    if (!study.comparison) {
+        return [];
+    }
+    const { species, families, annotations } = study.comparison;
+    const clear = (changes: { isClear: boolean }[]) => changes.filter(({ isClear }) => isClear).length;
+    // An annotation that changes in several families counts once
+    const clearAnnotations = (changes: AnnotationChange[]) =>
+        new Set(changes.filter(({ isClear }) => isClear).map(({ annotation }) => annotation)).size;
+    return [
+        ["Species", clear(species)],
+        ["Families", clear(families)],
+        ["Enzymes", clearAnnotations(annotations.EC)],
+        ["GO terms", clearAnnotations(annotations.GO)],
+        ["InterPro entries", clearAnnotations(annotations.IPR)]
+    ];
+});
+
+const heading = useTemplateRef("heading");
+const makeReport = async () => {
+    if (isRunning.value) {
+        return;
+    }
+    await study.compare();
+    await nextTick();
+    // The button that had the focus is gone
+    if (document.activeElement === document.body) {
+        heading.value?.focus({ preventScroll: true });
+    }
+};
+</script>
+
+<style scoped>
+.report-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    background: var(--ui-surface);
+    font-size: 14px;
+}
+
+.report-panel__title {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ui-text-strong);
+}
+
+.report-panel__group {
+    display: flex;
+    gap: 10px;
+    line-height: 20px;
+}
+
+.report-panel__group > .group-mark {
+    margin-top: 3px;
+}
+
+.report-panel__group strong {
+    display: block;
+    font-weight: 500;
+    color: var(--ui-text-strong);
+    overflow-wrap: anywhere;
+}
+
+.report-panel__group span {
+    color: var(--ui-text-muted);
+}
+
+.report-panel :deep(.ui-callout) {
+    font-size: 14px;
+}
+
+.report-panel__result {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* A region that is not displayed is not read out when its text comes, so it only gives up its gap. */
+.report-panel__result:empty {
+    margin-top: -14px;
+}
+
+.report-panel__result h3 {
+    outline: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ui-text-strong);
+}
+
+.report-panel__result table {
+    border-collapse: collapse;
+}
+
+.report-panel__result caption {
+    padding-bottom: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ui-text-muted);
+}
+
+.report-panel__result :is(th, td) {
+    padding: 5px 0;
+    border-top: 1px solid var(--ui-border);
+    font-size: 14px !important;
+    font-weight: 400;
+    text-align: left;
+}
+
+.report-panel__result td {
+    font-weight: 600;
+    text-align: right;
+    color: var(--ui-text-strong);
+}
+
+.report-panel__hint {
+    font-size: 13px;
+    color: var(--ui-text-muted);
+}
+</style>

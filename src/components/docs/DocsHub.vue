@@ -7,7 +7,7 @@
                     alt=""
                     class="docs-hub__logo"
                 >
-                <h1 class="docs-hub__title">
+                <h1 class="docs-hub__title ui-title">
                     Unipept documentation
                 </h1>
             </div>
@@ -180,10 +180,6 @@ const cited = computed(() => ordered.value.filter(section => section.publication
 
 .docs-hub__title {
     margin: 0;
-    color: var(--ui-text-strong);
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.25;
 }
 
 .docs-hub__lead {

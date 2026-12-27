@@ -220,6 +220,10 @@ const fakeAnalysis = (id: string, name: string, rawPeptides = "", config?: Analy
     name,
     rawPeptides,
     config,
+    updateConfig(newConfig: AnalysisConfig) {
+        this.config = newConfig;
+    },
+    importStore: async () => calls.push(`import ${name}`),
     dispose: () => disposedAnalyses.push(id),
     exportStore: () => ({ id, name }),
 });
