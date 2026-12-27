@@ -7,7 +7,8 @@ const lineage = (ids: Partial<Record<NcbiRank, number>>) =>
     Object.values(NcbiRank).map(rank => ids[rank] ?? null) as number[];
 
 const bacteroidesFragilis = {
-    [NcbiRank.Domain]: 2, [NcbiRank.Phylum]: 976, [NcbiRank.Family]: 815, [NcbiRank.Genus]: 816, [NcbiRank.Species]: 817
+    [NcbiRank.Domain]: 2, [NcbiRank.Phylum]: 976, [NcbiRank.Order]: 171549, [NcbiRank.Family]: 815,
+    [NcbiRank.Genus]: 816, [NcbiRank.Species]: 817
 };
 
 describe("TaxonRanks", () => {
@@ -23,6 +24,14 @@ describe("TaxonRanks", () => {
         }
         expect(ranks.genus[817]).toBe(816);
         expect(ranks.phylum[815]).toBe(976);
+    });
+
+    it("finds the ranks of a strain that is not in its own lineage, and the family of its species", () => {
+        const ranks = new TaxonRanks([{ id: 272559, lineage: lineage(bacteroidesFragilis) }]);
+
+        expect(ranks.species[272559]).toBe(817);
+        expect(ranks.family[817]).toBe(815);
+        expect(ranks.species[817]).toBe(UNKNOWN);
     });
 
     it("gives 0 for a rank that a taxon does not have", () => {
