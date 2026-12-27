@@ -113,7 +113,9 @@ const data = computed(() => {
     for (const verticalItem of verticalItems.value) {
         const row = [];
         for (const horizontalItem of horizontalItems.value) {
-            row.push(horizontalItem.peptides.reduce((acc, peptide) => acc + (verticalItem.peptides.includes(peptide) ? 1 : 0), 0));
+            row.push(horizontalItem.peptides
+                .filter(peptide => verticalItem.peptides.includes(peptide))
+                .reduce((acc, peptide) => acc + analysis.peptidesTable!.getOrDefault(peptide), 0));
         }
         result.push(row);
     }

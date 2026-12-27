@@ -18,18 +18,18 @@
                             <a
                                 @click="showMissingPeptides = true"
                             >
-                                {{ analysis.peptideTrust.missedPeptides.length }} peptides
-                            </a> ({{ displayPercentage(analysis.peptideTrust.missedPeptides.length / analysis.peptideTrust.searchedPeptides) }}) could not be found.
+                                {{ analysis.peptideTrust.missedCount }} peptides
+                            </a> ({{ displayPercentage(analysis.peptideTrust.missedCount / analysis.peptideTrust.searchedPeptides) }}) could not be found.
                         </h1>
 
                         <h1
-                            v-if="analysis.config.useCrap && analysis.peptideTrust.crapFilteredPeptides.length > 0"
+                            v-if="analysis.config.useCrap && analysis.peptideTrust.crapFilteredCount > 0"
                             class="text-body-large"
                         >
                             <a @click="showCrapFilteredPeptides = true">
-                                {{ analysis.peptideTrust.crapFilteredPeptides.length }} peptides
+                                {{ analysis.peptideTrust.crapFilteredCount }} peptides
                             </a>
-                            ({{ displayPercentage(analysis.peptideTrust.crapFilteredPeptides.length / analysis.peptideTrust.searchedPeptides) }}) were removed by the cRAP filter.
+                            ({{ displayPercentage(analysis.peptideTrust.crapFilteredCount / analysis.peptideTrust.searchedPeptides) }}) were removed by the cRAP filter.
                         </h1>
 
                         <ui-callout

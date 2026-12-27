@@ -5,7 +5,7 @@
     >
         <v-unipept-card>
             <v-card-title class="d-flex align-center">
-                <h2>{{ peptides.length }} cRAP-filtered peptides</h2>
+                <h2>{{ peptides.length }} different cRAP-filtered peptides</h2>
                 <v-spacer />
                 <v-btn
                     icon="mdi-close"
@@ -21,7 +21,7 @@
                     class="mb-4"
                 >
                     <p>
-                        These <b>{{ peptides.length }}</b> peptides match proteins in the
+                        These <b>{{ peptides.length }}</b> different peptides match proteins in the
                         <a href="https://www.thegpm.org/crap/" target="_blank" class="ui-link">cRAP database</a>
                         (Common Repository of Adventitious Proteins) and were excluded from the
                         analysis. cRAP proteins are common laboratory contaminants such as keratins,

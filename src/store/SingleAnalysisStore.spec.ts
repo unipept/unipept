@@ -163,6 +163,17 @@ describe("SingleAnalysisStore", () => {
         expect(store.scoresOutdated).toBe(true);
     });
 
+    it("updateTaxonomicFilter counts a peptide as often as it is in the sample", async () => {
+        const store = createStore("DDDDD\nAAAAA\nDDDDD\nDDDDD");
+        await store.analyse(false);
+        calls.length = 0;
+
+        await store.updateTaxonomicFilter(816);
+
+        const peptides = calls.find(call => call.startsWith("peptides"))!;
+        expect(JSON.parse(peptides.slice("peptides ".length))[0]).toEqual(["DDDDD", "DDDDD", "DDDDD"]);
+    });
+
     it("updateTaxonomicFilter stops running Peptonizer runs for the previous filter", async () => {
         const store = createStore();
         await store.analyse(false);

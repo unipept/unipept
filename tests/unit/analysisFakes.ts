@@ -100,7 +100,9 @@ export const fakePeptideProcessor = () => {
         countTable,
         process: async (peptides: string[], equate: boolean, filter: boolean) => {
             await run("peptides", peptides, equate, filter);
-            countTable.value = table(peptides.map(p => [p, 1]));
+            const counts = new Map<string, number>();
+            peptides.forEach(p => counts.set(p, (counts.get(p) ?? 0) + 1));
+            countTable.value = table([...counts]);
         },
     };
 };

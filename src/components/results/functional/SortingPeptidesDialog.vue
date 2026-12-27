@@ -34,8 +34,8 @@
                 <p>
                     <br>
                     Your "Filter duplicate peptides" setting is taken into account. If it is
-                    enabled, peptides that occur multiple times in your input list are
-                    counted that many times.
+                    enabled, every peptide is counted once. If it is disabled, peptides that occur
+                    multiple times in your input list are counted that many times.
                 </p>
 
                 <v-btn

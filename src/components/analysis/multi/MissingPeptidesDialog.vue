@@ -5,7 +5,7 @@
     >
         <v-unipept-card>
             <v-card-title class="d-flex align-center">
-                <h2>{{ peptides.length }} missed peptides</h2>
+                <h2>{{ peptides.length }} different missed peptides</h2>
                 <v-spacer />
                 <div class="justify-end">
                     <v-btn
@@ -19,7 +19,7 @@
 
             <v-card-text>
                 <span>
-                    Sorry, we didn't manage to find <b>{{ peptides.length }}</b> of your peptides. You can BLAST them by
+                    Sorry, we didn't manage to find <b>{{ peptides.length }}</b> different peptides. You can BLAST them by
                     clicking the links or copy them by using the button below.
                 </span>
 

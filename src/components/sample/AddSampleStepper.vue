@@ -250,6 +250,7 @@
 <script setup lang="ts">
 import {SampleTableItem} from "@/components/sample/SampleTable.vue";
 import {computed, Ref, ref} from "vue";
+import {DEFAULT_ANALYSIS_CONFIG} from "@/store/AnalysisConfig";
 import AddSampleCard from "@/components/sample/AddSampleCard.vue";
 import FileUpload from "@/components/filesystem/FileUpload.vue";
 import ColumnFileImport from "@/components/sample/upload/ColumnFileImport.vue";
@@ -273,12 +274,7 @@ const sample = ref<SampleTableItem>({
     id: crypto.randomUUID(),
     name: "",
     rawPeptides: "",
-    config: {
-        equate: true,
-        filter: true,
-        useCrap: false,
-        database: "UniProtKB"
-    },
+    config: { ...DEFAULT_ANALYSIS_CONFIG },
     intensities: undefined
 });
 
@@ -346,12 +342,7 @@ const uploadFilesInBulk = async function() {
             id: crypto.randomUUID(),
             name: sampleName,
             rawPeptides: peptides,
-            config: {
-                equate: true,
-                filter: true,
-                useCrap: false,
-                database: "UniProtKB"
-            },
+            config: { ...DEFAULT_ANALYSIS_CONFIG },
             intensities: undefined
         }
 
