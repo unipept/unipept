@@ -1,5 +1,15 @@
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 
+interface PeptideAmounts {
+    /** The species that the peptide can come from, each once. */
+    species: NcbiId[];
+    /**
+     * The amount in each sample: a number of spectra or an intensity. It is finite and at least 0, and 0 when the
+     * peptide is not in the sample.
+     */
+    amounts: Float64Array;
+}
+
 /** For every species one number per sample. */
 type SampleRows = Map<NcbiId, Float64Array>;
 
@@ -9,49 +19,47 @@ type SampleRows = Map<NcbiId, Float64Array>;
  * average and not the sum, because the number of own peptides tells how many relatives a species has in UniProtKB, not
  * how much there is of it. When none of the species has an amount of its own, they get equal parts.
  *
- * @param species for every peptide the species that it can come from, each once. The amount of a peptide without a
- * species is not in the result
- * @param amounts for every peptide its amount in each sample: a number of spectra or an intensity. It is finite and at
- * least 0, and 0 when the peptide is not in the sample
- * @returns for every species its amount in each sample
+ * A peptide without a species is not in the result.
  */
-export function speciesAmounts(species: NcbiId[][], amounts: ArrayLike<number>[]): SampleRows {
-    const samples = amounts[0]?.length ?? 0;
-    const averages = averageOwnAmounts(species, amounts, samples);
-    const result = emptyRows(species, samples);
-    species.forEach((ids, peptide) => {
-        const ownAverages = ids.map(id => averages.get(id)!);
-        const rows = ids.map(id => result.get(id)!);
-        for (let sample = 0; sample < samples; sample++) {
-            const amount = amounts[peptide][sample];
+export function speciesAmounts(peptides: PeptideAmounts[]): SampleRows {
+    const averages = averageOwnAmounts(peptides);
+    const result = emptyRows(peptides);
+    for (const { species, amounts } of peptides) {
+        const ownAverages = species.map(id => averages.get(id)!);
+        const rows = species.map(id => result.get(id)!);
+        amounts.forEach((amount, sample) => {
             const total = ownAverages.reduce((sum, average) => sum + average[sample], 0);
             rows.forEach((row, i) => {
-                row[sample] += amount * (total > 0 ? ownAverages[i][sample] / total : 1 / ids.length);
+                row[sample] += amount * (total > 0 ? ownAverages[i][sample] / total : 1 / species.length);
             });
-        }
-    });
+        });
+    }
     return result;
 }
 
-/** The average amount of the peptides that can come from one species only, 0 for a species without such peptides. */
-function averageOwnAmounts(species: NcbiId[][], amounts: ArrayLike<number>[], samples: number): SampleRows {
-    const rows = emptyRows(species, samples);
+/**
+ * The average amount of the peptides that can come from one species only, also counting those that are not in the
+ * sample. It is 0 for a species without such peptides.
+ */
+function averageOwnAmounts(peptides: PeptideAmounts[]): SampleRows {
+    const rows = emptyRows(peptides);
     const counts = new Map<NcbiId, number>();
-    species.forEach((ids, peptide) => {
-        if (ids.length === 1) {
-            const [id] = ids;
+    for (const { species, amounts } of peptides) {
+        if (species.length === 1) {
+            const [id] = species;
+            const row = rows.get(id)!;
             counts.set(id, (counts.get(id) ?? 0) + 1);
-            rows.get(id)!.forEach((sum, sample, row) => {
-                row[sample] = sum + amounts[peptide][sample];
-            });
+            amounts.forEach((amount, sample) => row[sample] += amount);
         }
-    });
+    }
     for (const [id, count] of counts) {
         rows.set(id, rows.get(id)!.map(sum => sum / count));
     }
     return rows;
 }
 
-function emptyRows(species: NcbiId[][], samples: number): SampleRows {
-    return new Map([...new Set(species.flat())].map(id => [id, new Float64Array(samples)]));
+function emptyRows(peptides: PeptideAmounts[]): SampleRows {
+    const samples = peptides[0]?.amounts.length ?? 0;
+    const species = new Set(peptides.flatMap(peptide => peptide.species));
+    return new Map([...species].map(id => [id, new Float64Array(samples)]));
 }
