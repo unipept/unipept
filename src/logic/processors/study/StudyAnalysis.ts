@@ -68,14 +68,14 @@ export async function analyseStudy({ samples, filterDuplicates, ...settings }: S
 }
 
 /**
- * For every peptide that is long enough its amount in each sample. The sequences are in capitals and without spaces, as
- * in the answers of the API. A peptide that is written with I and with L counts as two peptides.
+ * The amount in each sample of every peptide that is long enough and has an amount. The sequences are in capitals and
+ * without spaces, as in the answers of the API. A peptide that is written with I and with L counts as two peptides.
  */
 function amountsPerPeptide(samples: SamplePeptides[], filterDuplicates: boolean): Map<string, Float64Array> {
     const result = new Map<string, Float64Array>();
     const add = (sample: number, peptide: string, amount: number) => {
         const sequence = peptide.trim().toUpperCase();
-        if (sequence.length < MIN_PEPTIDE_LENGTH) {
+        if (sequence.length < MIN_PEPTIDE_LENGTH || amount === 0) {
             return;
         }
         const amounts = result.get(sequence) ?? new Float64Array(samples.length);

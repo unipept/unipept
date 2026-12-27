@@ -120,10 +120,10 @@ describe("analyseStudy", () => {
         const { sequence } = peptide;
 
         const { peptides } = await analyse({ filterDuplicates: true, samples: [
-            `${sequence}\n${sequence.toLowerCase()}`, "", new Map([[sequence, 2.5]])
+            `${sequence}\n${sequence.toLowerCase()}`, "", new Map([[sequence, 2.5]]), new Map([[sequence, 0]])
         ] });
 
-        expect(peptides.map(({ amounts }) => [...amounts])).toEqual([[1, 0, 1]]);
+        expect(peptides.map(({ amounts }) => [...amounts])).toEqual([[1, 0, 1, 0]]);
     });
 
     it("adds up a peptide in small letters, in capitals and with a space, for each sample", async () => {
