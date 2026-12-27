@@ -31,7 +31,15 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
         filter?: Filter
     ) => {
         await performLastAnalysis(
-            () => postAnalysis({ samples, equate, tryptic, useCrap, filter: apiFilter(toRaw(filter)), baseUrl }),
+            () => postAnalysis({
+                // A ShareableMap would arrive empty in the worker
+                samples: samples.map(sample => new Map(sample)),
+                equate,
+                tryptic,
+                useCrap,
+                filter: apiFilter(toRaw(filter)),
+                baseUrl
+            }),
             result => {
                 study.value = markRaw(result);
                 comparison.value = undefined;
@@ -42,9 +50,8 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     /** Needs an analysed study. Give the places of the samples of each group in the list of samples. */
     const compare = async (first: number[], second: number[]) => {
         const compared = study.value!;
-        const { peptides, species, families } = compared;
         await performLastComparison(
-            () => postComparison({ study: { peptides, species, families }, first, second }),
+            () => postComparison({ study: compared, first, second }),
             result => {
                 if (study.value === compared) {
                     comparison.value = markRaw(result);

@@ -41,33 +41,18 @@ export default class Pept2dataCommunicator {
         settings: Pept2dataSettings,
         onResponse: (response: Pept2dataResponse) => void
     ): Promise<void> {
-        const requests: (() => Promise<void>)[] = [];
-        for (let i = 0; i < peptides.length; i += this.batchSize) {
-            requests.push(async () => {
+        let next = 0;
+        const sendBatches = async () => {
+            while (next < peptides.length) {
+                const batch = peptides.slice(next, next + this.batchSize);
+                next += this.batchSize;
                 const response = await NetworkUtils.postJSON(
                     this.apiBaseUrl + Pept2dataCommunicator.PEPT2DATA_ENDPOINT,
-                    JSON.stringify({ peptides: peptides.slice(i, i + this.batchSize), ...settings })
+                    JSON.stringify({ peptides: batch, ...settings })
                 );
                 response.peptides.forEach(onResponse);
-            });
-        }
-
-        await runParallel(requests, this.parallelRequests);
+            }
+        };
+        await Promise.all(Array.from({ length: this.parallelRequests }, sendBatches));
     }
-}
-
-async function runParallel(tasks: (() => Promise<void>)[], limit: number) {
-    const results = [];
-    const executing: Promise<void>[] = [];
-    for (const task of tasks) {
-        const p = task().then(() => {
-            executing.splice(executing.indexOf(p), 1);
-        });
-        results.push(p);
-        executing.push(p);
-        if (executing.length >= limit) {
-            await Promise.race(executing);
-        }
-    }
-    return Promise.all(results);
 }

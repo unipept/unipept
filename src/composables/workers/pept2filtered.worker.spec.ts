@@ -65,6 +65,15 @@ describe("pept2filtered worker", () => {
         expect(postBodies(requests)[0]).toMatchObject({ filter: { taxa: [816] } });
     });
 
+    it("sends the given number of requests at once", async () => {
+        vi.mocked(fetch).mockImplementation(() => new Promise(() => {}));
+
+        void run({ peptides: ["A", "B", "C", "D"], batchSize: 1, parallelRequests: 3 });
+
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+        expect(fetch).toHaveBeenCalledTimes(3);
+    });
+
     it("sends the batches of the given size", async () => {
         await run({ peptides: ["A", "B", "C"], batchSize: 2 });
 

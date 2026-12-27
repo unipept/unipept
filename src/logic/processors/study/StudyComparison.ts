@@ -4,7 +4,7 @@ import type { AmountChange, AnnotationChange } from "@/logic/processors/comparis
 import type { Study } from "./StudyAnalysis";
 
 export interface StudyComparisonInput {
-    study: Pick<Study, "peptides" | "species" | "families">;
+    study: Study;
     /** The places of the samples of both groups in the study. */
     first: number[];
     second: number[];

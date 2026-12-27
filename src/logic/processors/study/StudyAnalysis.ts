@@ -9,12 +9,16 @@ import { familyAmounts } from "@/logic/processors/taxonomic/FamilyAmounts";
 import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
 
 /** Some peptides have more matches than the 10,000 that the API gives by default, and their species would be wrong. */
 const CUTOFF = 100_000;
 
 export interface StudyInput {
-    /** For each sample the amount of every peptide. */
+    /**
+     * For each sample the amount of every peptide: a number of spectra, or an intensity divided by the average of its
+     * sample.
+     */
     samples: Map<string, number>[];
     equate: boolean;
     tryptic: boolean;
@@ -59,12 +63,18 @@ export async function analyseStudy({ samples, ...settings }: StudyInput): Promis
     return calculateStudy(await fetchStudyData([...amounts.keys()], settings), amounts);
 }
 
-/** For every peptide its amount in each sample. The API gives the sequences in capitals, without spaces around them. */
+/**
+ * For every peptide that is long enough its amount in each sample. The sequences are in capitals and without spaces, as
+ * in the answers of the API. A peptide that is written with I and with L counts as two peptides.
+ */
 function amountsPerPeptide(samples: Map<string, number>[]): Map<string, Float64Array> {
     const result = new Map<string, Float64Array>();
     samples.forEach((peptides, sample) => {
         for (const [peptide, amount] of peptides) {
             const sequence = peptide.trim().toUpperCase();
+            if (sequence.length < MIN_PEPTIDE_LENGTH) {
+                continue;
+            }
             const amounts = result.get(sequence) ?? new Float64Array(samples.length);
             result.set(sequence, amounts);
             amounts[sample] += amount;
@@ -90,8 +100,9 @@ async function fetchStudyData(
     if (filter) {
         // A peptide with a match outside the filter is no near miss
         const others = peptides.filter(peptide => !matched.has(peptide));
-        await communicator.process(others, settings, match => matched.add(match.sequence));
+        await communicator.process(others, { ...settings, cutoff: 1 }, match => matched.add(match.sequence));
     }
+    // The default cutoff is enough: near misses are long, so very few of them have that many matches
     const nearMisses: Pept2dataResponse[] = [];
     await communicator.process(
         peptides.filter(peptide => !matched.has(peptide)),

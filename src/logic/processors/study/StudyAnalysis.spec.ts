@@ -82,7 +82,7 @@ describe("analyseStudy", () => {
 
         expect(requested(api)).toEqual([
             expect.objectContaining({ filter: { taxa: [2] }, report_taxa_fa: true, count: 252 }),
-            { equate_il: true, tryptic: false, count: 6 },
+            { equate_il: true, tryptic: false, cutoff: 1, count: 6 },
             expect.objectContaining({ filter: { taxa: [2] }, one_substitution: true, count: 5 })
         ]);
         expect(peptides.map(({ sequence }) => sequence)).not.toContain(peptide.sequence);
@@ -113,5 +113,13 @@ describe("analyseStudy", () => {
         ] });
 
         expect(peptides.map(({ amounts }) => [...amounts])).toEqual([[8, 0, 5]]);
+    });
+
+    it("does not look up peptides of fewer than 5 amino acids", async () => {
+        const { requests } = mockStudyApi();
+
+        await analyse({ samples: [new Map([["", 1], ["AALK ", 1], ["AALTK", 1]])] });
+
+        expect(postBodies(requests)[0]).toMatchObject({ peptides: ["AALTK"] });
     });
 });

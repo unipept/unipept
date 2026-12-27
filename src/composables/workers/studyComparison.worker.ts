@@ -5,6 +5,6 @@ self.onunhandledrejection = (event) => {
     throw event.reason;
 };
 
-self.onmessage = async (event) => {
+self.onmessage = (event) => {
     self.postMessage(compareStudy(event.data));
 };

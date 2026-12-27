@@ -33,7 +33,9 @@ describe("Pept2dataCommunicator", () => {
         ]);
     });
 
-    it("sends no more requests at once than allowed", async () => {
+    it.each([
+        { given: undefined, allowed: 5 }, { given: 3, allowed: 3 }
+    ])("sends no more than $allowed requests at once", async ({ given, allowed }) => {
         const { fetch } = mockApi();
         const answer = fetch.getMockImplementation()!;
         let atOnce = 0, most = 0;
@@ -44,10 +46,10 @@ describe("Pept2dataCommunicator", () => {
             return answer(...request);
         });
 
-        await process(Array.from({ length: 12 }, (_, i) => `${i}`), 3);
+        await process(Array.from({ length: 12 }, (_, i) => `${i}`), given);
 
         expect(fetch).toHaveBeenCalledTimes(6);
-        expect(most).toBe(3);
+        expect(most).toBe(allowed);
     });
 
     it("rejects when a request fails", async () => {

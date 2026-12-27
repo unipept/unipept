@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ShareableMap } from "shared-memory-datastructures";
 import { reactive } from "vue";
 import { FilterType } from "@/store/CustomFilterStore";
 import useStudyProcessor from "./useStudyProcessor";
@@ -26,7 +27,6 @@ describe("useStudyProcessor", () => {
     it("gives the samples and the settings to the worker, and keeps the study", async () => {
         const processor = useStudyProcessor("https://api.example.org");
         const samples = [new Map([["AALTER", 2]])];
-
         const filter = reactive({ filter: FilterType.Taxon, name: "Bacteria", data: [2] });
 
         await processor.analyse(samples, config, filter);
@@ -39,17 +39,24 @@ describe("useStudyProcessor", () => {
         expect(processor.study.value).toBe(study);
     });
 
+    it("gives the peptides of a ShareableMap to the worker", async () => {
+        const sample = new ShareableMap<string, number>();
+        sample.set("AALTER", 2);
+
+        await useStudyProcessor().analyse([sample], config);
+
+        // What the worker receives
+        expect(structuredClone(post.mock.calls[0][1]).samples).toEqual([new Map([["AALTER", 2]])]);
+    });
+
     it("compares two groups of samples without a new analysis", async () => {
         const processor = useStudyProcessor();
         await processor.analyse([], config);
 
         await processor.compare([0, 1], [2, 3]);
 
-        const { peptides, species, families } = study;
         expect(post).toHaveBeenCalledTimes(2);
-        expect(post).toHaveBeenLastCalledWith(
-            ComparisonWorker, { study: { peptides, species, families }, first: [0, 1], second: [2, 3] }
-        );
+        expect(post).toHaveBeenLastCalledWith(ComparisonWorker, { study, first: [0, 1], second: [2, 3] });
         expect(processor.comparison.value).toBe(comparison);
     });
 
@@ -101,6 +108,19 @@ describe("useStudyProcessor", () => {
         post.mockRejectedValueOnce("Request failed: 500");
 
         await expect(processor.analyse([], config)).rejects.toBe("Request failed: 500");
+        expect(processor.study.value).toBe(study);
+    });
+
+    it("does not reject when an earlier analysis fails after the last one is there", async () => {
+        const processor = useStudyProcessor();
+        const answers = answerLater();
+        const analyses = [processor.analyse([], config), processor.analyse([], config)];
+
+        answers[1](study);
+        await analyses[1];
+        answers[0](Promise.reject("Request failed: 500"));
+
+        await expect(analyses[0]).resolves.toBeUndefined();
         expect(processor.study.value).toBe(study);
     });
 });
