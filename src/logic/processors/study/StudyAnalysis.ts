@@ -14,12 +14,14 @@ import { MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
 /** Some peptides have more matches than the 10,000 that the API gives by default, and their species would be wrong. */
 const CUTOFF = 100_000;
 
+/**
+ * The peptides of a sample, each as often as it is measured. Or the amount of every peptide: a number of spectra, or an
+ * intensity divided by the average of its sample.
+ */
+export type SamplePeptides = string[] | Map<string, number>;
+
 export interface StudyInput {
-    /**
-     * For each sample the amount of every peptide: a number of spectra, or an intensity divided by the average of its
-     * sample.
-     */
-    samples: Map<string, number>[];
+    samples: SamplePeptides[];
     equate: boolean;
     tryptic: boolean;
     useCrap: boolean;
@@ -67,17 +69,22 @@ export async function analyseStudy({ samples, ...settings }: StudyInput): Promis
  * For every peptide that is long enough its amount in each sample. The sequences are in capitals and without spaces, as
  * in the answers of the API. A peptide that is written with I and with L counts as two peptides.
  */
-function amountsPerPeptide(samples: Map<string, number>[]): Map<string, Float64Array> {
+function amountsPerPeptide(samples: SamplePeptides[]): Map<string, Float64Array> {
     const result = new Map<string, Float64Array>();
+    const add = (sample: number, peptide: string, amount: number) => {
+        const sequence = peptide.trim().toUpperCase();
+        if (sequence.length < MIN_PEPTIDE_LENGTH) {
+            return;
+        }
+        const amounts = result.get(sequence) ?? new Float64Array(samples.length);
+        result.set(sequence, amounts);
+        amounts[sample] += amount;
+    };
     samples.forEach((peptides, sample) => {
-        for (const [peptide, amount] of peptides) {
-            const sequence = peptide.trim().toUpperCase();
-            if (sequence.length < MIN_PEPTIDE_LENGTH) {
-                continue;
-            }
-            const amounts = result.get(sequence) ?? new Float64Array(samples.length);
-            result.set(sequence, amounts);
-            amounts[sample] += amount;
+        if (Array.isArray(peptides)) {
+            peptides.forEach(peptide => add(sample, peptide, 1));
+        } else {
+            peptides.forEach((amount, peptide) => add(sample, peptide, amount));
         }
     });
     return result;

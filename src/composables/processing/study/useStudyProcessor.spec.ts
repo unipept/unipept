@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ShareableMap } from "shared-memory-datastructures";
 import { reactive } from "vue";
 import { FilterType } from "@/store/CustomFilterStore";
 import useStudyProcessor from "./useStudyProcessor";
 
-const { AnalysisWorker, ComparisonWorker, post } = vi.hoisted(() => ({
-    AnalysisWorker: class {}, ComparisonWorker: class {}, post: vi.fn()
+const { AnalysisWorker, ComparisonWorker, post, stop } = vi.hoisted(() => ({
+    AnalysisWorker: class {}, ComparisonWorker: class {}, post: vi.fn(), stop: vi.fn()
 }));
 
 vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => ({ default: AnalysisWorker }));
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => ({ default: ComparisonWorker }));
 vi.mock("@/composables/useAsyncWebWorker", () => ({
-    default: (createWorker: () => object) => ({ post: (data: unknown) => post(createWorker().constructor, data) })
+    default: (createWorker: () => object) => ({
+        post: (data: unknown) => post(createWorker().constructor, data),
+        stop: () => stop(createWorker().constructor)
+    })
 }));
 
 const study = { peptides: [], nearMisses: new Map(), species: new Map(), families: new Map() };
@@ -21,12 +23,13 @@ const config = { equate: true, useCrap: true };
 describe("useStudyProcessor", () => {
     beforeEach(() => {
         post.mockReset();
+        stop.mockReset();
         post.mockImplementation(async worker => worker === AnalysisWorker ? study : comparison);
     });
 
     it("gives the samples and the settings to the worker, and keeps the study", async () => {
         const processor = useStudyProcessor("https://api.example.org");
-        const samples = [new Map([["AALTER", 2]])];
+        const samples = [["AALTER", "AALTER"], new Map([["AALTER", 2]])];
         const filter = reactive({ filter: FilterType.Taxon, name: "Bacteria", data: [2] });
 
         await processor.analyse(samples, config, filter);
@@ -37,16 +40,6 @@ describe("useStudyProcessor", () => {
         // A worker cannot receive the proxies of Vue
         expect(() => structuredClone(post.mock.calls[0][1])).not.toThrow();
         expect(processor.study.value).toBe(study);
-    });
-
-    it("gives the peptides of a ShareableMap to the worker", async () => {
-        const sample = new ShareableMap<string, number>();
-        sample.set("AALTER", 2);
-
-        await useStudyProcessor().analyse([sample], config);
-
-        // What the worker receives
-        expect(structuredClone(post.mock.calls[0][1]).samples).toEqual([new Map([["AALTER", 2]])]);
     });
 
     it("compares two groups of samples without a new analysis", async () => {
@@ -99,6 +92,52 @@ describe("useStudyProcessor", () => {
             await work[place];
         }
 
+        expect(processor.comparison.value).toBeUndefined();
+    });
+
+    it("stops the earlier analysis when a new one starts", async () => {
+        const processor = useStudyProcessor();
+        const answers = answerLater();
+
+        const first = processor.analyse([], config);
+        stop.mockClear();
+        const second = processor.analyse([], config);
+
+        expect(stop).toHaveBeenCalledExactlyOnceWith(AnalysisWorker);
+        answers[1](study);
+        await second;
+        answers[0](study);
+        await first;
+    });
+
+    it("tells whether an analysis is under way, also after one that failed", async () => {
+        const processor = useStudyProcessor();
+        const answers = answerLater();
+
+        const analysis = processor.analyse([], config);
+        expect(processor.isAnalysing.value).toBe(true);
+        answers[0](Promise.reject("Request failed: 500"));
+
+        await expect(analysis).rejects.toBe("Request failed: 500");
+        expect(processor.isAnalysing.value).toBe(false);
+    });
+
+    it("forgets the study and its comparison, and what is still under way", async () => {
+        const processor = useStudyProcessor();
+        await processor.analyse([], config);
+        await processor.compare([0, 1], [2, 3]);
+        const answers = answerLater();
+        const work = [processor.compare([0, 2], [1, 3]), processor.analyse([], config)];
+        stop.mockClear();
+
+        processor.clear();
+
+        expect(stop).toHaveBeenCalledExactlyOnceWith(AnalysisWorker);
+        expect(processor.isAnalysing.value).toBe(false);
+        answers[0](comparison);
+        answers[1](study);
+        await Promise.all(work);
+        expect(processor.study.value).toBeUndefined();
         expect(processor.comparison.value).toBeUndefined();
     });
 

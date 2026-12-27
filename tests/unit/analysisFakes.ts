@@ -1,12 +1,13 @@
 // Fake processors and stores for the specs of the analysis stores, which use web workers, IndexedDB and WASM.
 // Each fake adds a line to `calls` when it runs. A step named in `failing` throws, and a step in `gates` waits until
 // its gate is opened.
-import { ref, shallowRef } from "vue";
+import { markRaw, ref, shallowRef } from "vue";
 import { ShareableMap } from "shared-memory-datastructures";
 import CountTable from "@/logic/processors/CountTable";
 import PeptideDataSerializer from "@/logic/ontology/peptides/PeptideDataSerializer";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
+import type { AnalysisConfig } from "@/store/AnalysisConfig";
 import type { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
 import type Protein from "@/logic/ontology/proteins/Protein";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
@@ -212,9 +213,12 @@ export const fakeProteinProcessor = () => {
 };
 
 // Replaces the module of SingleAnalysisStore, for stores that contain analyses
-const fakeAnalysis = (id: string, name: string) => ({
+const fakeAnalysis = (id: string, name: string, rawPeptides = "", config?: AnalysisConfig) => ({
     id,
     name,
+    // A plain array, as the computed value of the store
+    peptides: markRaw(rawPeptides.split("\n")),
+    config,
     dispose: () => disposedAnalyses.push(id),
     exportStore: () => ({ id, name }),
 });

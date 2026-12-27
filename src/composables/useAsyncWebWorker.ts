@@ -1,4 +1,6 @@
 export default function useAsyncWebWorker<In, Out>(workerFunction: () => Worker) {
+    let stopLast: () => void = () => undefined;
+
     const post = async (data: In): Promise<Out> => {
         const worker = workerFunction();
 
@@ -14,11 +16,20 @@ export default function useAsyncWebWorker<In, Out>(workerFunction: () => Worker)
                 reject(error.message);
             };
 
+            stopLast = () => {
+                worker.terminate();
+                reject("The worker is stopped");
+            };
+
             worker.postMessage(data);
         });
     };
 
+    /** Stops the worker of the last post, which then rejects. Does nothing when that worker is ready. */
+    const stop = () => stopLast();
+
     return {
-        post
+        post,
+        stop
     };
 }
