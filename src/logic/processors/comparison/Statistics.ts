@@ -27,12 +27,18 @@ export function welchTest(first: number[], second: number[]): TestResult {
 }
 
 /**
- * The highest p-value to accept, so that at most the given share of all that is accepted is expected to be wrong
- * (Benjamini and Hochberg). It is -1 when nothing can be accepted.
+ * The p-values, corrected for the number of tests (Benjamini and Hochberg). Of all tests with a corrected p-value of at
+ * most 0.05, about 5% is expected to be wrong.
  */
-export function highestAcceptedPValue(pValues: number[], errorRate: number): number {
-    const sorted = new Float64Array(pValues).sort();
-    return sorted.findLast((pValue, i) => pValue <= errorRate * (i + 1) / sorted.length) ?? -1;
+export function correctedPValues(pValues: number[]): number[] {
+    const order = pValues.map((_, i) => i).sort((a, b) => pValues[b] - pValues[a]);
+    const corrected = new Array<number>(pValues.length);
+    let lowest = 1;
+    order.forEach((i, place) => {
+        lowest = Math.min(lowest, pValues[i] * pValues.length / (pValues.length - place));
+        corrected[i] = lowest;
+    });
+    return corrected;
 }
 
 /** The median of at least one value. It is faster than that of d3 for a short list. */

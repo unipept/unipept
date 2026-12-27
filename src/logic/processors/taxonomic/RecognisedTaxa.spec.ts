@@ -41,6 +41,7 @@ describe("RecognisedTaxa", () => {
 
             expect(taxa.roleOf(1)).toBe(SpeciesRole.Recognised);
             expect(taxa.roleOf(3)).toBe(SpeciesRole.None);
+            expect([1, 3, 2, 5_000_000].map(species => taxa.ownPeptides(species))).toEqual([5, 4, 0, 0]);
         });
 
         it("counts the strains of a species as that species", () => {

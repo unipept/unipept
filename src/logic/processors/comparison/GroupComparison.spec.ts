@@ -85,6 +85,35 @@ describe("GroupComparison.changes", () => {
     });
 });
 
+describe("GroupComparison.changesNextToMiddle", () => {
+    const comparison = new GroupComparison(Array(6).fill(1000), [0, 1, 2], [3, 4, 5]);
+    const grows: [string, number[]] = ["grows", [100, 110, 90, 805, 795, 800]];
+    const steady: [string, number[]] = ["steady", [300, 290, 310, 66, 68, 65]];
+    const alsoSteady: [string, number[]] = ["also steady", [600, 600, 600, 130, 137, 134]];
+    const compare = (...rows: [string, number[]][]) =>
+        comparison.changesNextToMiddle(rows).map(({ key, change, isClear }) => [key, Math.round(change), isClear]);
+
+    it("finds the one that grows, when the shares of all others shrink because of it", () => {
+        expect(comparison.changes([grows, steady, alsoSteady]).map(({ isClear }) => isClear)).toEqual([true, true, true]);
+
+        const [first, ...others] = compare(grows, steady, alsoSteady);
+
+        expect(first).toEqual(["grows", 5, true]);
+        expect(others.map(([, change, isClear]) => [Math.abs(change as number), isClear])).toEqual([[0, false], [0, false]]);
+    });
+
+    it("compares each of two with the other one", () => {
+        expect(compare(grows, steady)).toEqual([["grows", 5, true], ["steady", -5, true]]);
+        const [change] = comparison.changesNextToMiddle([grows, steady]);
+        // 0.1 to 0.8, and 0.3 to 0.066
+        expect(2 ** change.change).toBeCloseTo((0.8 / 0.1) / (0.0663 / 0.3), -1);
+    });
+
+    it("has nothing to say about one row", () => {
+        expect(compare(grows)).toEqual([]);
+    });
+});
+
 describe("GroupComparison.beyondFamily", () => {
     const FAMILY = 815;
     const ENZYME = "EC:1.1.1.1";

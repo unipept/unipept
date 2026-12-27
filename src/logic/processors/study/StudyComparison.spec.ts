@@ -7,8 +7,9 @@ import { compareStudy } from "./StudyComparison";
 vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
 
 /** The values with the precision of the expected ones. */
-const rounded = <T extends { change: number, pValue: number }>({ change, pValue, ...rest }: T) =>
-    ({ ...rest, change: change.toFixed(3), pValue: pValue.toPrecision(4) });
+const rounded = <T extends { change: number, pValue: number, correctedPValue?: number }>(
+    { change, pValue, correctedPValue: _, ...rest }: T
+) => ({ ...rest, change: change.toFixed(3), pValue: pValue.toPrecision(4) });
 const byPValue = (a: { pValue: number }, b: { pValue: number }) => a.pValue - b.pValue;
 
 describe("compareStudy", () => {
@@ -33,6 +34,32 @@ describe("compareStudy", () => {
         const { species } = compareStudy({ study, first: [0, 1, 2], second: [3, 4, 5] });
 
         expect(species.filter(({ isClear }) => isClear).map(({ key }) => key)).toEqual([166486, 821]);
+    });
+
+    it("compares microbes as a share of all microbes, without animals and plants", () => {
+        const input = { first: [0, 1, 2], second: [3, 4, 5] };
+        const withoutFamily = { ...study, families: new Map([...study.families].filter(([id]) => id !== 815)) };
+        const microbes = study.totals.map((total, sample) => total - study.families.get(815)![sample]);
+
+        const { families, familiesNextToMiddle } = compareStudy({
+            study: { ...study, animalsAndPlants: new Set([815]), microbes }, ...input
+        });
+
+        expect(families.map(({ key }) => key)).not.toContain(815);
+        expect(familiesNextToMiddle.map(({ key }) => key)).not.toContain(815);
+        expect(families).toEqual(compareStudy({ study: { ...withoutFamily, microbes }, ...input }).families);
+        expect(families[0].share).toBeGreaterThan(
+            compareStudy({ study, ...input }).families.find(({ key }) => key === families[0].key)!.share
+        );
+    });
+
+    it("compares only the annotations when a sample has no microbes", () => {
+        const microbes = study.microbes.with(4, 0);
+
+        const comparison = compareStudy({ study: { ...study, microbes }, first: [0, 1, 2], second: [3, 4, 5] });
+
+        expect(comparison).toMatchObject({ species: [], families: [], familiesNextToMiddle: [] });
+        expect(comparison.annotations.EC).not.toEqual([]);
     });
 
     it("finds the annotations that change more than their family, for each kind apart", () => {

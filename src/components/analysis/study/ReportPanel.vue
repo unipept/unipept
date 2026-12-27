@@ -70,7 +70,7 @@
                     {{ running.count }}
                 </span>
             </template>
-            <template v-else-if="isReady">
+            <template v-else-if="study.isReady">
                 <h3
                     ref="heading"
                     tabindex="-1"
@@ -104,7 +104,17 @@
         </div>
 
         <v-btn
-            v-if="!isReady"
+            v-if="study.isReady"
+            class="ui-submit ui-submit--large"
+            color="secondary"
+            variant="flat"
+            block
+            :to="{ name: 'mpaStudyWho' }"
+        >
+            See who is there
+        </v-btn>
+        <v-btn
+            v-else
             class="ui-submit ui-submit--large"
             color="secondary"
             variant="flat"
@@ -182,9 +192,6 @@ const running = computed((): { text: string, count?: string } => {
         count: count && `${formatNumber(count.done)} of ${formatNumber(count.total)} ${unit}`
     };
 });
-const isReady = computed(() => study.status === AnalysisStatus.Finished && study.canCompare
-    && (!study.canTest || study.comparison !== undefined));
-
 const clearChanges = computed((): [string, number][] => {
     if (!study.comparison) {
         return [];

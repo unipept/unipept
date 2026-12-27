@@ -17,11 +17,12 @@ vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => i
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }]
+    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/who", name: "mpaStudyWho", component: {} }]
 });
 
 const study = {
-    peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map([[816, []], [853, []]]), families: new Map([[815, []]])
+    peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map([[816, []], [853, []]]), families: new Map([[815, []]]),
+    animalsAndPlants: new Set()
 };
 const clear = (...annotations: string[]) => annotations.map(annotation => ({ annotation, isClear: true }));
 const comparison = {

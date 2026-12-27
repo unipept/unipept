@@ -59,6 +59,14 @@ export interface Study {
     species: Map<NcbiId, Float64Array>;
     /** The amount of every family in each sample. */
     families: Map<NcbiId, Float64Array>;
+    /** For every species the number of peptides that match no other species. */
+    ownPeptides: Map<NcbiId, number>;
+    /** The species and families that are not microbes, such as the host and its food. */
+    animalsAndPlants: Set<NcbiId>;
+    /** The amount of all peptides together in each sample. */
+    totals: Float64Array;
+    /** The amount in each sample without what comes from animals and plants. */
+    microbes: Float64Array;
 }
 
 /** What the analysis does: it looks up the peptides, once or more, then their taxa, and then calculates. */
@@ -187,10 +195,29 @@ function calculateStudy(
         amounts: amounts.get(sequence)!
     }));
     const species = speciesAmounts(peptides);
+    const families = familyAmounts(ranks, species, peptides);
+    const isMicrobe = (id: NcbiId) => !ranks.isAnimalOrPlant[id];
+
+    const samples = peptides[0]?.amounts.length ?? 0;
+    const withoutSpecies = peptides.filter(peptide => peptide.species.length === 0);
     return {
         peptides,
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),
         species,
-        families: familyAmounts(ranks, species, peptides)
+        families,
+        ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
+        animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
+        totals: addUp(samples, peptides.map(({ amounts }) => amounts)),
+        // A peptide without a species and a family can come from a microbe
+        microbes: addUp(samples, [
+            ...[...species].filter(([id]) => isMicrobe(id)).map(([, amounts]) => amounts),
+            ...withoutSpecies.filter(({ family }) => isMicrobe(family)).map(({ amounts }) => amounts)
+        ])
     };
+}
+
+function addUp(samples: number, rows: Float64Array[]): Float64Array {
+    const sums = new Float64Array(samples);
+    rows.forEach(row => row.forEach((amount, sample) => sums[sample] += amount));
+    return sums;
 }

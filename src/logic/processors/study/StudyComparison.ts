@@ -11,18 +11,24 @@ export interface StudyComparisonInput {
 }
 
 export interface StudyComparison {
+    /** The changes of the microbes, as a share of all microbes. Empty when a sample has no microbes. */
     species: AmountChange<NcbiId>[];
     families: AmountChange<NcbiId>[];
+    /** How much a family changes next to the family in the middle, or next to the other one of two families. */
+    familiesNextToMiddle: AmountChange<NcbiId>[];
     /** How much the annotations change, compared with the family that has them. */
     annotations: Record<"EC" | "GO" | "IPR", AnnotationChange[]>;
 }
 
 export function compareStudy({ study, first, second }: StudyComparisonInput): StudyComparison {
-    const totals = new Float64Array(study.peptides[0]?.amounts.length ?? 0);
-    for (const { amounts } of study.peptides) {
-        amounts.forEach((amount, sample) => totals[sample] += amount);
-    }
-    const comparison = new GroupComparison(totals, first, second);
+    const ofMicrobes = [...first, ...second].every(sample => study.microbes[sample] > 0)
+        ? new GroupComparison(study.microbes, first, second)
+        : undefined;
+    const microbes = (rows: Map<NcbiId, Float64Array>) => [...rows].filter(([id]) => !study.animalsAndPlants.has(id));
+    const species = microbes(study.species);
+    const families = microbes(study.families);
+
+    const comparison = new GroupComparison(study.totals, first, second);
 
     const placed = study.peptides.filter(peptide => peptide.family !== 0);
     const beyondFamily = (prefix: string) => comparison.beyondFamily(placed.map(peptide => ({
@@ -30,8 +36,9 @@ export function compareStudy({ study, first, second }: StudyComparisonInput): St
         annotations: peptide.annotations.filter(annotation => annotation.startsWith(prefix))
     })));
     return {
-        species: comparison.changes(study.species),
-        families: comparison.changes(study.families),
+        species: ofMicrobes?.changes(species) ?? [],
+        families: ofMicrobes?.changes(families) ?? [],
+        familiesNextToMiddle: ofMicrobes?.changesNextToMiddle(families) ?? [],
         annotations: { EC: beyondFamily("EC:"), GO: beyondFamily("GO:"), IPR: beyondFamily("IPR:") }
     };
 }

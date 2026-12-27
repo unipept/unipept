@@ -40,6 +40,7 @@ export interface PeptidePlacement {
  * miss is a peptide that matches no protein, unless one amino acid is replaced.
  */
 export default class RecognisedTaxa {
+    private readonly pointingTo: Uint32Array;
     private readonly roles: Uint8Array;
     private readonly families: Uint8Array;
 
@@ -48,12 +49,18 @@ export default class RecognisedTaxa {
         peptides: NcbiId[][],
         nearMisses: NcbiId[][]
     ) {
-        this.roles = speciesRoles(ranks, peptides, nearMisses);
+        this.pointingTo = countPointingTo(ranks.species, peptides);
+        this.roles = speciesRoles(ranks, this.pointingTo, peptides, nearMisses);
         this.families = this.recogniseFamilies(peptides);
     }
 
     public roleOf(species: NcbiId): SpeciesRole {
         return this.roles[species] ?? SpeciesRole.None;
+    }
+
+    /** The number of peptides that point to the species alone. */
+    public ownPeptides(species: NcbiId): number {
+        return this.pointingTo[species] ?? 0;
     }
 
     /**
@@ -129,15 +136,12 @@ export default class RecognisedTaxa {
 }
 
 /** What every species is to the samples. The index is the id of the species. */
-function speciesRoles(ranks: TaxonRanks, peptides: NcbiId[][], nearMisses: NcbiId[][]): Uint8Array {
-    const { species, genus } = ranks;
-    const pointingTo = new Uint32Array(species.length);
-    for (const taxa of peptides) {
-        const only = sharedBy(taxa, species);
-        if (only) {
-            pointingTo[only]++;
-        }
-    }
+function speciesRoles(
+    { species, genus }: TaxonRanks,
+    pointingTo: Uint32Array,
+    peptides: NcbiId[][],
+    nearMisses: NcbiId[][]
+): Uint8Array {
     const occurrences = countSpecies(species, peptides);
     const missed = countSpecies(species, nearMisses);
 
@@ -162,6 +166,18 @@ function speciesRoles(ranks: TaxonRanks, peptides: NcbiId[][], nearMisses: NcbiI
         }
     });
     return roles;
+}
+
+/** Counts how many peptides point to every species alone. */
+function countPointingTo(species: Int32Array, peptides: NcbiId[][]): Uint32Array {
+    const counts = new Uint32Array(species.length);
+    for (const taxa of peptides) {
+        const only = sharedBy(taxa, species);
+        if (only) {
+            counts[only]++;
+        }
+    }
+    return counts;
 }
 
 /** Counts in how many peptides every species occurs. */

@@ -51,6 +51,25 @@ describe("analyseStudy", () => {
         expect([...families.keys()].sort((a, b) => a - b)).toEqual([815, 186803, 216572]);
     });
 
+    it("tells how much of every sample comes from microbes, and how many peptides point to a species alone", async () => {
+        // The species 166486 and the family 216572, of which no species is known, are animals here
+        const animal = { kingdom: 33208 };
+        mockStudyApi({}, [], {
+            166486: { ...animal, family: 9604 }, 853: animal, 1264: animal, 1265: animal, 40518: animal
+        });
+
+        const { species, families, totals, microbes, animalsAndPlants, ownPeptides } = await analyse();
+
+        expect([...animalsAndPlants].sort((a, b) => a - b)).toEqual([9604, 166486, 216572]);
+        totals.forEach((total, sample) => {
+            expect(total).toBeCloseTo(sum(madeUpStudy.peptides.map(({ amounts }) => [amounts[sample]])), 6);
+            expect(microbes[sample]).toBeCloseTo(total - families.get(9604)![sample] - families.get(216572)![sample], 6);
+        });
+        const pointingTo = (id: number) => madeUpStudy.peptides.filter(({ matches }) =>
+            matches.every(([taxon]) => madeUpStudy.taxa.find(taxa => taxa.id === taxon)!.species === id)).length;
+        expect(ownPeptides).toEqual(new Map([...species.keys()].map(id => [id, pointingTo(id)])));
+    });
+
     it("looks up the peptides without a match again, with one amino acid replaced", async () => {
         const api = mockStudyApi({ [nearMiss.sequence]: {
             fa: { counts: { all: 8, EC: 8, GO: 0, IPR: 0 }, data: { "EC:1.1.1.1": 2, "EC:2.7.1.11": 1 } }

@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { highestAcceptedPValue, median, welchTest } from "./Statistics";
+import { correctedPValues, median, welchTest } from "./Statistics";
 import type { TestResult } from "./Statistics";
 
 /** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
@@ -19,12 +19,18 @@ const MIN_ANNOTATION_PEPTIDES = 5;
 const MIN_PEPTIDE_AMOUNT = 4;
 const MIN_MEASURED_PEPTIDES = 3;
 
+/** A test that is one of many. */
+interface CorrectedResult extends TestResult {
+    /** The p-value, corrected for the number of tests in the same list. */
+    correctedPValue: number;
+    isClear: boolean;
+}
+
 /** The change is a logarithm: 1 is twice as much in the second group, and -1 is half as much. */
-export interface AmountChange<K> extends TestResult {
+export interface AmountChange<K> extends CorrectedResult {
     key: K;
     /** The average share of a sample that this is, in the group that has the most of it. */
     share: number;
-    isClear: boolean;
 }
 
 export interface FamilyPeptide {
@@ -41,14 +47,13 @@ export interface FamilyPeptide {
  * It is less certain when the family itself changes a lot, or when the samples of one group are much larger. The changes
  * of rare peptides are then measured too small, so an annotation with rare peptides seems to differ from its family.
  */
-export interface AnnotationChange extends TestResult {
+export interface AnnotationChange extends CorrectedResult {
     family: NcbiId;
     annotation: string;
     /** The change of the whole family, as a share of the sample. */
     familyChange: number;
     /** The number of peptides that the change is measured with. */
     peptides: number;
-    isClear: boolean;
 }
 
 /** A peptide with one number for each compared sample: first those of the first group, then those of the second. */
@@ -95,20 +100,31 @@ export default class GroupComparison {
      * @returns the changes, the most certain one first
      */
     public changes<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
-        const averageTotal = d3.mean(this.totals)!;
-        const changes: Omit<AmountChange<K>, "isClear">[] = [];
-        for (const [key, row] of rows) {
-            const amounts = this.ofSamples(row);
-            if (this.highestAverage(amounts) >= MIN_AVERAGE_AMOUNT) {
-                const shares = amounts.map((amount, i) => amount / this.totals[i]);
-                const levels = shares.map(share => Math.log2(share * averageTotal + SMALL_AMOUNT));
-                changes.push({ key, ...this.test(levels), share: this.highestAverage(shares) });
-            }
+        return judge(this.levels(rows).map(({ levels, ...row }) => ({ ...row, ...this.test(levels) })));
+    }
+
+    /**
+     * What there is more or less of, next to the row in the middle. Shares always add up to 100%, so one of them can grow
+     * only because another one shrinks. The one in the middle is a better measure for what grows itself, when most rows
+     * do not change.
+     *
+     * Two rows have no middle. Each is then compared with the other one. One row has nothing to compare with.
+     *
+     * @param rows see changes
+     */
+    public changesNextToMiddle<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
+        const measured = this.levels(rows).map(row => {
+            const average = d3.mean(row.levels)!;
+            return { ...row, levels: row.levels.map(level => level - average) };
+        });
+        if (measured.length < 2) {
+            return [];
         }
-        const highest = highestAcceptedPValue(changes.map(change => change.pValue), ERROR_RATE);
-        return changes
-            .map(change => ({ ...change, isClear: isClear(change, highest) }))
-            .sort((a, b) => a.pValue - b.pValue);
+        const middle = this.samples.map((_, i) => median(measured.map(({ levels }) => levels[i])));
+        // The median of two rows is halfway between them, so the distance to the other row is twice as large
+        const scale = measured.length === 2 ? 2 : 1;
+        return judge(measured.map(({ levels, ...row }) =>
+            ({ ...row, ...this.test(levels.map((level, i) => scale * (level - middle[i]))) })));
     }
 
     /**
@@ -126,7 +142,7 @@ export default class GroupComparison {
      * @returns the changes, the most certain one first. Families and annotations with few peptides are left out
      */
     public beyondFamily(peptides: FamilyPeptide[]): AnnotationChange[] {
-        const changes: (Omit<AnnotationChange, "isClear"> & { isConfirmed: boolean })[] = [];
+        const changes: (Omit<AnnotationChange, keyof CorrectedResult> & TestResult & { isConfirmed: boolean })[] = [];
         for (const [family, members] of d3.group(peptides, peptide => peptide.family)) {
             const all: MeasuredPeptide[] = [];
             const perAnnotation = new Map<string, MeasuredPeptide[]>();
@@ -160,15 +176,28 @@ export default class GroupComparison {
                 changes.push({ family, annotation, ...result, familyChange, peptides: measured, isConfirmed });
             }
         }
-        const highest = highestAcceptedPValue(changes.map(change => change.pValue), ERROR_RATE);
-        return changes
-            .map(({ isConfirmed, ...change }) => ({ ...change, isClear: isConfirmed && isClear(change, highest) }))
-            .sort((a, b) => a.pValue - b.pValue);
+        return judge(changes).map(({ isConfirmed, ...change }) =>
+            ({ ...change, isClear: isConfirmed && change.isClear }));
     }
 
     /** The numbers of the compared samples: first those of the first group, then those of the second. */
     private ofSamples(row: ArrayLike<number>): number[] {
         return this.samples.map(sample => row[sample]);
+    }
+
+    /** The logarithms of the shares of every row that is not rare in both groups. */
+    private levels<K>(rows: Iterable<[K, ArrayLike<number>]>): { key: K, share: number, levels: number[] }[] {
+        const averageTotal = d3.mean(this.totals)!;
+        const result = [];
+        for (const [key, row] of rows) {
+            const amounts = this.ofSamples(row);
+            if (this.highestAverage(amounts) >= MIN_AVERAGE_AMOUNT) {
+                const shares = amounts.map((amount, i) => amount / this.totals[i]);
+                const levels = shares.map(share => Math.log2(share * averageTotal + SMALL_AMOUNT));
+                result.push({ key, share: this.highestAverage(shares), levels });
+            }
+        }
+        return result;
     }
 
     private test(values: number[]): TestResult {
@@ -212,6 +241,14 @@ export default class GroupComparison {
     }
 }
 
-function isClear({ change, pValue }: TestResult, highestPValue: number): boolean {
-    return pValue <= highestPValue && Math.abs(change) >= MIN_CHANGE;
+/** Tells which results of a list of tests are clear, and puts the most certain one first. */
+function judge<T extends TestResult>(results: T[]): (T & CorrectedResult)[] {
+    const corrected = correctedPValues(results.map(({ pValue }) => pValue));
+    return results
+        .map((result, i) => ({
+            ...result,
+            correctedPValue: corrected[i],
+            isClear: corrected[i] <= ERROR_RATE && Math.abs(result.change) >= MIN_CHANGE
+        }))
+        .sort((a, b) => a.pValue - b.pValue);
 }

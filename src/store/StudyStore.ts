@@ -3,6 +3,7 @@ import { computed, ref, toRaw, watch } from "vue";
 import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
+import { studyParts } from "@/logic/processors/study/StudyParts";
 import useCustomFilterStore from "@/store/CustomFilterStore";
 import type { GroupAnalysisStore } from "@/store/GroupAnalysisStore";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
@@ -78,6 +79,15 @@ const useStudyStore = defineStore("studyStore", () => {
     const canTest = computed(() => canCompare.value
         && Math.min(firstSamples.value.length, secondSamples.value.length) >= MIN_TESTED_SAMPLES);
 
+    /** The places of the samples of both groups in the study. */
+    const places = computed(() => {
+        const ids = samples.value.map(({ id }) => id);
+        return [firstSamples, secondSamples].map(group => group.value.map(({ id }) => ids.indexOf(id)));
+    });
+
+    /** What the compared samples are made of, as soon as the study is analysed. */
+    const parts = computed(() => study.value && studyParts(study.value, places.value[0], places.value[1]));
+
     const status = computed(() => {
         if (isAnalysing.value || isComparing.value) {
             return AnalysisStatus.Running;
@@ -87,6 +97,10 @@ const useStudyStore = defineStore("studyStore", () => {
         }
         return study.value ? AnalysisStatus.Finished : AnalysisStatus.Pending;
     });
+
+    /** Whether everything that can be known about the chosen groups is there. */
+    const isReady = computed(() => status.value === AnalysisStatus.Finished && canCompare.value
+        && (!canTest.value || comparison.value !== undefined));
 
     const keepError = async (work: () => Promise<void>) => {
         analysisError.value = "";
@@ -113,9 +127,7 @@ const useStudyStore = defineStore("studyStore", () => {
             await analyse();
         }
         if (study.value && canTest.value) {
-            const ids = samples.value.map(({ id }) => id);
-            const places = [firstSamples, secondSamples].map(group => group.value.map(({ id }) => ids.indexOf(id)));
-            await keepError(() => processComparison(places[0], places[1]));
+            await keepError(() => processComparison(places.value[0], places.value[1]));
         }
     };
 
@@ -159,8 +171,10 @@ const useStudyStore = defineStore("studyStore", () => {
         canTest,
         study,
         comparison,
+        parts,
         progress,
         status,
+        isReady,
         analysisError,
 
         choose,

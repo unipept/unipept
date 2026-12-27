@@ -1,0 +1,33 @@
+import { ref, watch } from "vue";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
+import { atRank } from "@/logic/ontology/taxonomic/TaxonRanks";
+import useOntologyStore from "@/store/OntologyStore";
+
+/** Looks up the names of the taxa. A taxon has its id as a name when that fails. */
+export default function useTaxonNames(ids: () => NcbiId[]) {
+    const ontology = useOntologyStore();
+    const isLoading = ref(false);
+
+    watch(ids, async (taxa, _, onCleanup) => {
+        let isLast = true;
+        onCleanup(() => isLast = false);
+        isLoading.value = true;
+        try {
+            await ontology.updateNcbiOntology(taxa);
+        } catch (error) {
+            console.warn("The names of the taxa could not be looked up", error);
+        }
+        if (isLast) {
+            isLoading.value = false;
+        }
+    }, { immediate: true });
+
+    // The ontology itself is not reactive, so these also depend on the end of the lookup
+    const taxon = (id: NcbiId) => isLoading.value ? undefined : ontology.getNcbiDefinition(id);
+    const nameOf = (id: NcbiId) => taxon(id)?.name ?? `Taxon ${id}`;
+    /** The id of the family of a species, or 0. */
+    const familyOf = (species: NcbiId) => atRank(taxon(species)?.lineage ?? [], NcbiRank.Family);
+
+    return { isLoading, nameOf, familyOf };
+}

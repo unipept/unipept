@@ -1,0 +1,60 @@
+import * as d3 from "d3";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import type { Study } from "./StudyAnalysis";
+
+/** The share that a species or family has of every compared sample. */
+export interface TaxonPart {
+    id: NcbiId;
+    first: number[];
+    second: number[];
+    /** The average of each group. */
+    averages: [number, number];
+}
+
+export interface StudyParts {
+    /** The microbes, as a share of all microbes, the largest one first. */
+    species: TaxonPart[];
+    families: TaxonPart[];
+    /** What is no microbe, as a share of the whole sample. */
+    animalsAndPlants: { species: TaxonPart[], families: TaxonPart[] };
+    /** The microbes together, as a share of the whole sample. Its id is 0. */
+    microbes: TaxonPart;
+}
+
+/**
+ * How large a part every species and family is of the compared samples. What is in none of them is left out.
+ *
+ * @param first the places of the samples of the first group in the study
+ */
+export function studyParts(study: Study, first: number[], second: number[]): StudyParts {
+    const partOf = (id: NcbiId, amounts: Float64Array, totals: Float64Array): TaxonPart => {
+        const shares = (samples: number[]) =>
+            samples.map(sample => totals[sample] > 0 ? amounts[sample] / totals[sample] : 0);
+        const [ofFirst, ofSecond] = [shares(first), shares(second)];
+        return { id, first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
+    };
+    const partsOf = (rows: Map<NcbiId, Float64Array>, areMicrobes: boolean) => [...rows]
+        .filter(([id]) => study.animalsAndPlants.has(id) !== areMicrobes)
+        .map(([id, amounts]) => partOf(id, amounts, areMicrobes ? study.microbes : study.totals))
+        .filter(({ averages }) => d3.sum(averages) > 0)
+        .sort((a, b) => d3.sum(b.averages) - d3.sum(a.averages));
+
+    return {
+        species: partsOf(study.species, true),
+        families: partsOf(study.families, true),
+        animalsAndPlants: { species: partsOf(study.species, false), families: partsOf(study.families, false) },
+        microbes: partOf(0, study.microbes, study.totals)
+    };
+}
+
+/** The clear change with the largest gain, and the one with the largest loss, in share of all microbes. */
+export function largestClearChanges<T extends TaxonPart & { change?: { isClear: boolean } }>(
+    taxa: T[]
+): { growth?: T, loss?: T } {
+    const gain = ({ averages: [first, second] }: T) => second - first;
+    const clear = taxa.filter(({ change }) => change?.isClear);
+    return {
+        growth: d3.greatest(clear.filter(taxon => gain(taxon) > 0), gain),
+        loss: d3.least(clear.filter(taxon => gain(taxon) < 0), gain)
+    };
+}
