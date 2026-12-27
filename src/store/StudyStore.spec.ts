@@ -51,7 +51,7 @@ describe("StudyStore", () => {
         expect(store.status).toBe(AnalysisStatus.Running);
         expect(lastWorker().received).toMatchObject({
             // The setting that counts every peptide once is on, but a study needs the amounts
-            samples: [["AALTER", "AALTER"], ["MDGTEYIIVK"], ["AALTER", "AALTER"], ["MDGTEYIIVK"]],
+            samples: ["AALTER\nAALTER", "MDGTEYIIVK", "AALTER\nAALTER", "MDGTEYIIVK"],
             equate: true, tryptic: false, useCrap: false, filter: undefined
         });
         lastWorker().answer(study);
@@ -156,6 +156,7 @@ describe("StudyStore", () => {
                 project.groups[0].analyses[0].name = "Healthy A";
             } },
             { change: "the same settings again", apply: changeSettings({}) },
+            { change: "the default setting for tryptic peptides", apply: changeSettings({ tryptic: false }) },
             { change: "the setting that counts every peptide once", apply: changeSettings({ filter: false }) },
             { change: "another setting of a sample that is not the first", apply: changeSettings({ equate: false }, 1) }
         ])("keeps the study after $change", async ({ apply }) => {
@@ -167,15 +168,17 @@ describe("StudyStore", () => {
             expect(store.study).toEqual(study);
         });
 
-        it("forgets the study when the user changes the filter itself", async () => {
+        it("forgets the study when the organisms of the filter change, but not when its name changes", async () => {
             const project = openProject();
             const filters = useCustomFilterStore();
             const database = filters.addFilter({ filter: FilterType.Taxon, name: "Bacteria", data: [2] });
             changeSettings({ database })(project);
             const store = await analysedStudy();
 
-            filters.updateFilterById(database, { filter: FilterType.Taxon, name: "Archaea", data: [2157] });
+            filters.updateFilterById(database, { filter: FilterType.Taxon, name: "Only bacteria", data: [2] });
+            expect(store.study).toEqual(study);
 
+            filters.updateFilterById(database, { filter: FilterType.Taxon, name: "Only bacteria", data: [2, 2157] });
             expect(store.study).toBeUndefined();
         });
 

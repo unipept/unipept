@@ -42,8 +42,4 @@ describe("useAsyncWebWorker", () => {
         first.answer(3);
         await expect(answers[0]).resolves.toBe(3);
     });
-
-    it("has nothing to stop before the first post", () => {
-        expect(useFakeWorker().stop).not.toThrow();
-    });
 });

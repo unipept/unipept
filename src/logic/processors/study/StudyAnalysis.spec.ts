@@ -103,12 +103,12 @@ describe("analyseStudy", () => {
         expect(all.nearMisses.size).toBe(5);
     });
 
-    it("counts how often a peptide is in the list of a sample", async () => {
+    it("counts how often a peptide is in the text of a sample", async () => {
         mockStudyApi();
         const { sequence } = peptide;
 
         const { peptides } = await analyse({ samples: [
-            [sequence, sequence.toLowerCase(), "AALT", sequence], [sequence], new Map([[sequence, 2.5]])
+            `${sequence}\r\n${sequence.toLowerCase()}\nAALT\n\n${sequence}`, sequence, new Map([[sequence, 2.5]])
         ] });
 
         expect(peptides.map(({ sequence, amounts }) => [sequence, [...amounts]])).toEqual([[sequence, [3, 1, 2.5]]]);

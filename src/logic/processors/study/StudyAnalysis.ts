@@ -15,10 +15,10 @@ import { MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
 const CUTOFF = 100_000;
 
 /**
- * The peptides of a sample, each as often as it is measured. Or the amount of every peptide: a number of spectra, or an
- * intensity divided by the average of its sample.
+ * The peptides of a sample on separate lines, each as often as it is measured. Or the amount of every peptide: a number
+ * of spectra, or an intensity divided by the average of its sample.
  */
-export type SamplePeptides = string[] | Map<string, number>;
+export type SamplePeptides = string | Map<string, number>;
 
 export interface StudyInput {
     samples: SamplePeptides[];
@@ -81,8 +81,8 @@ function amountsPerPeptide(samples: SamplePeptides[]): Map<string, Float64Array>
         amounts[sample] += amount;
     };
     samples.forEach((peptides, sample) => {
-        if (Array.isArray(peptides)) {
-            peptides.forEach(peptide => add(sample, peptide, 1));
+        if (typeof peptides === "string") {
+            peptides.split("\n").forEach(peptide => add(sample, peptide, 1));
         } else {
             peptides.forEach((amount, peptide) => add(sample, peptide, amount));
         }

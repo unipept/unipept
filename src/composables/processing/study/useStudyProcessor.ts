@@ -18,7 +18,9 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     const study = shallowRef<Study>();
     const comparison = shallowRef<StudyComparison>();
 
-    const { post: postAnalysis, stop: stopAnalysis } = useAsyncWebWorker<StudyInput, Study>(() => new StudyAnalysisWorker());
+    const { post: postAnalysis, stop: stopAnalysis } = useAsyncWebWorker<StudyInput, Study>(
+        () => new StudyAnalysisWorker()
+    );
     const { post: postComparison } = useAsyncWebWorker<StudyComparisonInput, StudyComparison>(
         () => new StudyComparisonWorker()
     );

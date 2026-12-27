@@ -29,7 +29,7 @@ describe("useStudyProcessor", () => {
 
     it("gives the samples and the settings to the worker, and keeps the study", async () => {
         const processor = useStudyProcessor("https://api.example.org");
-        const samples = [["AALTER", "AALTER"], new Map([["AALTER", 2]])];
+        const samples = ["AALTER\nAALTER", new Map([["AALTER", 2]])];
         const filter = reactive({ filter: FilterType.Taxon, name: "Bacteria", data: [2] });
 
         await processor.analyse(samples, config, filter);

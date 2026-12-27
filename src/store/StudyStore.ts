@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { computed, ref, watch } from "vue";
+import { computed, ref, toRaw, watch } from "vue";
+import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import useCustomFilterStore from "@/store/CustomFilterStore";
@@ -7,7 +8,7 @@ import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 
 /**
  * The analysis of all samples of the open project together, and the comparison of two groups of these samples. Both are
- * forgotten as soon as the samples or their settings change.
+ * forgotten as soon as the samples or the settings of the study change.
  */
 const useStudyStore = defineStore("studyStore", () => {
     const project = useProjectAnalysisStore();
@@ -23,6 +24,8 @@ const useStudyStore = defineStore("studyStore", () => {
     /** All samples are analysed with the settings of the first one, because the results must be comparable. */
     const config = computed(() => samples.value[0]?.config);
     const filter = computed(() => config.value && customFilterStore.getFilterById(config.value.database));
+    // Without its name, which the user can change
+    const filterContent = computed(() => JSON.stringify(apiFilter(toRaw(filter.value))));
 
     const settingsDiffer = computed(() => new Set(
         samples.value.map(({ config: { equate, tryptic = false, useCrap, database } }) =>
@@ -47,7 +50,7 @@ const useStudyStore = defineStore("studyStore", () => {
         }
         analysisError.value = "";
         try {
-            await processStudy(samples.value.map(sample => sample.peptides), config.value, filter.value);
+            await processStudy(samples.value.map(sample => sample.rawPeptides), config.value, filter.value);
         } catch (error) {
             analysisError.value = error ? String(error) : "Unknown error";
         }
@@ -65,7 +68,7 @@ const useStudyStore = defineStore("studyStore", () => {
         () => config.value?.equate,
         () => config.value?.tryptic ?? false,
         () => config.value?.useCrap,
-        filter
+        filterContent
     ], () => {
         clear();
         analysisError.value = "";
