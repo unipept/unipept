@@ -10,7 +10,7 @@
             {{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}
         </span>
         <span class="share-change__words">
-            <slot name="before" />{{ words }}
+            <slot name="before" />{{ words }}<slot name="after" />
         </span>
     </span>
 </template>

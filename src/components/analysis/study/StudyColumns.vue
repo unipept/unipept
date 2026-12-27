@@ -1,10 +1,13 @@
 <template>
     <div class="study-columns">
-        <div class="study-columns__grid">
+        <div :class="['study-columns__grid', { 'study-columns__grid--single': !$slots.aside }]">
             <div class="study-columns__main">
                 <slot />
             </div>
-            <div class="study-columns__aside ui-sticky-column">
+            <div
+                v-if="$slots.aside"
+                class="study-columns__aside ui-sticky-column"
+            >
                 <slot name="aside" />
             </div>
         </div>
@@ -12,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-/** The cards of a page that compares groups, with a narrow column on the right that stays in view. */
+/** The cards of a page that compares groups. A page can have a narrow column on the right, which stays in view. */
 </script>
 
 <style scoped>
@@ -25,6 +28,10 @@
     grid-template-columns: minmax(0, 1fr) 280px;
     align-items: start;
     gap: 24px;
+}
+
+.study-columns__grid--single {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .study-columns__main {

@@ -5,6 +5,8 @@ import type { TestResult } from "./Statistics";
 
 /** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
 const MIN_CHANGE = Math.log2(1.5);
+export const isLargeChange = (change: number): boolean => Math.abs(change) >= MIN_CHANGE;
+
 /** At most this share of the changes that pass the test is expected to be there by chance. */
 const ERROR_RATE = 0.05;
 /** Added to every amount, because nothing has no logarithm. */
@@ -248,7 +250,7 @@ function judge<T extends TestResult>(results: T[]): (T & CorrectedResult)[] {
         .map((result, i) => ({
             ...result,
             correctedPValue: corrected[i],
-            isClear: corrected[i] <= ERROR_RATE && Math.abs(result.change) >= MIN_CHANGE
+            isClear: corrected[i] <= ERROR_RATE && isLargeChange(result.change)
         }))
         .sort((a, b) => a.pValue - b.pValue);
 }

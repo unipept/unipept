@@ -97,8 +97,8 @@
                     v-if="clearChanges.length > 0"
                     class="report-panel__hint"
                 >
-                    Clear: at least 1.5 times more or less, and unlikely to be chance. Enzymes, GO terms and InterPro
-                    entries are compared with the family that has them.
+                    Clear: at least 1.5 times more or less, and unlikely to be chance. Enzymes, GO terms, InterPro
+                    entries and pathways are compared with the family that has them.
                 </span>
             </template>
         </div>
@@ -109,9 +109,9 @@
             color="secondary"
             variant="flat"
             block
-            :to="{ name: 'mpaStudyWho' }"
+            :to="{ name: 'mpaStudyChanged' }"
         >
-            See who is there
+            See what changed
         </v-btn>
         <v-btn
             v-else
@@ -206,7 +206,8 @@ const clearChanges = computed((): [string, number][] => {
         ["Families", clear(families)],
         ["Enzymes", clearAnnotations(annotations.EC)],
         ["GO terms", clearAnnotations(annotations.GO)],
-        ["InterPro entries", clearAnnotations(annotations.IPR)]
+        ["InterPro entries", clearAnnotations(annotations.IPR)],
+        ["Pathways", clearAnnotations(annotations.KEGG)]
     ];
 });
 

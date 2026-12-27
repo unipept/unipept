@@ -12,12 +12,13 @@ import ChooseComparisonPage from "./ChooseComparisonPage.vue";
 
 vi.mock("@/store/SingleAnalysisStore", async () =>
     (await import("../../../../../tests/unit/analysisFakes")).fakeSingleAnalysisStoreModule);
+vi.mock("@/logic/communicators/PathwayPilotCommunicator", () => import("../../../../../tests/unit/fakePathwayPilot"));
 vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/who", name: "mpaStudyWho", component: {} }]
+    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/changed", name: "mpaStudyChanged", component: {} }]
 });
 
 const study = {
@@ -32,7 +33,8 @@ const comparison = {
         // The first enzyme changes in two families
         EC: [...clear("EC:1.1.1.1", "EC:1.1.1.1", "EC:2.7.7.6"), { annotation: "EC:3.2.1.1", isClear: false }],
         GO: clear("GO:0005524", "GO:0005737", "GO:0006412"),
-        IPR: clear("IPR:IPR000001", "IPR:IPR000002", "IPR:IPR000003", "IPR:IPR000004")
+        IPR: clear("IPR:IPR000001", "IPR:IPR000002", "IPR:IPR000003", "IPR:IPR000004"),
+        KEGG: clear("KEGG:map1")
     }
 };
 
@@ -92,7 +94,8 @@ describe("ChooseComparisonPage", () => {
         expect(focused()).toBe("What we found");
         expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family");
         expect(report(page).findAll("tr").map(row => row.findAll("th, td").map(cell => cell.text()))).toEqual([
-            ["Species", "1"], ["Families", "0"], ["Enzymes", "2"], ["GO terms", "3"], ["InterPro entries", "4"]
+            ["Species", "1"], ["Families", "0"], ["Enzymes", "2"], ["GO terms", "3"], ["InterPro entries", "4"],
+            ["Pathways", "1"]
         ]);
         expect(button(page, "Make the report")).toBeUndefined();
     });

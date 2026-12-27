@@ -73,7 +73,7 @@
 import { nextTick, useTemplateRef, watch } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
-import ShareStrip from "@/components/analysis/study/who/ShareStrip.vue";
+import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { chanceText, correctionText, identityText, shareText } from "@/logic/processors/study/ChangeWords";
 import { plural } from "@/logic/utils/Formatting";

@@ -16,10 +16,18 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(report.getByRole('heading', {name: 'What we found'})).toBeVisible({timeout: 120000});
     await expect(report.getByRole('row', {name: /^Families [1-9]/})).toBeVisible();
 
-    await report.getByRole('link', {name: 'See who is there'}).click();
+    await report.getByRole('link', {name: 'See what changed'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
+    const answer = (title: string) => page.getByRole('heading', {name: title}).locator('+ p');
+    await expect(answer('What changed?')).toHaveText(/[1-9]\d* clear changes?: .* go(es)? (up|down)\..* names for the same proteins together\./);
+    const changes = page.getByRole('table').last();
+    await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeVisible();
+    await changes.getByRole('button', {name: 'Hide the details'}).click();
+    await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeHidden();
+
+    await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
-    const answer = page.getByRole('heading', {name: 'Who is there?'}).locator('+ p');
-    await expect(answer).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);
+    await expect(answer('Who is there?')).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);
     const species = page.getByRole('table').first();
     await species.getByRole('button', {pressed: false}).first().click();
     const name = await species.getByRole('button', {pressed: true}).innerText();

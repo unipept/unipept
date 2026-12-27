@@ -43,7 +43,10 @@
 
             <study-columns>
                 <slot />
-                <template #aside>
+                <template
+                    v-if="$slots.aside"
+                    #aside
+                >
                     <slot name="aside" />
                 </template>
             </study-columns>

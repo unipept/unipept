@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { calls, resetFakes } from "../../tests/unit/analysisFakes";
+import { pathwayPilot } from "../../tests/unit/fakePathwayPilot";
 import FakeWorker from "../../tests/unit/FakeWorker";
 import type { AnalysisConfig } from "./AnalysisConfig";
 import { AnalysisStatus } from "./AnalysisStatus";
@@ -10,6 +11,7 @@ import useStudyStore from "./StudyStore";
 
 vi.mock("@/store/SingleAnalysisStore", async () =>
     (await import("../../tests/unit/analysisFakes")).fakeSingleAnalysisStoreModule);
+vi.mock("@/logic/communicators/PathwayPilotCommunicator", () => import("../../tests/unit/fakePathwayPilot"));
 vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => import("../../tests/unit/FakeWorker"));
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../tests/unit/FakeWorker"));
 
@@ -21,6 +23,7 @@ describe("StudyStore", () => {
     beforeEach(() => {
         setActivePinia(createPinia());
         FakeWorker.started.length = 0;
+        pathwayPilot.failing = false;
     });
 
     /** A project with two groups of two samples, or more. */
@@ -37,6 +40,8 @@ describe("StudyStore", () => {
         return project;
     };
     const lastWorker = () => FakeWorker.started.at(-1)!;
+    /** The comparison follows on the analysis, after the pathways are loaded. */
+    const comparisonStarts = () => vi.waitFor(() => expect(FakeWorker.started).toHaveLength(2));
     const analysedStudy = async () => {
         const store = useStudyStore();
         const analysis = store.analyse();
@@ -118,6 +123,7 @@ describe("StudyStore", () => {
             const project = openProject(1);
             const store = await analysedStudy();
             const compared = store.compare();
+            await comparisonStarts();
             lastWorker().answer(comparison);
             await compared;
             return { project, store };
@@ -129,14 +135,37 @@ describe("StudyStore", () => {
 
             const compared = store.compare();
             lastWorker().answer(study);
-            await vi.waitFor(() => expect(FakeWorker.started).toHaveLength(2));
+            await comparisonStarts();
             expect(store.status).toBe(AnalysisStatus.Running);
             lastWorker().answer(comparison);
             await compared;
 
-            expect(lastWorker().received).toEqual({ study, first: [0, 1, 2], second: [3, 4, 5] });
+            expect(lastWorker().received).toEqual({
+                study, first: [0, 1, 2], second: [3, 4, 5],
+                pathways: new Map([["9.9.9.1", ["map1"]], ["9.9.9.2", ["map1"]], ["9.9.9.3", ["map1"]]])
+            });
+            expect(store.lacksPathways).toBe(false);
             expect(store.comparison).toEqual(comparison);
             expect(store.status).toBe(AnalysisStatus.Finished);
+        });
+
+        it("compares without the pathways when these cannot be loaded, and can try again", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            pathwayPilot.failing = true;
+            const { store } = await comparedStudy();
+            expect(lastWorker().received).toMatchObject({ pathways: undefined });
+            expect(store.comparison).toEqual(comparison);
+            expect(store.lacksPathways).toBe(true);
+            expect(warn).toHaveBeenCalledOnce();
+            warn.mockRestore();
+
+            pathwayPilot.failing = false;
+            const compared = store.compare();
+            await vi.waitFor(() => expect(FakeWorker.started).toHaveLength(3));
+            lastWorker().answer(comparison);
+            await compared;
+
+            expect(store.lacksPathways).toBe(false);
         });
 
         it("compares the chosen groups without the samples that are left out", async () => {
@@ -147,6 +176,7 @@ describe("StudyStore", () => {
             store.leftOut = [healthy.analyses[1].id];
 
             store.compare();
+            await comparisonStarts();
 
             expect(lastWorker().received).toMatchObject({ first: [4, 5, 6, 7], second: [0, 2, 3] });
         });
@@ -212,7 +242,7 @@ describe("StudyStore", () => {
 
             store.choose(ill.id, healthy.id);
             lastWorker().answer(study);
-            await vi.waitFor(() => expect(FakeWorker.started).toHaveLength(2));
+            await comparisonStarts();
             lastWorker().answer(comparison);
             await compared;
 
@@ -249,6 +279,7 @@ describe("StudyStore", () => {
             openProject(1);
             const store = await analysedStudy();
             const compared = store.compare();
+            await comparisonStarts();
             lastWorker().fail("Every sample needs an amount");
             await compared;
             expect(store.status).toBe(AnalysisStatus.Failed);

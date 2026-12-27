@@ -5,6 +5,7 @@ import useAsyncWebWorker from "@/composables/useAsyncWebWorker";
 import StudyAnalysisWorker from "@/composables/workers/studyAnalysis.worker.ts?worker&inline";
 import StudyComparisonWorker from "@/composables/workers/studyComparison.worker.ts?worker&inline";
 import { DEFAULT_API_BASE_URL } from "@/logic/Constants";
+import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { Study, StudyInput, StudyProgress } from "@/logic/processors/study/StudyAnalysis";
 import type { StudyComparison, StudyComparisonInput } from "@/logic/processors/study/StudyComparison";
 import type { AnalysisConfig } from "@/store/AnalysisConfig";
@@ -74,10 +75,18 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
         );
     };
 
-    /** Needs an analysed study. Give the places of the samples of each group in the list of samples. */
-    const compare = async (first: number[], second: number[]) => {
+    /**
+     * Needs an analysed study. Give the places of the samples of each group in the list of samples.
+     *
+     * @param loadPathways gives nothing when there are no pathways to compare
+     */
+    const compare = async (
+        first: number[],
+        second: number[],
+        loadPathways: () => Promise<EnzymePathways | undefined> = async () => undefined
+    ) => {
         await performLastComparison(
-            () => postComparison({ study: study.value!, first, second }),
+            async () => postComparison({ study: study.value!, first, second, pathways: await loadPathways() }),
             result => {
                 comparison.value = markRaw(result);
             }

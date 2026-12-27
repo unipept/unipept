@@ -3,9 +3,12 @@ import { computed, ref, toRaw, watch } from "vue";
 import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
+import { enzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
+import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { studyParts } from "@/logic/processors/study/StudyParts";
 import useCustomFilterStore from "@/store/CustomFilterStore";
 import type { GroupAnalysisStore } from "@/store/GroupAnalysisStore";
+import usePathwayPilotMappingStore from "@/store/PathwayPilotMappingStore";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 
 /** The number of samples that a group needs, to tell a real difference from chance. */
@@ -18,6 +21,7 @@ export const MIN_TESTED_SAMPLES = 3;
 const useStudyStore = defineStore("studyStore", () => {
     const project = useProjectAnalysisStore();
     const customFilterStore = useCustomFilterStore();
+    const pathwayStore = usePathwayPilotMappingStore();
 
     const {
         study, comparison, progress, isAnalysing, isComparing,
@@ -121,13 +125,27 @@ const useStudyStore = defineStore("studyStore", () => {
         await analysis;
     };
 
+    /** Whether the last comparison is without pathways, because they could not be loaded. */
+    const lacksPathways = ref(false);
+    const loadPathways = async (): Promise<EnzymePathways | undefined> => {
+        try {
+            await pathwayStore.fetchMappings();
+            lacksPathways.value = false;
+            // A worker cannot receive the proxies of Vue
+            return enzymePathways(toRaw(pathwayStore.ecMapping!), toRaw(pathwayStore.pathwayMapping!));
+        } catch (error) {
+            console.warn("The pathways could not be loaded", error);
+            lacksPathways.value = true;
+        }
+    };
+
     /** Compares the chosen groups, after the analysis of the study. Groups with too few samples get no comparison. */
     const compare = async () => {
         if (!study.value) {
             await analyse();
         }
         if (study.value && canTest.value) {
-            await keepError(() => processComparison(places.value[0], places.value[1]));
+            await keepError(() => processComparison(places.value[0], places.value[1], loadPathways));
         }
     };
 
@@ -171,6 +189,7 @@ const useStudyStore = defineStore("studyStore", () => {
         canTest,
         study,
         comparison,
+        lacksPathways,
         parts,
         progress,
         status,

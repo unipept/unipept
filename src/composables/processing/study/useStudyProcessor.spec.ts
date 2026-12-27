@@ -50,8 +50,18 @@ describe("useStudyProcessor", () => {
         await processor.compare([0, 1], [2, 3]);
 
         expect(post).toHaveBeenCalledTimes(2);
-        expect(post).toHaveBeenLastCalledWith(ComparisonWorker, { study, first: [0, 1], second: [2, 3] });
+        expect(post).toHaveBeenLastCalledWith(ComparisonWorker, { study, first: [0, 1], second: [2, 3], pathways: undefined });
         expect(processor.comparison.value).toBe(comparison);
+    });
+
+    it("loads the pathways while the comparison is under way", async () => {
+        const processor = useStudyProcessor();
+        await processor.analyse([], config);
+        const pathways = new Map([["1.1.1.1", ["map1"]]]);
+
+        await processor.compare([0, 1], [2, 3], async () => pathways);
+
+        expect(post).toHaveBeenLastCalledWith(ComparisonWorker, { study, first: [0, 1], second: [2, 3], pathways });
     });
 
     /** Every request gets its answer when it is given here, in any order. */
@@ -74,6 +84,7 @@ describe("useStudyProcessor", () => {
 
         const comparisons = [processor.compare([0, 1], [2, 3]), processor.compare([0, 2], [1, 3])];
         const lastComparison = { ...comparison };
+        await vi.waitFor(() => expect(answers).toHaveLength(4));
         answers[3](lastComparison);
         answers[2](comparison);
         await Promise.all(comparisons);
@@ -88,6 +99,7 @@ describe("useStudyProcessor", () => {
         const answers = answerLater();
 
         const work = [processor.analyse([], config), processor.compare([0, 1], [2, 3])];
+        await vi.waitFor(() => expect(answers).toHaveLength(2));
         for (const place of places) {
             answers[place](place === 0 ? { ...study } : comparison);
             await work[place];
@@ -144,7 +156,9 @@ describe("useStudyProcessor", () => {
         await processor.analyse([], config);
         await processor.compare([0, 1], [2, 3]);
         const answers = answerLater();
-        const work = [processor.compare([0, 2], [1, 3]), processor.analyse([], config)];
+        const work = [processor.compare([0, 2], [1, 3])];
+        await vi.waitFor(() => expect(answers).toHaveLength(1));
+        work.push(processor.analyse([], config));
         post.mock.lastCall![2]({ step: "calculation", number: 4, steps: 4 });
         stop.mockClear();
 

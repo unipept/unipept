@@ -1,6 +1,11 @@
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import GroupComparison from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
+import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
+import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { proteinChanges } from "./ProteinChanges";
+import type { AnnotationKind, ProteinChange } from "./ProteinChanges";
 import type { Study } from "./StudyAnalysis";
 
 export interface StudyComparisonInput {
@@ -8,6 +13,8 @@ export interface StudyComparisonInput {
     /** The places of the samples of both groups in the study. */
     first: number[];
     second: number[];
+    /** Without them, the comparison has no pathways. */
+    pathways?: EnzymePathways;
 }
 
 export interface StudyComparison {
@@ -16,11 +23,13 @@ export interface StudyComparison {
     families: AmountChange<NcbiId>[];
     /** How much a family changes next to the family in the middle, or next to the other one of two families. */
     familiesNextToMiddle: AmountChange<NcbiId>[];
-    /** How much the annotations change, compared with the family that has them. */
-    annotations: Record<"EC" | "GO" | "IPR", AnnotationChange[]>;
+    /** How much the annotations of the microbes change, compared with the family that has them. */
+    annotations: Record<AnnotationKind, AnnotationChange[]>;
+    /** The annotations that change clearly, with those of the same proteins together. */
+    proteins: ProteinChange[];
 }
 
-export function compareStudy({ study, first, second }: StudyComparisonInput): StudyComparison {
+export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
     const ofMicrobes = [...first, ...second].every(sample => study.microbes[sample] > 0)
         ? new GroupComparison(study.microbes, first, second)
         : undefined;
@@ -30,15 +39,24 @@ export function compareStudy({ study, first, second }: StudyComparisonInput): St
 
     const comparison = new GroupComparison(study.totals, first, second);
 
-    const placed = study.peptides.filter(peptide => peptide.family !== 0);
-    const beyondFamily = (prefix: string) => comparison.beyondFamily(placed.map(peptide => ({
+    const peptides = withPathways(
+        study.peptides.filter(({ family }) => family !== 0 && !study.animalsAndPlants.has(family)), pathways
+    );
+    const beyondFamily = (kind: AnnotationKind) => comparison.beyondFamily(peptides.map(peptide => ({
         ...peptide,
-        annotations: peptide.annotations.filter(annotation => annotation.startsWith(prefix))
+        annotations: peptide.annotations.filter(annotation => annotation.startsWith(`${kind}:`))
     })));
+    const annotations = {
+        EC: beyondFamily("EC"), GO: beyondFamily("GO"), IPR: beyondFamily("IPR"), KEGG: beyondFamily("KEGG")
+    };
     return {
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
         familiesNextToMiddle: ofMicrobes?.changesNextToMiddle(families) ?? [],
-        annotations: { EC: beyondFamily("EC:"), GO: beyondFamily("GO:"), IPR: beyondFamily("IPR:") }
+        annotations,
+        proteins: proteinChanges({
+            peptides, changes: annotations, first, second, pathways,
+            amountsPerSpecies: divisionOverSpecies(study.peptides)
+        })
     };
 }

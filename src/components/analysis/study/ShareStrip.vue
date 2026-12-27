@@ -1,21 +1,24 @@
 <template>
     <svg
         class="share-strip"
-        viewBox="0 0 240 52"
-        role="img"
-        :aria-label="label"
+        :viewBox="VIEW_BOXES[part]"
+        :role="part === 'scale' ? undefined : 'img'"
+        :aria-label="part === 'scale' ? undefined : label"
+        :aria-hidden="part === 'scale' ? true : undefined"
     >
         <template
             v-for="{ share, text, anchor } of TICKS"
             :key="share"
         >
             <line
+                v-if="part !== 'scale'"
                 :x1="x(share)"
                 :x2="x(share)"
                 y1="0"
                 y2="34"
             />
             <text
+                v-if="part !== 'samples'"
                 :x="x(share)"
                 y="49"
                 :text-anchor="anchor"
@@ -48,12 +51,20 @@ import { shareText } from "@/logic/processors/study/ChangeWords";
 
 /**
  * The share in every sample: a ring for each sample of the first group, and a disc for each of the second. Every step of
- * the scale is ten times more, so that small shares are visible too.
+ * the scale is ten times more, so that small shares are visible too. The rows of a table can have the samples alone, with
+ * the scale once above them.
  */
-const props = defineProps<{
-    first: number[];
-    second: number[];
-}>();
+const props = withDefaults(defineProps<{
+    first?: number[];
+    second?: number[];
+    part?: "whole" | "samples" | "scale";
+}>(), {
+    first: () => [],
+    second: () => [],
+    part: "whole"
+});
+
+const VIEW_BOXES = { whole: "0 0 240 52", samples: "0 0 240 34", scale: "0 38 240 14" };
 
 const TICKS = [
     { share: 0, text: "0", anchor: "start" },

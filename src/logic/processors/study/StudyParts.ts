@@ -2,13 +2,17 @@ import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Study } from "./StudyAnalysis";
 
-/** The share that a species or family has of every compared sample. */
-export interface TaxonPart {
-    id: NcbiId;
+/** The share that something has of a total, in every compared sample. */
+export interface SampleShares {
     first: number[];
     second: number[];
     /** The average of each group. */
     averages: [number, number];
+}
+
+/** The share that a species or family has of every compared sample. */
+export interface TaxonPart extends SampleShares {
+    id: NcbiId;
 }
 
 export interface StudyParts {
@@ -22,17 +26,26 @@ export interface StudyParts {
 }
 
 /**
+ * The share of the amounts in the totals. It is 0 in a sample without a total.
+ *
+ * @param first the places of the samples of the first group in both lists
+ */
+export function sampleShares(
+    amounts: ArrayLike<number>, totals: ArrayLike<number>, first: number[], second: number[]
+): SampleShares {
+    const [ofFirst, ofSecond] = [first, second].map(samples =>
+        samples.map(sample => totals[sample] > 0 ? amounts[sample] / totals[sample] : 0));
+    return { first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
+}
+
+/**
  * How large a part every species and family is of the compared samples. What is in none of them is left out.
  *
  * @param first the places of the samples of the first group in the study
  */
 export function studyParts(study: Study, first: number[], second: number[]): StudyParts {
-    const partOf = (id: NcbiId, amounts: Float64Array, totals: Float64Array): TaxonPart => {
-        const shares = (samples: number[]) =>
-            samples.map(sample => totals[sample] > 0 ? amounts[sample] / totals[sample] : 0);
-        const [ofFirst, ofSecond] = [shares(first), shares(second)];
-        return { id, first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
-    };
+    const partOf = (id: NcbiId, amounts: Float64Array, totals: Float64Array): TaxonPart =>
+        ({ id, ...sampleShares(amounts, totals, first, second) });
     const partsOf = (rows: Map<NcbiId, Float64Array>, areMicrobes: boolean) => [...rows]
         .filter(([id]) => study.animalsAndPlants.has(id) !== areMicrobes)
         .map(([id, amounts]) => partOf(id, amounts, areMicrobes ? study.microbes : study.totals))

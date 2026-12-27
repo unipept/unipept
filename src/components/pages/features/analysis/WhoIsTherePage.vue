@@ -76,7 +76,7 @@ import SpeciesCard from "@/components/analysis/study/who/SpeciesCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { shareText } from "@/logic/processors/study/ChangeWords";
+import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
 import { largestClearChanges } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -136,8 +136,6 @@ const nameTag = computed(() => species.value.length > 0 ? "em" : "span");
 const growth = computed(() => largest.value.growth);
 const loss = computed(() => largest.value.loss);
 
-/** "F. prausnitzii" for "Faecalibacterium prausnitzii". Names of another form, such as "Prevotella sp. 1", stay whole. */
-const shortName = (name: string) => name.replace(/^([A-Z])[a-z]+ (?=[a-z-]+$)/, "$1. ");
 const lossText = ([first, second]: [number, number]) =>
     second === 0 ? "disappears" : second < first / 5 ? "almost disappears" : "loses most";
 

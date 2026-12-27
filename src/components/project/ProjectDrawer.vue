@@ -80,6 +80,7 @@ import ProjectDrawerItem from "@/components/project/ProjectDrawerItem.vue";
 /** The pages that compare two groups. */
 const STUDY_PAGES = [
     { title: "Choose what to compare", icon: "mdi-swap-horizontal", to: { name: "mpaStudy" } },
+    { title: "What changed?", icon: "mdi-swap-vertical", to: { name: "mpaStudyChanged" } },
     { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } }
 ];
 

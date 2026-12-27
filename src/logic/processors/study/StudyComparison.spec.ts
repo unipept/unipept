@@ -77,7 +77,37 @@ describe("compareStudy", () => {
 
         const { annotations } = compareStudy({ study: { ...study, peptides }, first: [0, 1, 2], second: [3, 4, 5] });
 
-        expect(annotations).toEqual({ EC: [], GO: [], IPR: [] });
+        expect(annotations).toEqual({ EC: [], GO: [], IPR: [], KEGG: [] });
+    });
+
+    it("puts the clear annotations together that are on the same peptides", () => {
+        const { annotations, proteins } = compareStudy({ study, first: [0, 1, 2], second: [3, 4, 5] });
+        const clear = Object.values(annotations).flat().filter(({ isClear }) => isClear);
+
+        const together = proteins.flatMap(({ family, functions }) => functions.map(({ annotation }) => [family, annotation]));
+        expect(together.sort()).toEqual(clear.map(({ family, annotation }) => [family, annotation]).sort());
+        expect(clear).not.toEqual([]);
+    });
+
+    it("compares the pathways too, when it has them", () => {
+        const enzymes = ["9.9.9.1", "9.9.9.2", "9.9.9.3"];
+        const peptides = study.peptides.map((peptide, i) => ({ ...peptide, annotations: [`EC:${enzymes[i % 3]}`] }));
+        const pathways = new Map(enzymes.map(enzyme => [enzyme, ["map1"]]));
+
+        const { annotations } = compareStudy({
+            study: { ...study, peptides }, first: [0, 1, 2], second: [3, 4, 5], pathways
+        });
+
+        expect(new Set(annotations.KEGG.map(({ annotation }) => annotation))).toEqual(new Set(["KEGG:map1"]));
+    });
+
+    it("does not test the annotations of animals and plants", () => {
+        const { annotations } = compareStudy({
+            study: { ...study, animalsAndPlants: new Set([815]) }, first: [0, 1, 2], second: [3, 4, 5]
+        });
+
+        expect(Object.values(annotations).flat().map(({ family }) => family)).not.toContain(815);
+        expect(annotations.EC).not.toEqual([]);
     });
 
     it("gives the opposite changes when the groups are swapped", () => {
