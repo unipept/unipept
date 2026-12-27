@@ -44,13 +44,14 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
 
     const analyse = async (
         samples: StudyInput["samples"],
-        { equate, tryptic = false, useCrap }: Omit<AnalysisConfig, "filter" | "database">,
+        { filter: filterDuplicates, equate, tryptic = false, useCrap }: Omit<AnalysisConfig, "database">,
         filter?: Filter
     ) => {
         stopAnalysis();
         await performLastAnalysis(
             () => postAnalysis({
                 samples,
+                filterDuplicates,
                 equate,
                 tryptic,
                 useCrap,

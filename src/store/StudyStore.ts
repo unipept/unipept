@@ -28,8 +28,8 @@ const useStudyStore = defineStore("studyStore", () => {
     const filterContent = computed(() => JSON.stringify(apiFilter(toRaw(filter.value))));
 
     const settingsDiffer = computed(() => new Set(
-        samples.value.map(({ config: { equate, tryptic = false, useCrap, database } }) =>
-            [equate, tryptic, useCrap, database].join()
+        samples.value.map(({ config: { filter, equate, tryptic = false, useCrap, database } }) =>
+            [filter, equate, tryptic, useCrap, database].join()
         )
     ).size > 1);
 
@@ -65,6 +65,7 @@ const useStudyStore = defineStore("studyStore", () => {
     // The peptides of a sample never change. Synchronous, so that a new analysis can start right after a change
     watch([
         () => samples.value.map(sample => sample.id).join(),
+        () => config.value?.filter,
         () => config.value?.equate,
         () => config.value?.tryptic ?? false,
         () => config.value?.useCrap,

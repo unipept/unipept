@@ -18,7 +18,7 @@ vi.mock("@/composables/useAsyncWebWorker", () => ({
 
 const study = { peptides: [], nearMisses: new Map(), species: new Map(), families: new Map() };
 const comparison = { species: [], families: [], annotations: { EC: [], GO: [], IPR: [] } };
-const config = { equate: true, useCrap: true };
+const config = { filter: false, equate: true, useCrap: true };
 
 describe("useStudyProcessor", () => {
     beforeEach(() => {
@@ -35,7 +35,8 @@ describe("useStudyProcessor", () => {
         await processor.analyse(samples, config, filter);
 
         expect(post).toHaveBeenCalledExactlyOnceWith(AnalysisWorker, {
-            samples, ...config, tryptic: false, filter: { taxa: [2] }, baseUrl: "https://api.example.org"
+            samples, filterDuplicates: false, equate: true, tryptic: false, useCrap: true, filter: { taxa: [2] },
+            baseUrl: "https://api.example.org"
         });
         // A worker cannot receive the proxies of Vue
         expect(() => structuredClone(post.mock.calls[0][1])).not.toThrow();

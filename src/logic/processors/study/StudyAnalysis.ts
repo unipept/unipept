@@ -22,6 +22,8 @@ export type SamplePeptides = string | Map<string, number>;
 
 export interface StudyInput {
     samples: SamplePeptides[];
+    /** Every peptide counts once in a sample, whatever its amount. */
+    filterDuplicates: boolean;
     equate: boolean;
     tryptic: boolean;
     useCrap: boolean;
@@ -60,8 +62,8 @@ export interface Study {
 }
 
 /** Analyses all samples together, so that a peptide has the same species and annotations in every sample. */
-export async function analyseStudy({ samples, ...settings }: StudyInput): Promise<Study> {
-    const amounts = amountsPerPeptide(samples);
+export async function analyseStudy({ samples, filterDuplicates, ...settings }: StudyInput): Promise<Study> {
+    const amounts = amountsPerPeptide(samples, filterDuplicates);
     return calculateStudy(await fetchStudyData([...amounts.keys()], settings), amounts);
 }
 
@@ -69,7 +71,7 @@ export async function analyseStudy({ samples, ...settings }: StudyInput): Promis
  * For every peptide that is long enough its amount in each sample. The sequences are in capitals and without spaces, as
  * in the answers of the API. A peptide that is written with I and with L counts as two peptides.
  */
-function amountsPerPeptide(samples: SamplePeptides[]): Map<string, Float64Array> {
+function amountsPerPeptide(samples: SamplePeptides[], filterDuplicates: boolean): Map<string, Float64Array> {
     const result = new Map<string, Float64Array>();
     const add = (sample: number, peptide: string, amount: number) => {
         const sequence = peptide.trim().toUpperCase();
@@ -78,7 +80,7 @@ function amountsPerPeptide(samples: SamplePeptides[]): Map<string, Float64Array>
         }
         const amounts = result.get(sequence) ?? new Float64Array(samples.length);
         result.set(sequence, amounts);
-        amounts[sample] += amount;
+        amounts[sample] = filterDuplicates ? 1 : amounts[sample] + amount;
     };
     samples.forEach((peptides, sample) => {
         if (typeof peptides === "string") {
@@ -92,7 +94,7 @@ function amountsPerPeptide(samples: SamplePeptides[]): Map<string, Float64Array>
 
 async function fetchStudyData(
     peptides: string[],
-    { equate, tryptic, useCrap, filter, baseUrl }: Omit<StudyInput, "samples">
+    { equate, tryptic, useCrap, filter, baseUrl }: Omit<StudyInput, "samples" | "filterDuplicates">
 ): Promise<StudyData> {
     const communicator = new Pept2dataCommunicator(baseUrl);
     const settings = { equate_il: equate, tryptic };

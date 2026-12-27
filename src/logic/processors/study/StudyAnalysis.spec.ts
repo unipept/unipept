@@ -9,7 +9,8 @@ import type { StudyInput } from "./StudyAnalysis";
 vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
 
 const analyse = (input: Partial<StudyInput> = {}) => analyseStudy({
-    samples: studySamples(), equate: true, tryptic: false, useCrap: false, baseUrl: STUDY_API, ...input
+    samples: studySamples(), filterDuplicates: false, equate: true, tryptic: false, useCrap: false, baseUrl: STUDY_API,
+    ...input
 });
 const [peptide] = madeUpStudy.peptides;
 const [nearMiss] = madeUpStudy.nearMisses;
@@ -112,6 +113,17 @@ describe("analyseStudy", () => {
         ] });
 
         expect(peptides.map(({ sequence, amounts }) => [sequence, [...amounts]])).toEqual([[sequence, [3, 1, 2.5]]]);
+    });
+
+    it("counts every peptide once in a sample when duplicates are filtered", async () => {
+        mockStudyApi();
+        const { sequence } = peptide;
+
+        const { peptides } = await analyse({ filterDuplicates: true, samples: [
+            `${sequence}\n${sequence.toLowerCase()}`, "", new Map([[sequence, 2.5]])
+        ] });
+
+        expect(peptides.map(({ amounts }) => [...amounts])).toEqual([[1, 0, 1]]);
     });
 
     it("adds up a peptide in small letters, in capitals and with a space, for each sample", async () => {

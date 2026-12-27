@@ -17,7 +17,8 @@ describe("compareStudy", () => {
     beforeAll(async () => {
         mockStudyApi();
         study = await analyseStudy({
-            samples: studySamples(), equate: true, tryptic: false, useCrap: false, baseUrl: STUDY_API
+            samples: studySamples(), filterDuplicates: false, equate: true, tryptic: false, useCrap: false,
+            baseUrl: STUDY_API
         });
     });
     afterAll(() => vi.unstubAllGlobals());

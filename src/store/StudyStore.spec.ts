@@ -12,7 +12,7 @@ vi.mock("@/store/SingleAnalysisStore", async () =>
 vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => import("../../tests/unit/FakeWorker"));
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../tests/unit/FakeWorker"));
 
-const config: AnalysisConfig = { equate: true, filter: true, useCrap: false, database: UNIPROT_ID };
+const config: AnalysisConfig = { equate: true, filter: false, useCrap: false, database: UNIPROT_ID };
 const study = { peptides: [], nearMisses: new Map(), species: new Map(), families: new Map() };
 const comparison = { species: [], families: [], annotations: { EC: [], GO: [], IPR: [] } };
 
@@ -41,7 +41,7 @@ describe("StudyStore", () => {
         return store;
     };
 
-    it("analyses the samples of all groups together, with every peptide as often as it is measured", async () => {
+    it("analyses the samples of all groups together", async () => {
         openProject();
         const store = useStudyStore();
         expect(store.status).toBe(AnalysisStatus.Pending);
@@ -50,9 +50,8 @@ describe("StudyStore", () => {
 
         expect(store.status).toBe(AnalysisStatus.Running);
         expect(lastWorker().received).toMatchObject({
-            // The setting that counts every peptide once is on, but a study needs the amounts
             samples: ["AALTER\nAALTER", "MDGTEYIIVK", "AALTER\nAALTER", "MDGTEYIIVK"],
-            equate: true, tryptic: false, useCrap: false, filter: undefined
+            filterDuplicates: false, equate: true, tryptic: false, useCrap: false, filter: undefined
         });
         lastWorker().answer(study);
         await analysis;
@@ -133,6 +132,7 @@ describe("StudyStore", () => {
                 project.addAnalysis(project.groups[1].id, "Ill 3", "AALTER", config) },
             { change: "a removed sample", apply: (project: Project) =>
                 project.groups[0].removeAnalysis(project.groups[0].analyses[0].id) },
+            { change: "another setting for duplicate peptides", apply: changeSettings({ filter: true }) },
             { change: "another setting for I and L", apply: changeSettings({ equate: false }) },
             { change: "another setting for tryptic peptides", apply: changeSettings({ tryptic: true }) },
             { change: "another setting for contaminants", apply: changeSettings({ useCrap: true }) },
@@ -157,7 +157,6 @@ describe("StudyStore", () => {
             } },
             { change: "the same settings again", apply: changeSettings({}) },
             { change: "the default setting for tryptic peptides", apply: changeSettings({ tryptic: false }) },
-            { change: "the setting that counts every peptide once", apply: changeSettings({ filter: false }) },
             { change: "another setting of a sample that is not the first", apply: changeSettings({ equate: false }, 1) }
         ])("keeps the study after $change", async ({ apply }) => {
             const project = openProject();
@@ -216,7 +215,8 @@ describe("StudyStore", () => {
 
     it.each([
         { settings: {}, differ: false },
-        { settings: { tryptic: false, filter: false }, differ: false },
+        { settings: { tryptic: false }, differ: false },
+        { settings: { filter: true }, differ: true },
         { settings: { tryptic: true }, differ: true },
         { settings: { equate: false }, differ: true },
         { settings: { useCrap: true }, differ: true },
