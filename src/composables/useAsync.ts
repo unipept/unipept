@@ -12,7 +12,15 @@ export default function useAsync<T>() {
         asyncCount.value++;
         const count = asyncCount.value;
 
-        const result = await asyncResult();
+        let result: T;
+        try {
+            result = await asyncResult();
+        } catch (error) {
+            if (count !== asyncCount.value) {
+                return;
+            }
+            throw error;
+        }
 
         if (count === asyncCount.value) {
             mutation(result);
