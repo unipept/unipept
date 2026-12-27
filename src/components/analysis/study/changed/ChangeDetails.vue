@@ -1,5 +1,5 @@
 <template>
-    <div class="change-details">
+    <detail-columns class="change-details">
         <div>
             <h3>How large is it?</h3>
             <p>
@@ -32,12 +32,13 @@
                 </li>
             </ul>
         </div>
-    </div>
+    </detail-columns>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ShownChange } from "@/components/analysis/study/changed/ShownChange";
+import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import { chanceText, correctionText, shareText, sizeText, timesText } from "@/logic/processors/study/ChangeWords";
 import { functionCode } from "@/logic/processors/study/FunctionNames";
@@ -55,34 +56,6 @@ const familyChanges = computed(() => isLargeChange(props.change.main.familyChang
 </script>
 
 <style scoped>
-.change-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 36px;
-    padding: 12px 14px 14px;
-    border-radius: 6px;
-    background: var(--ui-surface-hover);
-}
-
-.change-details > div {
-    flex: 1 1 240px;
-    min-width: 0;
-}
-
-.change-details h3 {
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 20px;
-    color: var(--ui-text-strong);
-}
-
-.change-details p {
-    margin: 2px 0 0 !important;
-    font-size: 14px;
-    line-height: 21px;
-    text-wrap: pretty;
-}
-
 .change-details ul {
     margin: 2px 0 0 !important;
     padding: 0 !important;

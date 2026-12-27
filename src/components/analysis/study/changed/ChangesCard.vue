@@ -19,90 +19,88 @@
             />
         </template>
 
-        <div class="changes-card__table">
-            <table>
-                <thead>
-                    <tr>
-                        <th scope="col">What changed</th>
-                        <th scope="col">
-                            Part of the family, per sample
-                            <share-strip part="scale" />
-                        </th>
-                        <th scope="col">How large</th>
-                        <th scope="col">Made by</th>
-                    </tr>
-                </thead>
-                <tbody
-                    v-for="change of shown"
-                    :key="keyOf(change)"
-                >
-                    <tr>
-                        <th scope="row">
-                            <span class="changes-card__name">{{ change.name }}</span>
-                            <span class="changes-card__about">
-                                {{ functionCode(change.main) }}, {{ plural(change.peptides, "peptide", "peptides") }}
-                            </span>
-                            <button
-                                type="button"
-                                class="ui-link changes-card__more"
-                                :aria-expanded="opened === keyOf(change)"
-                                @click="opened = opened === keyOf(change) ? undefined : keyOf(change)"
+        <study-table
+            class="changes-card__table"
+            :min-width="760"
+        >
+            <thead>
+                <tr>
+                    <th scope="col">What changed</th>
+                    <th scope="col">
+                        Part of the family, per sample
+                        <share-strip part="scale" />
+                    </th>
+                    <th scope="col">How large</th>
+                    <th scope="col">Made by</th>
+                </tr>
+            </thead>
+            <tbody
+                v-for="change of shown"
+                :key="keyOf(change)"
+            >
+                <tr>
+                    <th scope="row">
+                        <span class="changes-card__name">{{ change.name }}</span>
+                        <span class="changes-card__about">
+                            {{ functionCode(change.main) }}, {{ plural(change.peptides, "peptide", "peptides") }}
+                        </span>
+                        <button
+                            type="button"
+                            class="ui-link changes-card__more"
+                            :aria-expanded="opened === keyOf(change)"
+                            @click="opened = opened === keyOf(change) ? undefined : keyOf(change)"
+                        >
+                            {{ opened === keyOf(change) ? "Hide the details" : detailsText(change) }}
+                        </button>
+                    </th>
+                    <td>
+                        <share-strip
+                            part="samples"
+                            :first="change.main.first"
+                            :second="change.main.second"
+                        />
+                    </td>
+                    <td>
+                        <share-change
+                            :averages="change.main.averages"
+                            :change="change.main"
+                        >
+                            <template
+                                v-if="!isLargeChange(changeOf(change.main.averages))"
+                                #after
                             >
-                                {{ opened === keyOf(change) ? "Hide the details" : detailsText(change) }}
-                            </button>
-                        </th>
-                        <td>
-                            <share-strip
-                                part="samples"
-                                :first="change.main.first"
-                                :second="change.main.second"
-                            />
-                        </td>
-                        <td>
-                            <share-change
-                                :averages="change.main.averages"
-                                :change="change.main"
-                            >
-                                <template
-                                    v-if="!isLargeChange(changeOf(change.main.averages))"
-                                    #after
+                                (typical peptide: {{ sizeText(change.main.change) }})
+                            </template>
+                        </share-change>
+                    </td>
+                    <td>
+                        {{ change.familyName }}
+                        <span class="changes-card__makers">
+                            <template v-if="change.makers === 'unknown'">species not known</template>
+                            <template v-else-if="change.makers === 'several'">several species</template>
+                            <template v-else>
+                                <span
+                                    v-for="{ species, group } of change.makers"
+                                    :key="species + group"
                                 >
-                                    (typical peptide: {{ sizeText(change.main.change) }})
-                                </template>
-                            </share-change>
-                        </td>
-                        <td>
-                            {{ change.familyName }}
-                            <span class="changes-card__makers">
-                                <template v-if="change.makers === 'unknown'">species not known</template>
-                                <template v-else-if="change.makers === 'several'">several species</template>
-                                <template v-else>
-                                    <span
-                                        v-for="{ species, group } of change.makers"
-                                        :key="species + group"
-                                    >
-                                        mostly <em>{{ shortName(species) }}</em>
-                                        <template v-if="group"> in {{ group }}</template>
-                                    </span>
-                                </template>
-                            </span>
-                        </td>
-                    </tr>
-                    <tr
-                        v-if="opened === keyOf(change)"
-                        class="changes-card__details"
-                    >
-                        <td colspan="4">
-                            <change-details
-                                :change="change"
-                                :tests="testsText(change)"
-                                :groups="groups"
-                            />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                                    mostly <em>{{ shortName(species) }}</em>
+                                    <template v-if="group"> in {{ group }}</template>
+                                </span>
+                            </template>
+                        </span>
+                    </td>
+                </tr>
+                <tr v-if="opened === keyOf(change)">
+                    <td colspan="4">
+                        <change-details
+                            :change="change"
+                            :tests="testsText(change)"
+                            :groups="groups"
+                        />
+                    </td>
+                </tr>
+            </tbody>
+        </study-table>
         <p
             v-if="ofDirection.length === 0"
             class="changes-card__none"
@@ -140,6 +138,7 @@ import type { ShownChange } from "@/components/analysis/study/changed/ShownChang
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
+import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import ControlTableDownloadMenu from "@/components/shared/controls/ControlTableDownloadMenu.vue";
@@ -194,38 +193,6 @@ const testsText = ({ main: { kind } }: ShownChange) => `${plural(props.tests[kin
 </script>
 
 <style scoped>
-.report-card {
-    container-type: inline-size;
-}
-
-.changes-card__table {
-    padding: 0 8px;
-    overflow-x: auto;
-}
-
-.changes-card__table table {
-    width: 100%;
-    min-width: 760px;
-    table-layout: fixed;
-    border-collapse: collapse;
-}
-
-.changes-card__table :is(th, td) {
-    padding: 9px 8px;
-    font-size: 14px !important;
-    font-weight: 400;
-    line-height: 19px;
-    vertical-align: top;
-    text-align: left;
-}
-
-.changes-card__table thead th {
-    font-size: 13px !important;
-    font-weight: 600;
-    vertical-align: bottom;
-    color: var(--ui-text-muted);
-}
-
 .changes-card__table thead .share-strip {
     margin-top: 4px;
 }
@@ -240,10 +207,6 @@ const testsText = ({ main: { kind } }: ShownChange) => `${plural(props.tests[kin
 
 .changes-card__table thead th:nth-child(3) {
     width: 21%;
-}
-
-.changes-card__table tbody {
-    border-top: 1px solid var(--ui-border);
 }
 
 .changes-card__table tbody .share-strip {
@@ -277,17 +240,6 @@ const testsText = ({ main: { kind } }: ShownChange) => `${plural(props.tests[kin
 .changes-card__makers,
 .changes-card__makers > span {
     display: block;
-}
-
-.changes-card__table .changes-card__details td {
-    padding: 0 8px 12px;
-}
-
-/* The table can be wider than the card, but the details stay in view. */
-.changes-card__details .change-details {
-    position: sticky;
-    left: 8px;
-    max-width: calc(100cqi - 32px);
 }
 
 .changes-card__none {
