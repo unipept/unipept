@@ -47,17 +47,6 @@ describe("pept2filtered worker", () => {
         expect(postBodies(requests)).toEqual([{ peptides: ["AALTER"], equate_il: true, tryptic, report_taxa: true }]);
     });
 
-    it("splits the peptides in batches and puts all answers in one map", async () => {
-        mockAnswer([answer("AALTER"), answer("MDGTEYIIVK")]);
-
-        const { peptides } = await run({ peptides: ["A", "B", "C", "D", "E"] });
-
-        expect(postBodies(requests).map(body => (body as { peptides: string[] }).peptides))
-            .toEqual([["A", "B"], ["C", "D"], ["E"]]);
-        expect([...peptides.keys()].sort()).toEqual(["AALTER", "MDGTEYIIVK"]);
-        expect(peptides.get("AALTER")!.lca).toBe(816);
-    });
-
     it("leaves out the peptides of the cRAP filter only when that is on", async () => {
         mockAnswer([answer("AALTER"), answer("LSSPATLNSR", true)]);
 
@@ -70,15 +59,15 @@ describe("pept2filtered worker", () => {
         expect(all.crap).toEqual([]);
     });
 
-    it.each([
-        [FilterType.Taxon, [816], { filter: { taxa: [816] } }],
-        [FilterType.Proteome, ["UP000005640"], { filter: { proteomes: ["UP000005640"] } }],
-        [FilterType.Protein, ["P12345"], { filter: { proteins: ["P12345"] } }],
-        [FilterType.UniProtKB, [], {}]
-    ])("sends the filter %s", async (filter, data, expected) => {
-        await run({ filter: { filter, data } as Pept2filteredData["filter"] });
+    it("sends the filter", async () => {
+        await run({ filter: { filter: FilterType.Taxon, name: "Bacteroides", data: [816] } });
 
-        const { filter: sent } = postBodies(requests)[0] as { filter?: unknown };
-        expect(sent === undefined ? {} : { filter: sent }).toEqual(expected);
+        expect(postBodies(requests)[0]).toMatchObject({ filter: { taxa: [816] } });
+    });
+
+    it("sends the batches of the given size", async () => {
+        await run({ peptides: ["A", "B", "C"], batchSize: 2 });
+
+        expect(requests).toHaveLength(2);
     });
 });

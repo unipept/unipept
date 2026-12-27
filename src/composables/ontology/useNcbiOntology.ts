@@ -1,6 +1,6 @@
 import {DEFAULT_API_BASE_URL, DEFAULT_ONTOLOGY_BATCH_SIZE} from "@/logic/Constants";
 import NcbiResponseCommunicator from "@/logic/communicators/unipept/taxonomic/NcbiResponseCommunicator";
-import {NcbiTaxon} from "@/logic/ontology/taxonomic/Ncbi";
+import {lineageTaxon, NcbiTaxon} from "@/logic/ontology/taxonomic/Ncbi";
 import {markRaw} from "vue";
 
 export default function useNcbiOntology(
@@ -39,11 +39,7 @@ export default function useNcbiOntology(
             );
 
             if (withLineages) {
-                for (const id of response.lineage) {
-                    if (id !== null && id !== -1) {
-                        lineageIds.push(Math.abs(id));
-                    }
-                }
+                lineageIds.push(...response.lineage.map(lineageTaxon).filter(id => id !== 0));
             }
         }
 
