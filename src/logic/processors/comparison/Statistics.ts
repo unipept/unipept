@@ -8,13 +8,17 @@ export interface TestResult {
     pValue: number;
 }
 
-/** Welch's t-test, in which each group has its own variance. Both groups need at least two values. */
+/**
+ * Welch's t-test, in which each group has its own variance. Both groups need at least two values, of an ordinary size,
+ * such as logarithms.
+ */
 export function welchTest(first: number[], second: number[]): TestResult {
     const change = d3.mean(second)! - d3.mean(first)!;
     // The variance of the average of each group
     const [a, b] = [first, second].map(values => d3.variance(values)! / values.length);
     const variance = a + b;
     if (variance < 1e-12) {
+        // The values in a group are all the same, apart from rounding
         return { change, pValue: Math.abs(change) < 1e-9 ? 1 : 0 };
     }
     const degreesOfFreedom = variance ** 2 / (a ** 2 / (first.length - 1) + b ** 2 / (second.length - 1));
@@ -27,47 +31,30 @@ export function welchTest(first: number[], second: number[]): TestResult {
  * (Benjamini and Hochberg). It is -1 when nothing can be accepted.
  */
 export function highestAcceptedPValue(pValues: number[], errorRate: number): number {
-    const sorted = Float64Array.from(pValues).sort();
+    const sorted = new Float64Array(pValues).sort();
     return sorted.findLast((pValue, i) => pValue <= errorRate * (i + 1) / sorted.length) ?? -1;
 }
 
-/** The median of at least one value. It is much faster than that of d3, because it sorts a typed array. */
+/** The median of at least one value. It is faster than that of d3 for a short list. */
 export function median(values: number[]): number {
-    const sorted = Float64Array.from(values).sort();
+    const sorted = new Float64Array(values).sort();
     const middle = (sorted.length - 1) / 2;
     return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2;
 }
 
-/** The regularised incomplete beta function. */
+/** The regularised incomplete beta function, as a sum of ever smaller terms. */
 function incompleteBeta(a: number, b: number, x: number): number {
-    if (x <= 0 || x >= 1) {
-        return x <= 0 ? 0 : 1;
+    // The terms get smaller much faster on the other side
+    if (x > (a + 1) / (a + b + 2)) {
+        return 1 - incompleteBeta(b, a, 1 - x);
     }
-    const factor = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
-    return x < (a + 1) / (a + b + 2)
-        ? factor * betaFraction(a, b, x) / a
-        : 1 - factor * betaFraction(b, a, 1 - x) / b;
-}
-
-/** The continued fraction of the incomplete beta function, with the method of Lentz. */
-function betaFraction(a: number, b: number, x: number): number {
-    const awayFromZero = (value: number) => Math.abs(value) > 1e-30 ? value : 1e-30;
-    let c = 1;
-    let d = 1 / awayFromZero(1 - (a + b) * x / (a + 1));
-    let result = d;
-    for (let m = 1; m < 200; m++) {
-        const even = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m));
-        const odd = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1));
-        for (const step of [even, odd]) {
-            d = 1 / awayFromZero(1 + step * d);
-            c = awayFromZero(1 + step / c);
-            result *= d * c;
-        }
-        if (Math.abs(d * c - 1) < 1e-10) {
-            break;
-        }
+    let term = Math.exp(logGamma(a + b) - logGamma(a + 1) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    let sum = term;
+    for (let n = 1; term > 1e-16 * sum; n++) {
+        term *= x * (a + b + n - 1) / (a + n);
+        sum += term;
     }
-    return result;
+    return sum;
 }
 
 /** The logarithm of the gamma function for a number of at least 0.5, with the method of Lanczos. */
