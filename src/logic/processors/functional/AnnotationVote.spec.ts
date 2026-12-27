@@ -74,11 +74,19 @@ describe("AnnotationVote", () => {
     });
 
     it("keeps an annotation with exactly 10% of the votes when their sum is rounded", () => {
-        // Ten species that all have two tenths of a vote
-        const ten = WITHOUT_SPECIES.slice(0, 10);
-        const vote = new AnnotationVote(new TaxonRanks(ten.map(id => inSpecies(id, id))), peptides(2, ...ten));
+        // Species 1 has 10 votes, and 90 others have one each
+        const others = Array.from({ length: 90 }, (_, i) => 100 + i);
+        const vote = new AnnotationVote(
+            new TaxonRanks([...[1, ...others].map(id => inSpecies(id, id)), ...WITHOUT_SPECIES.map(id => inSpecies(id, null))]),
+            [...peptides(10, 1), ...others.map(id => [id])]
+        );
 
-        expect(vote.annotationsOf(peptide([[ten[0]], [GO]], [ten.slice(1), [OTHER_GO]]))).toEqual([GO, OTHER_GO]);
+        expect(vote.annotationsOf(peptide([[1], [GO]], [[...others, ...WITHOUT_SPECIES], [OTHER_GO]]))).toEqual([GO, OTHER_GO]);
+
+        // Ten species that all have two tenths of a vote
+        const ten = others.slice(0, 10);
+        const equal = new AnnotationVote(new TaxonRanks(ten.map(id => inSpecies(id, id))), peptides(2, ...ten));
+        expect(equal.annotationsOf(peptide([[ten[0]], [GO]], [ten.slice(1), [OTHER_GO]]))).toEqual([GO, OTHER_GO]);
     });
 
     it("counts a species once for an annotation, however many of its strains have it", () => {
