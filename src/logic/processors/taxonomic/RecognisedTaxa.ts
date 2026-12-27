@@ -4,7 +4,10 @@ import { UNKNOWN } from "@/logic/ontology/taxonomic/TaxonRanks";
 
 /** A species needs this many peptides that point to it alone. A family needs as many without a recognised species. */
 const MIN_PEPTIDES = 5;
-/** A species stays possible when it occurs in this share of the peptides of a recognised species of its genus. */
+/**
+ * A species stays possible when it occurs in this share of the number of peptides of a recognised species. That is the
+ * recognised species of its genus that occurs in the most peptides.
+ */
 const RELATIVE_SHARE = 0.95;
 /** A species is a stand-in when it has this many near misses for every peptide that points to it alone. */
 const STAND_IN_RATIO = 0.5;
@@ -15,7 +18,7 @@ export enum SpeciesRole {
     /** Too little shows that the species is in the samples. */
     None,
     Recognised,
-    /** A close relative of a recognised species. It has nearly the same peptides, so it cannot be ruled out. */
+    /** A close relative of a recognised species. It occurs in nearly as many peptides, so it is not ruled out. */
     Relative,
     /** It probably takes the place of a species that is not in UniProtKB. Only its family is trusted. */
     StandIn
@@ -42,8 +45,8 @@ export default class RecognisedTaxa {
 
     constructor(
         private readonly ranks: TaxonRanks,
-        peptides: ArrayLike<NcbiId>[],
-        nearMisses: ArrayLike<NcbiId>[] = []
+        peptides: NcbiId[][],
+        nearMisses: NcbiId[][]
     ) {
         this.roles = speciesRoles(ranks, peptides, nearMisses);
         this.families = this.recogniseFamilies(peptides);
@@ -65,18 +68,16 @@ export default class RecognisedTaxa {
      * The species and the family of a peptide with these taxa. Without a recognised species, the recognised families
      * decide.
      */
-    public place(taxa: ArrayLike<NcbiId>): PeptidePlacement {
+    public place(taxa: NcbiId[]): PeptidePlacement {
         const species = new Set<NcbiId>();
         const families = new Set<NcbiId>();
         const recognisedFamilies = new Set<NcbiId>();
-        let hasRecognisedSpecies = false;
 
-        for (let i = 0; i < taxa.length; i++) {
-            const taxonSpecies = this.ranks.species[taxa[i]];
-            const taxonFamily = this.ranks.family[taxa[i]];
+        for (const taxon of taxa) {
+            const taxonSpecies = this.ranks.species[taxon];
+            const taxonFamily = this.ranks.family[taxon];
             const role = this.roleOf(taxonSpecies);
 
-            hasRecognisedSpecies ||= role === SpeciesRole.Recognised;
             if (role === SpeciesRole.Recognised || role === SpeciesRole.Relative) {
                 species.add(taxonSpecies);
             }
@@ -88,19 +89,14 @@ export default class RecognisedTaxa {
             }
         }
 
-        if (hasRecognisedSpecies) {
+        if (this.hasRecognisedSpecies(taxa)) {
             return { species: [...species].sort((a, b) => a - b), family: onlyOne(families) };
         }
         return { species: [], family: onlyOne(recognisedFamilies) };
     }
 
-    private hasRecognisedSpecies(taxa: ArrayLike<NcbiId>): boolean {
-        for (let i = 0; i < taxa.length; i++) {
-            if (this.roleOf(this.ranks.species[taxa[i]]) === SpeciesRole.Recognised) {
-                return true;
-            }
-        }
-        return false;
+    private hasRecognisedSpecies(taxa: NcbiId[]): boolean {
+        return taxa.some(taxon => this.roleOf(this.ranks.species[taxon]) === SpeciesRole.Recognised);
     }
 
     /**
@@ -108,7 +104,7 @@ export default class RecognisedTaxa {
      * and it may not be much smaller than the largest family in its phylum: next to a large family, others get a few
      * peptides by chance.
      */
-    private recogniseFamilies(peptides: ArrayLike<NcbiId>[]): Uint8Array {
+    private recogniseFamilies(peptides: NcbiId[][]): Uint8Array {
         const { family, phylum } = this.ranks;
         const all = new Uint32Array(family.length);
         const withoutSpecies = new Uint32Array(family.length);
@@ -126,14 +122,14 @@ export default class RecognisedTaxa {
         all.forEach((count, id) => {
             largest[phylum[id]] = Math.max(largest[phylum[id]], count);
         });
-        return Uint8Array.from(all, (count, id) =>
-            Number(withoutSpecies[id] >= MIN_PEPTIDES && count >= FAMILY_SHARE * largest[phylum[id]])
+        return new Uint8Array(family.length).map((_, id) =>
+            Number(withoutSpecies[id] >= MIN_PEPTIDES && all[id] >= FAMILY_SHARE * largest[phylum[id]])
         );
     }
 }
 
 /** What every species is to the samples. The index is the id of the species. */
-function speciesRoles(ranks: TaxonRanks, peptides: ArrayLike<NcbiId>[], nearMisses: ArrayLike<NcbiId>[]): Uint8Array {
+function speciesRoles(ranks: TaxonRanks, peptides: NcbiId[][], nearMisses: NcbiId[][]): Uint8Array {
     const { species, genus } = ranks;
     const pointingTo = new Uint32Array(species.length);
     for (const taxa of peptides) {
@@ -160,8 +156,8 @@ function speciesRoles(ranks: TaxonRanks, peptides: ArrayLike<NcbiId>[], nearMiss
     });
 
     occurrences.forEach((count, id) => {
-        const most = genus[id] ? mostInGenus[genus[id]] : 0;
-        if (roles[id] === SpeciesRole.None && most > 0 && count >= RELATIVE_SHARE * most) {
+        const most = mostInGenus[genus[id]];
+        if (genus[id] && most && roles[id] === SpeciesRole.None && count >= RELATIVE_SHARE * most) {
             roles[id] = SpeciesRole.Relative;
         }
     });
@@ -169,12 +165,12 @@ function speciesRoles(ranks: TaxonRanks, peptides: ArrayLike<NcbiId>[], nearMiss
 }
 
 /** Counts in how many peptides every species occurs. */
-function countSpecies(species: Int32Array, peptides: ArrayLike<NcbiId>[]): Uint32Array {
+function countSpecies(species: Int32Array, peptides: NcbiId[][]): Uint32Array {
     const counts = new Uint32Array(species.length);
     const lastPeptide = new Uint32Array(species.length);
     peptides.forEach((taxa, index) => {
-        for (let i = 0; i < taxa.length; i++) {
-            const id = species[taxa[i]];
+        for (const taxon of taxa) {
+            const id = species[taxon];
             if (id > 0 && lastPeptide[id] !== index + 1) {
                 lastPeptide[id] = index + 1;
                 counts[id]++;
@@ -184,11 +180,14 @@ function countSpecies(species: Int32Array, peptides: ArrayLike<NcbiId>[]): Uint3
     return counts;
 }
 
-/** The species, or the family, that all taxa have. It is 0 when they have different ones, or when one has none. */
-function sharedBy(taxa: ArrayLike<NcbiId>, atRank: Int32Array): NcbiId {
+/**
+ * The species, or the family, that all taxa have. It is 0 when they have different ones, or when one has none. A taxon
+ * that is not in the ontology is ignored.
+ */
+function sharedBy(taxa: NcbiId[], atRank: Int32Array): NcbiId {
     let shared = 0;
-    for (let i = 0; i < taxa.length; i++) {
-        const id = atRank[taxa[i]] ?? UNKNOWN;
+    for (const taxon of taxa) {
+        const id = atRank[taxon] ?? UNKNOWN;
         if (id === UNKNOWN) {
             continue;
         }

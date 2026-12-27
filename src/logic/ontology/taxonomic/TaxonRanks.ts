@@ -13,7 +13,7 @@ export const UNKNOWN = -1;
 export default class TaxonRanks {
     /** The species of every taxon, or UNKNOWN. */
     public readonly species: Int32Array;
-    /** The family of every taxon, or UNKNOWN. */
+    /** The family of every taxon and of every species, or UNKNOWN. */
     public readonly family: Int32Array;
     /** The genus of every species. */
     public readonly genus: Int32Array;
@@ -21,8 +21,8 @@ export default class TaxonRanks {
     public readonly phylum: Int32Array;
 
     /**
-     * Give all taxa of the peptides. A taxon that is missing here is ignored later, so that a shared peptide can seem to
-     * point to one species.
+     * Give all taxa of the peptides. A taxon that is missing here is ignored later, so that a shared peptide can seem
+     * to point to one species.
      */
     constructor(taxa: Pick<NcbiTaxon, "id" | "lineage">[]) {
         const size = taxa.reduce((max, { id, lineage }) => Math.max(max, id, ...lineage.map(lineageTaxon)), 0) + 1;
@@ -38,6 +38,7 @@ export default class TaxonRanks {
             this.family[id] = family;
             if (species) {
                 this.genus[species] = atRank(lineage, NcbiRank.Genus);
+                this.family[species] = family;
             }
             if (family) {
                 this.phylum[family] = atRank(lineage, NcbiRank.Phylum) || nearestAbove(lineage, FAMILY);
