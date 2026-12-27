@@ -14,20 +14,26 @@ export default function usePeptideTrustProcessor() {
     ): void => {
         let matchedPeptides = 0;
         const missedPeptides: string[] = [];
+        let missedCount = 0;
+        let crapFilteredCount = 0;
         const crapSet = new Set(crapFilteredPeptides);
 
-        for (const peptide of countTable.counts.keys()) {
+        for (const [peptide, count] of countTable.counts.entries()) {
             if (peptideData.has(peptide)) {
-                matchedPeptides += countTable.getOrDefault(peptide);
-            } else if (!crapSet.has(peptide)) {
+                matchedPeptides += count;
+            } else if (crapSet.has(peptide)) {
+                crapFilteredCount += count;
+            } else {
                 missedPeptides.push(peptide);
+                missedCount += count;
             }
-            // In all other cases, the peptide was found but excluded by CRAP blacklist filtering
         }
 
         trust.value = markRaw({
             missedPeptides,
+            missedCount,
             crapFilteredPeptides,
+            crapFilteredCount,
             matchedPeptides,
             searchedPeptides: countTable.totalCount
         });

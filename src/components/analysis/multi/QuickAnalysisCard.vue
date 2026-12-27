@@ -32,7 +32,6 @@
                 label="Filter duplicate peptides"
                 density="compact"
                 hide-details
-                readonly
             />
             <div class="d-flex align-center">
                 <v-checkbox
@@ -69,7 +68,7 @@
 
 <script setup lang="ts">
 import {ref} from "vue";
-import {AnalysisConfig} from "@/store/AnalysisConfig";
+import {AnalysisConfig, DEFAULT_ANALYSIS_CONFIG} from "@/store/AnalysisConfig";
 
 const { disabled = false } = defineProps<{
     disabled?: boolean
@@ -80,12 +79,7 @@ const emits = defineEmits<{
 }>();
 
 const rawPeptides = ref("");
-const config = ref<AnalysisConfig>({
-    equate: true,
-    filter: true,
-    useCrap: false,
-    database: "UniProtKB"
-});
+const config = ref<AnalysisConfig>({ ...DEFAULT_ANALYSIS_CONFIG });
 
 const analyze = () => {
     emits("analyze", rawPeptides.value, config.value);
