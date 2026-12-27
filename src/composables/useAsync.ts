@@ -19,6 +19,7 @@ export default function useAsync<T>() {
             if (count !== asyncCount.value) {
                 return;
             }
+            isExecuting.value = false;
             throw error;
         }
 
@@ -28,8 +29,15 @@ export default function useAsync<T>() {
         }
     }
 
+    /** Forgets the work that is still under way: its result or error does not count anymore. */
+    const forget = () => {
+        asyncCount.value++;
+        isExecuting.value = false;
+    }
+
     return {
         isExecuting,
         performIfLast,
+        forget,
     };
 }

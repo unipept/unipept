@@ -18,22 +18,40 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     const study = shallowRef<Study>();
     const comparison = shallowRef<StudyComparison>();
 
-    const { post: postAnalysis } = useAsyncWebWorker<StudyInput, Study>(() => new StudyAnalysisWorker());
+    const { post: postAnalysis, stop: stopAnalysis } = useAsyncWebWorker<StudyInput, Study>(
+        () => new StudyAnalysisWorker()
+    );
     const { post: postComparison } = useAsyncWebWorker<StudyComparisonInput, StudyComparison>(
         () => new StudyComparisonWorker()
     );
-    const { performIfLast: performLastAnalysis } = useAsync<Study>();
-    const { performIfLast: performLastComparison } = useAsync<StudyComparison>();
+    const {
+        isExecuting: isAnalysing, performIfLast: performLastAnalysis, forget: forgetAnalysis
+    } = useAsync<Study>();
+    const { performIfLast: performLastComparison, forget: forgetComparison } = useAsync<StudyComparison>();
+
+    const clearComparison = () => {
+        forgetComparison();
+        comparison.value = undefined;
+    };
+
+    /** Forgets the study and its comparison, and stops the analysis that is still under way. */
+    const clear = () => {
+        forgetAnalysis();
+        stopAnalysis();
+        study.value = undefined;
+        clearComparison();
+    };
 
     const analyse = async (
         samples: StudyInput["samples"],
-        { equate, tryptic = false, useCrap }: Omit<AnalysisConfig, "filter" | "database">,
+        { filter: filterDuplicates, equate, tryptic = false, useCrap }: Omit<AnalysisConfig, "database">,
         filter?: Filter
     ) => {
+        stopAnalysis();
         await performLastAnalysis(
             () => postAnalysis({
-                // A ShareableMap would arrive empty in the worker
-                samples: samples.map(sample => new Map(sample)),
+                samples,
+                filterDuplicates,
                 equate,
                 tryptic,
                 useCrap,
@@ -42,20 +60,17 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
             }),
             result => {
                 study.value = markRaw(result);
-                comparison.value = undefined;
+                clearComparison();
             }
         );
     };
 
     /** Needs an analysed study. Give the places of the samples of each group in the list of samples. */
     const compare = async (first: number[], second: number[]) => {
-        const compared = study.value!;
         await performLastComparison(
-            () => postComparison({ study: compared, first, second }),
+            () => postComparison({ study: study.value!, first, second }),
             result => {
-                if (study.value === compared) {
-                    comparison.value = markRaw(result);
-                }
+                comparison.value = markRaw(result);
             }
         );
     };
@@ -63,8 +78,10 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     return {
         study,
         comparison,
+        isAnalysing,
 
         analyse,
-        compare
+        compare,
+        clear
     };
 }

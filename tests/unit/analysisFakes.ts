@@ -7,6 +7,7 @@ import CountTable from "@/logic/processors/CountTable";
 import PeptideDataSerializer from "@/logic/ontology/peptides/PeptideDataSerializer";
 import PeptideData from "@/logic/ontology/peptides/PeptideData";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
+import type { AnalysisConfig } from "@/store/AnalysisConfig";
 import type { PeptideAnalysisStore } from "@/store/PeptideAnalysisStore";
 import type Protein from "@/logic/ontology/proteins/Protein";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
@@ -212,9 +213,11 @@ export const fakeProteinProcessor = () => {
 };
 
 // Replaces the module of SingleAnalysisStore, for stores that contain analyses
-const fakeAnalysis = (id: string, name: string) => ({
+const fakeAnalysis = (id: string, name: string, rawPeptides = "", config?: AnalysisConfig) => ({
     id,
     name,
+    rawPeptides,
+    config,
     dispose: () => disposedAnalyses.push(id),
     exportStore: () => ({ id, name }),
 });
