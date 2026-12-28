@@ -9,24 +9,31 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await expect(page).toHaveURL(/\/mpa\/result\/study/);
     await expect(page.getByRole('heading', {name: 'Choose what to compare'})).toBeVisible();
-    const report = page.getByRole('region', {name: 'Your report'});
+    const report = page.getByRole('region', {name: 'Groups'});
     await expect(report.getByText('Enough samples for a test.')).toBeVisible();
 
     await report.getByRole('button', {name: 'Make the report'}).click();
     await expect(report.getByRole('heading', {name: 'What we found'})).toBeVisible({timeout: 120000});
-    await expect(report.getByRole('row', {name: /^Families [1-9]/})).toBeVisible();
 
     await report.getByRole('link', {name: 'See who is there'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
-    const answer = page.getByRole('heading', {name: 'Who is there?'}).locator('+ p');
-    await expect(answer).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);
-    const microbes = page.getByRole('table').first();
-    await expect(microbes.getByRole('columnheader', {name: 'Species'})).toBeVisible();
+    const result = (title: string) => page.getByRole('term').filter({hasText: title}).locator('+ dd');
+    await expect(result('Species')).toHaveText(/^[1-9]\d*$/);
+    await expect(result('Families')).toHaveText(/^[1-9]\d*$/);
+    const organisms = page.getByRole('region', {name: 'All organisms'});
+    await organisms.getByRole('button', {name: /^Bacteroidota, /}).click();
+    await organisms.getByRole('button', {name: /^Show its \d+ famil(y|ies) in the table$/}).click();
+    await expect(page.getByRole('heading', {name: 'Microbes', exact: true})).toBeInViewport();
+    await organisms.getByRole('button', {name: 'Sunburst', exact: true}).click();
+    await expect(organisms.locator('.sunburst').getByText('Bacteroidota')).toBeVisible();
+    const microbes = page.getByRole('region', {name: 'Microbes', exact: true}).getByRole('table').first();
+    // No species of this phylum is known
+    await expect(microbes.getByRole('columnheader', {name: 'Family', exact: true})).toBeVisible();
     await page.getByRole('button', {name: /^Rank/}).click();
     await page.getByRole('option', {name: 'Phylum'}).click();
     await microbes.getByRole('button', {name: 'Bacteroidota'}).click();
-    await expect(microbes.getByRole('heading', {name: 'Its families'})).toBeVisible();
-    await expect(microbes.getByRole('listitem').getByText('Bacteroidaceae')).toBeVisible();
+    await expect(microbes.getByRole('heading', {name: 'Which families are in it?'})).toBeVisible();
+    await expect(microbes.getByRole('rowheader', {name: 'Bacteroidaceae'})).toBeVisible();
     await page.getByRole('button', {name: 'On this page'}).click();
     await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: 'Animals and plants'}).click();
     await expect(page).toHaveURL(/\/who#animals-and-plants$/);
@@ -36,5 +43,4 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     // A group that is too small gets no test
     await page.getByRole('group', {name: 'First group'}).getByRole('checkbox', {name: 'Person 2'}).uncheck();
     await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
-    await expect(report.getByText('Clear changes')).toBeHidden();
 });

@@ -52,16 +52,17 @@ describe("compareStudy", () => {
         const withoutFamily = { ...study, families: new Map([...study.families].filter(([id]) => id !== 815)) };
         const microbes = study.totals.map((total, sample) => total - study.families.get(815)![sample]);
 
-        const { families, familiesNextToMiddle } = compareStudy({
+        const { families, familiesNextToMiddle, organisms } = compareStudy({
             study: { ...study, animalsAndPlants: new Set([815]), microbes }, ...input
         });
 
         expect(families.map(({ key }) => key)).not.toContain(815);
         expect(familiesNextToMiddle.map(({ key }) => key)).not.toContain(815);
         expect(families).toEqual(compareStudy({ study: { ...withoutFamily, microbes }, ...input }).families);
-        expect(families[0].share).toBeGreaterThan(
-            compareStudy({ study, ...input }).families.find(({ key }) => key === families[0].key)!.share
-        );
+        const ofWholeSample = compareStudy({ study, ...input }).families;
+        expect(families[0].share).toBeGreaterThan(ofWholeSample.find(({ key }) => key === families[0].key)!.share);
+        // All organisms together are a share of the whole sample, with the animals and plants
+        expect(organisms.family).toEqual(ofWholeSample);
     });
 
     it("compares only the annotations when a sample has no microbes", () => {

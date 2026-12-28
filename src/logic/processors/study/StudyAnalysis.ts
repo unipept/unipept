@@ -63,6 +63,8 @@ export interface Study {
     families: Map<NcbiId, Float64Array>;
     /** The amount of the microbes of every genus, order, class and phylum in each sample. */
     otherRanks: Record<OtherRank, Map<NcbiId, Float64Array>>;
+    /** The same, with the animals and plants. */
+    otherRanksOfAll: Record<OtherRank, Map<NcbiId, Float64Array>>;
     /** For every species the number of peptides that match no other species. */
     ownPeptides: Map<NcbiId, number>;
     /** The species and families that are not microbes, such as the host and its food. */
@@ -204,14 +206,16 @@ function calculateStudy(
 
     const samples = peptides[0]?.amounts.length ?? 0;
     const withoutSpecies = peptides.filter(peptide => peptide.species.length === 0);
+    const unnamed = matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
+        ? []
+        : [{ families: recognised.recognisedFamilies(taxaOfMatches[i]), amounts: amounts.get(sequence)! }]);
     return {
         peptides,
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),
         species,
         families,
-        otherRanks: rankAmounts(ranks, taxa, species, matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
-            ? []
-            : [{ families: recognised.recognisedFamilies(taxaOfMatches[i]), amounts: amounts.get(sequence)! }])),
+        otherRanks: rankAmounts(ranks, taxa, species, unnamed, isMicrobe),
+        otherRanksOfAll: rankAmounts(ranks, taxa, species, unnamed),
         ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),

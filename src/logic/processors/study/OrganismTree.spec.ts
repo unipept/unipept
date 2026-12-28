@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { findNode, membersAt, organismTree, TREE_RANKS } from "./OrganismTree";
+import type { OrganismNode } from "./OrganismTree";
+import type { AmountRank } from "@/logic/processors/taxonomic/RankAmounts";
+
+const BACTERIA = 2, PHYLUM = 10, ORDER = 30, FAMILY = 40, SPECIES = 60, OTHER = 61, LOOSE = 62;
+/** The higher taxa of every taxon. The order has no class. */
+const LINEAGES: Record<number, Partial<Record<string, number>>> = {
+    [PHYLUM]: { domain: BACTERIA }, [ORDER]: { domain: BACTERIA, phylum: PHYLUM },
+    [FAMILY]: { domain: BACTERIA, phylum: PHYLUM, order: ORDER },
+    [SPECIES]: { domain: BACTERIA, phylum: PHYLUM, order: ORDER, family: FAMILY },
+    [OTHER]: { domain: BACTERIA, phylum: PHYLUM, order: ORDER, family: FAMILY }
+};
+const part = (id: number, first: number, second: number) => ({ id, averages: [first, second] as [number, number], first: [], second: [] });
+const treeOf = (parts: Partial<Record<AmountRank, ReturnType<typeof part>[]>>) => organismTree(
+    rank => ({
+        parts: parts[rank] ?? [],
+        changes: rank === "family"
+            ? [{ key: FAMILY, change: 1, share: 0.6, isClear: true, pValue: 0.01, correctedPValue: 0.02 }]
+            : undefined
+    }),
+    (id, rank) => LINEAGES[id]?.[rank] ?? 0,
+    id => `Taxon ${id}`
+);
+/** The names with their counts, one line for each taxon. */
+const lines = (node: OrganismNode, depth = 0): string[] => [
+    `${"  ".repeat(depth)}${node.extra.rank} ${node.name}: ${node.count.toFixed(2)}, own ${node.selfCount.toFixed(2)}`,
+    ...node.children.flatMap(child => lines(child, depth + 1))
+];
+
+const tree = () => treeOf({
+    phylum: [part(PHYLUM, 0.8, 0.6)], order: [part(ORDER, 0.6, 0.6)], family: [part(FAMILY, 0.4, 0.6)],
+    species: [part(SPECIES, 0.1, 0.3), part(OTHER, 0.1, 0.1), part(LOOSE, 0.1, 0.1)]
+});
+
+describe("organismTree", () => {
+    it("puts every taxon below the lowest higher rank that is known", () => {
+        expect(lines(tree())).toEqual([
+            "root All organisms: 1.00, own 0.20",
+            "  domain Taxon 2: 0.70, own 0.00",
+            "    phylum Taxon 10: 0.70, own 0.10",
+            // The class is not known
+            "      order Taxon 30: 0.60, own 0.10",
+            "        family Taxon 40: 0.50, own 0.20",
+            "          species Taxon 60: 0.20, own 0.20",
+            "          species Taxon 61: 0.10, own 0.10",
+            // Nothing is known above this species
+            "  species Taxon 62: 0.10, own 0.10"
+        ]);
+    });
+
+    it("keeps the shares of the groups and the tests, and adds up a domain", () => {
+        const root = tree();
+        expect(findNode(root, FAMILY)!.extra).toMatchObject({ averages: [0.4, 0.6], change: { isClear: true } });
+        expect(findNode(root, SPECIES)!.extra.change).toBeUndefined();
+        expect(findNode(root, BACTERIA)!.extra.averages).toEqual([0.8, 0.6]);
+    });
+
+    it("makes a taxon at least as large as what is in it", () => {
+        const root = treeOf({ family: [part(FAMILY, 0.1, 0.1)], species: [part(SPECIES, 0.2, 0.2)] });
+        expect(findNode(root, FAMILY)).toMatchObject({ count: 0.2, selfCount: 0 });
+    });
+});
+
+describe("membersAt", () => {
+    it("finds the taxa on all levels", () => {
+        expect(TREE_RANKS.map(rank => membersAt(tree(), rank).map(({ id }) => id)))
+            .toEqual([[PHYLUM], [], [ORDER], [FAMILY], [], [SPECIES, OTHER, LOOSE]]);
+    });
+});
+
+describe("findNode", () => {
+    it("finds nothing for an id that is not in the tree", () => {
+        expect(findNode(tree(), 999)).toBeUndefined();
+        expect(findNode(tree(), LOOSE)!.name).toBe("Taxon 62");
+    });
+});
