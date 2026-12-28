@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { correctedPValues, welchTest } from "@/logic/processors/comparison/Statistics";
@@ -57,16 +58,19 @@ interface SplitShare extends Record<Reason, GroupValues> {
  * Why the pathways of all microbes together change. A pathway can grow because there are more of the microbes that have
  * it, or because the same microbes make more of it. For every microbe, each part is measured with the average of the
  * other one. So neither goes first, and together they are exactly the change.
+ *
+ * @param leftOut the families that change too much themselves to say that they make more or less
  */
 export function pathwayReasons(
     { peptides, comparison, sharesOf, perPathway, changes, microbesOf, microbeOf }: MicrobePathways,
     first: number[],
-    second: number[]
+    second: number[],
+    leftOut: Set<NcbiId>
 ): PathwayReasons {
     const allMicrobes = microbesOf(peptides);
     const beyondFamily = comparison
         .beyondFamily(peptides
-            .filter(({ family }) => family !== 0)
+            .filter(({ family }) => family !== 0 && !leftOut.has(family))
             .map(peptide => ({ ...peptide, annotations: pathwaysOf(peptide) })))
         .filter(({ isClear }) => isClear);
 
