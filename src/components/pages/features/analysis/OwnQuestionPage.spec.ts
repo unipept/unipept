@@ -143,6 +143,33 @@ describe("OwnQuestionPage", () => {
         expect(text(card(page))).toContain("The average and the typical value do not point in the same direction.");
     });
 
+    it("does not say yes when the average hardly shows the change", async () => {
+        // One large peptide of the enzyme stays the same
+        const page = await openReport(OwnQuestionPage, studyOf(
+            peptides(60, PRAUSNITZII, EQUAL), peptides(5, PRAUSNITZII, [100, 101, 99, 400, 404, 396], "EC:9.9.9.1"),
+            peptides(1, PRAUSNITZII, EQUAL.map(amount => 30 * amount), "EC:9.9.9.1")
+        ));
+        await page.get("form").trigger("submit");
+
+        expect(headline(page)).toBe("We cannot say");
+        expect(text(card(page))).toContain("The average shows less than half of this change");
+        expect(text(card(page))).not.toContain("point in the same direction");
+    });
+
+    it("tells why a family that changes too much has no enzymes to ask about", async () => {
+        const page = await openReport(OwnQuestionPage, studyOf(
+            peptides(60, PRAUSNITZII, EQUAL), peptides(60, HALLII, [100, 101, 99, 1, 1, 1], "EC:9.9.9.1")
+        ));
+        const reason = "This family changes more than 5 times itself.";
+
+        await choose(page, "Family", "Oscillospiraceae");
+        expect(page.get("form").text()).not.toContain(reason);
+        await choose(page, "Family", "Lachnospiraceae");
+        expect(page.get("form").text()).toContain(reason);
+        expect((await choices(page, "What do you want to know?")).map(kind => kind.attributes("aria-disabled")))
+            .toEqual(["true", "true", undefined]);
+    });
+
     it("answers questions about a pathway and about a family", async () => {
         const page = await openReport(OwnQuestionPage, study());
         await choose(page, "Family", "Lachnospiraceae");

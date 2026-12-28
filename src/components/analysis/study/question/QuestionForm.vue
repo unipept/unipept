@@ -137,4 +137,11 @@ const ask = () => asked.ask({ kind: kind.value, family: family.value, annotation
     line-height: 18px;
     color: var(--ui-text-muted);
 }
+
+.question-form__field > p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ui-text-muted);
+}
 </style>
