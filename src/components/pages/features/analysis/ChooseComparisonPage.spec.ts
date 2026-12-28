@@ -5,8 +5,10 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { calls, resetFakes } from "../../../../../tests/unit/analysisFakes";
+import { emptyStudy } from "../../../../../tests/unit/noOtherRanks";
 import mountComponent, { chooseIn, focused, names, type Page } from "../../../../../tests/unit/mountComponent";
 import { DEFAULT_ANALYSIS_CONFIG } from "@/store/AnalysisConfig";
+import type { Study } from "@/logic/processors/study/StudyAnalysis";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import ChooseComparisonPage from "./ChooseComparisonPage.vue";
 
@@ -21,9 +23,16 @@ const router = createRouter({
     routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/overview", name: "mpaStudyOverview", component: {} }]
 });
 
-const study = {
-    peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map([[816, []], [853, []]]), families: new Map([[815, []]]),
-    animalsAndPlants: new Set()
+const row = (...amounts: number[]) => Float64Array.from({ length: 10 }, (_, i) => amounts[i] ?? 0);
+/** Two species of microbes in the first samples, one in a sample that no test compares, and a human. */
+const study: Study = {
+    ...emptyStudy(10),
+    peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: row().fill(1) }],
+    species: new Map([[817, row(5)], [820, row(0, 5)], [853, row(0, 0, 0, 0, 0, 0, 0, 0, 0, 5)], [9606, row(5)]]),
+    families: new Map([[815, row(5, 5)], [9604, row(5)]]),
+    animalsAndPlants: new Set([9606, 9604]),
+    totals: row().fill(10),
+    microbes: row().fill(5)
 };
 const comparison = {};
 
@@ -83,9 +92,34 @@ describe("ChooseComparisonPage", () => {
         await answer(comparison);
 
         expect(focused()).toBe("What we found");
-        expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family");
+        expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family of microbes");
         expect(report(page).get("a").attributes("href")).toBe("/overview");
         expect(button(page, "Make the report")).toBeUndefined();
+    });
+
+    it("says that it waits for the server when there is no answer for a while", async () => {
+        const { page } = await openPage({ Healthy: 3, Ill: 3 });
+        const text = "The server is slow";
+        await click(page, "Make the report");
+        vi.useFakeTimers();
+        const progressOf = (done: number) =>
+            FakeWorker.started.at(-1)!.answer({ progress: { step: "matches", number: 1, steps: 4, count: { done, total: 9 } } });
+
+        progressOf(1);
+        await vi.advanceTimersByTimeAsync(14_999);
+        expect(report(page).text()).not.toContain(text);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(report(page).text()).toContain(text);
+
+        progressOf(2);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(report(page).text()).not.toContain(text);
+
+        // The calculation does not ask the server anything
+        FakeWorker.started.at(-1)!.answer({ progress: { step: "calculation", number: 4, steps: 4 } });
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(report(page).text()).not.toContain(text);
+        vi.useRealTimers();
     });
 
     it("shows how far the analysis is, without reading out every count", async () => {

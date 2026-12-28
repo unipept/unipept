@@ -48,7 +48,7 @@ import useStudyStore from "@/store/StudyStore";
 
 /** How much of every sample comes from microbes, and how much from each animal and plant. */
 const props = defineProps<{
-    /** The largest one first. */
+    /** The largest one first. What is not known has 0 as its id. */
     animalsAndPlants: (TaxonPart & { name: string, isSpecies: boolean })[];
 }>();
 
@@ -59,7 +59,7 @@ const figure = useTemplateRef("figure");
 const ROWS = 10;
 const { page, shown } = usePage(computed(() => props.animalsAndPlants), () => ROWS);
 const rows = computed(() => [
-    { ...study.parts!.microbes, id: 0, name: "All microbes", isSpecies: false },
+    { ...study.parts!.microbes, id: -1, name: "All microbes", isSpecies: false },
     ...shown.value
 ].map(({ id, name, isSpecies, first, second }) => ({ id, name, isSpecies, shares: [...first, ...second] })));
 </script>
