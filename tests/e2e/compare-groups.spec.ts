@@ -116,4 +116,15 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     // A group that is too small gets no test
     await page.getByRole('group', {name: 'First group'}).getByRole('checkbox', {name: 'Person 2'}).uncheck();
     await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
+
+    // Two samples of the same person count as one
+    await page.getByRole('group', {name: 'First group'}).getByRole('checkbox', {name: 'Person 2'}).check();
+    await page.getByRole('checkbox', {name: 'Some samples come from the same person or culture'}).check();
+    for (const person of ['Person 1', 'Person 2']) {
+        await page.getByRole('group', {name: 'First group'})
+            .getByRole('button', {name: `Person or culture of ${person}`}).click();
+        await page.getByRole('option', {name: 'Person or culture 1'}).click();
+    }
+    await expect(page.getByText('3 of 3 samples, counted as 2')).toBeVisible();
+    await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
 });
