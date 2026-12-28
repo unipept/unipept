@@ -79,14 +79,15 @@ describe("HowAlikePage", () => {
         const card = page.get("#explained").element.closest("section")!;
         const parts = () => [...card.querySelectorAll("li")].map(part => part.textContent!.trim());
         expect(parts()).toEqual(["90% between the groups", "10% between samples of the same group"]);
+        expect(card.textContent).not.toContain("Can it be chance?");
+
+        await toggleDetails(page, "the effect of the groups");
         expect(text(page.get(".detail-columns"))).toContain("If the groups did not matter, a result like this would come up "
             + "in about 1 of 280 studies (p = 0.0036).");
         expect(card.textContent).toContain("With three samples in each group there are only 10 ways");
 
         await toggleDetails(page, "the effect of the groups");
         expect(card.textContent).not.toContain("Can it be chance?");
-        await toggleDetails(page, "the effect of the groups");
-        expect(card.textContent).toContain("Can it be chance?");
     });
 
     it("shows every pair, darker when it is more different", async () => {
@@ -112,6 +113,7 @@ describe("HowAlikePage", () => {
         await vi.waitFor(() => expect(cells(page)[0]).toEqual(["", "0%", "0%", "0%", "0%", "0%"]));
         expect(answer(page)).toBe("Samples of different groups differ 0% in pathways, samples of the same group 0%. "
             + "That can be chance: we cannot tell whether the groups differ.");
+        await toggleDetails(page, "the effect of the groups");
         expect(page.text()).toContain("We compare the pathways of all 6 samples.");
         expect(page.text()).toContain("0% between the groups");
         expect(page.get<HTMLElement>(".pair-table__cell").element.style.getPropertyValue("--part")).toBe("0%");
@@ -140,6 +142,7 @@ describe("HowAlikePage", () => {
             peptides(1, PRAUSNITZII, [35, 40, 45, 50, 10, 15, 20, 25]), peptides(1, HALLII, [65, 60, 55, 50, 90, 85, 80, 75])
         ), 4);
 
+        await toggleDetails(page, "the effect of the groups");
         expect(text(page.get(".detail-columns"))).toContain("Then we divide the samples in two groups in all 35 possible "
             + "ways, and count how often these groups explain as much as the real ones.");
         expect(text(page.get(".detail-columns"))).not.toContain("not equally large");
@@ -151,6 +154,7 @@ describe("HowAlikePage", () => {
             peptides(1, PRAUSNITZII, [35, 40, 45, 10, 15, 20, 25]), peptides(1, HALLII, [65, 60, 55, 90, 85, 80, 75])
         ), 3, 4);
 
+        await toggleDetails(page, "the effect of the groups");
         expect(text(page.get(".detail-columns")))
             .toContain("Your groups are not equally large. Then a group with more variation can also give a low p-value.");
     });

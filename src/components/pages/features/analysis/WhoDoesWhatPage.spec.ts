@@ -94,6 +94,7 @@ describe("WhoDoesWhatPage", () => {
     it("tells more about the pathway or the microbe that the user chooses", async () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
+        await toggleDetails(page, "Sugar for later");
         expect(openedDetails(page)).toEqual(["Sugar for later"]);
         expect(listed(page)).toEqual(["F. prausnitzii 1.9% → 20%", "A. hallii 0.19% → 0.20%"]);
 
@@ -135,6 +136,7 @@ describe("WhoDoesWhatPage", () => {
 
         expect(rows(page).map(([pathway]) => pathway))
             .toEqual(["Sugar for later", "Vitaminsand 1 other pathway"]);
+        await toggleDetails(page, "Sugar for later");
         expect(details(page).text()).not.toContain("less than 1.5 times");
         expect(details(page).text()).not.toContain("Pathways with the same proteins");
         await toggleDetails(page, "Vitamins");
@@ -179,6 +181,7 @@ describe("WhoDoesWhatPage", () => {
         expect(rows(page)).toEqual([["Sugar for later", "–", "2.2% → 18%", "2.2% → 18%8.4 times more, clear"]]);
         expect(text(page.get(".study-page__sure"))).toContain("We tested every species with every pathway: 1 pair, of which 0");
 
+        await toggleDetails(page, "Sugar for later");
         expect(listed(page)).toEqual(["Unknown species 2.2% → 18%"]);
     });
 
