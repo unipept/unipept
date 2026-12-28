@@ -51,6 +51,7 @@ export const peptides = (
     species: TAXA[taxon].family ? [taxon] : [],
     family: TAXA[taxon].family ?? taxon,
     annotations,
+    isAnimalOrPlant: false,
     amounts: new Float64Array(amounts)
 }));
 

@@ -10,7 +10,7 @@ const ALPHA = 11, BETA = 12, GAMMA = 21, HOST = 91, FAMILY = 10, OTHER_FAMILY = 
 const peptides = (
     count: number, species: NcbiId[], family: NcbiId, first: number, second: number, ...annotations: string[]
 ): StudyPeptide[] => Array.from({ length: count }, () => ({
-    sequence: "PEPTIDE", species, family, annotations,
+    sequence: "PEPTIDE", species, family, annotations, isAnimalOrPlant: false,
     // The last sample does not take part
     amounts: new Float64Array([first, 1.02 * first, 0.98 * first, second, 1.01 * second, 0.99 * second, 1000])
 }));

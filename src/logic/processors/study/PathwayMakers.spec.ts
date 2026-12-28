@@ -15,7 +15,7 @@ const pathways = new Map(ENZYMES.map((enzyme, i) => [enzyme, i < 2 ? ["map1"] : 
 pathways.set("8.8.8.1", ["map2"]).set("8.8.8.2", ["map2"]);
 
 const peptide = (species: NcbiId[], family: NcbiId, first: number, second: number, enzyme?: string): StudyPeptide => ({
-    sequence: "PEPTIDE", species, family, annotations: enzyme ? [`EC:${enzyme}`] : [],
+    sequence: "PEPTIDE", species, family, isAnimalOrPlant: false, annotations: enzyme ? [`EC:${enzyme}`] : [],
     amounts: new Float64Array([first, 1.02 * first, 0.98 * first, second, 1.01 * second, 0.99 * second])
 });
 

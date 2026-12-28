@@ -45,7 +45,7 @@ const FUNCTIONS: Record<string, string> = {
 /** Peptides that have the same amounts and annotations. */
 const peptides = (count: number, family: number, species: number[], amounts: number[], ...annotations: string[]) =>
     Array.from({ length: count }, (): StudyPeptide =>
-        ({ sequence: "AALTER", family, species, annotations, amounts: new Float64Array(amounts) }));
+        ({ sequence: "AALTER", family, species, annotations, isAnimalOrPlant: false, amounts: new Float64Array(amounts) }));
 /** The proteins that do not change. */
 const others = (family: number, species: number) => peptides(60, family, [species], [100, 101, 99, 100, 99, 101]);
 
