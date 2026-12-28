@@ -3,6 +3,7 @@
         id="changes"
         title="Changes"
         result="The largest one first. The names for the same proteins are one change"
+        aria-labelledby="changes"
     >
         <template #actions="{ compact }">
             <control-segments
