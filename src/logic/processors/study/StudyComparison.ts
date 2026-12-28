@@ -4,6 +4,9 @@ import type { AmountChange, AnnotationChange } from "@/logic/processors/comparis
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { microbePathways } from "./MicrobePathways";
+import { pathwayMakers } from "./PathwayMakers";
+import type { PathwayMakers } from "./PathwayMakers";
 import { pathwayReasons } from "./PathwayReasons";
 import type { PathwayReasons } from "./PathwayReasons";
 import { proteinChanges } from "./ProteinChanges";
@@ -31,6 +34,8 @@ export interface StudyComparison {
     proteins: ProteinChange[];
     /** Why the pathways of all microbes together change. */
     pathways: PathwayReasons;
+    /** Who makes the pathways. */
+    makers: PathwayMakers;
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -54,12 +59,14 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         EC: beyondFamily("EC"), GO: beyondFamily("GO"), IPR: beyondFamily("IPR"), KEGG: beyondFamily("KEGG")
     };
     const amountsPerSpecies = divisionOverSpecies(study.peptides);
+    const community = microbePathways({ study, pathways, first, second, amountsPerSpecies });
     return {
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
         familiesNextToMiddle: ofMicrobes?.changesNextToMiddle(families) ?? [],
         annotations,
         proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
-        pathways: pathwayReasons({ study, pathways, first, second, amountsPerSpecies })
+        pathways: community ? pathwayReasons(community, first, second) : { tested: 0, reasons: [] },
+        makers: community ? pathwayMakers(community) : { pathways: [], species: [], families: [] }
     };
 }

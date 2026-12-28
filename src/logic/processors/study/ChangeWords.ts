@@ -16,6 +16,9 @@ export function shareText(share: number): string {
     return share < SMALLEST_SHARE ? "<0.01%" : `${twoDigits(100 * share)}%`;
 }
 
+/** A large part in whole percents, for example 86%. */
+export const percentText = (part: number): string => `${Math.round(100 * part)}%`;
+
 /** "F. prausnitzii" for "Faecalibacterium prausnitzii". Names of another form, such as "Prevotella sp. 1", stay whole. */
 export const shortName = (species: string): string => species.replace(/^([A-Z])[a-z]+ (?=[a-z-]+$)/, "$1. ");
 

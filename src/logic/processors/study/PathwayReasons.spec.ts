@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { welchTest } from "@/logic/processors/comparison/Statistics";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { microbePathways } from "./MicrobePathways";
 import { pathwayReasons } from "./PathwayReasons";
 import type { PathwayReason } from "./PathwayReasons";
 import type { StudyPeptide } from "./StudyAnalysis";
@@ -25,14 +26,14 @@ const rest = (species: NcbiId[], first: number, second: number, family?: NcbiId)
 const makers = (species: NcbiId[], first: number, second: number, family?: NcbiId) =>
     [...ENZYMES, ...ENZYMES].map(enzyme => peptide(species, amounts(first / 6, second / 6), [enzyme], family));
 
-const reasonsOf = (peptides: StudyPeptide[], enzymes = pathways) => pathwayReasons({
+const reasonsOf = (peptides: StudyPeptide[], enzymes = pathways) => pathwayReasons(microbePathways({
     study: {
         peptides, nearMisses: new Map(), species: new Map(), families: new Map(), ownPeptides: new Map(),
         animalsAndPlants: new Set([HOST, FAMILY_OF[HOST]]), totals: new Float64Array(6), measured: new Float64Array(6),
         microbes: new Float64Array(6)
     },
     pathways: enzymes, first: FIRST, second: SECOND, amountsPerSpecies: divisionOverSpecies(peptides)
-});
+})!, FIRST, SECOND);
 const only = (peptides: StudyPeptide[]) => {
     const { reasons } = reasonsOf(peptides);
     expect(reasons).toHaveLength(1);
@@ -244,12 +245,5 @@ describe("pathwayReasons", () => {
             const smallest = reasons.find(({ reasonPValue }) => reasonPValue < largest)!;
             expect(smallest.correctedReasonPValue).toBeCloseTo(Math.min(2 * smallest.reasonPValue, largest), 12);
         });
-    });
-
-    it("gives nothing when a sample has no microbes", () => {
-        const peptides = [...rest([ALPHA], 480, 420), ...makers([ALPHA], 20, 80)];
-        peptides.forEach(({ amounts }) => amounts[4] = 0);
-
-        expect(reasonsOf([...peptides, ...rest([HOST], 100, 100)])).toEqual({ tested: 0, reasons: [] });
     });
 });

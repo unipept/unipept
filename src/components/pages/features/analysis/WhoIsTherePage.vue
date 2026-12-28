@@ -44,7 +44,7 @@
             <chosen-taxon-card
                 v-if="chosenTaxon"
                 :taxon="chosenTaxon"
-                :members="species.filter(({ family }) => family === chosenTaxon!.id)"
+                :species="species"
                 :tests="tests"
             />
         </template>

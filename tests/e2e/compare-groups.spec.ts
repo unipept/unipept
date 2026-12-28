@@ -43,6 +43,17 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('button', {name: 'Families', exact: true}).click();
     await expect(reasons.getByRole('img', {name: /Bacteroidaceae: \+/}).first()).toBeVisible();
 
+    await page.getByRole('link', {name: 'Who does what?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/makers/);
+    await expect(answer('Who does what?')).toHaveText(/ (makes|made) \d+% of what was (added|lost)\./);
+    await page.getByRole('button', {name: 'Largest pathways', exact: true}).click();
+    await expect(page.getByRole('img', {name: /, (not )?clear$/}).first()).toBeVisible();
+    const pathway = page.getByRole('row').nth(1).getByRole('button');
+    await pathway.click();
+    const chosen = page.getByRole('region', {name: 'Chosen pathway, species or family'});
+    await expect(chosen.getByRole('heading', {name: await pathway.innerText()})).toBeVisible();
+    await expect(chosen.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
+
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
     await expect(answer('Who is there?')).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);

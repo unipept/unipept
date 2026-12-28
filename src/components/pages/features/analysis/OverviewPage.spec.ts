@@ -58,6 +58,8 @@ describe("OverviewPage", () => {
             ["What changed?", "4 clear changes: 3 go up and 1 goes down.", "/mpa/result/study/changed"],
             ["Why did it change?", "2 pathways change clearly. In 1 of them, there are more or fewer of the microbes. In "
                 + "the other one, it is both at once.", "/mpa/result/study/why"],
+            ["Who does what?", "F. prausnitzii makes 100% of what was added. A. hallii made 100% of what was lost.",
+                "/mpa/result/study/makers"],
             ["Who is there?", "2 species and 2 families. F. prausnitzii gains most, A. hallii loses most.",
                 "/mpa/result/study/who"]
         ]);
@@ -80,6 +82,9 @@ describe("OverviewPage", () => {
             .toEqual(["0 more, 0 less", "0 more, 1 less", "1 more, 0 less", "0 more, 0 less"]);
         expect(card(page, "Why did it change?").findAll(".change-mark").map(mark => mark.classes("change-mark--more")))
             .toEqual([false, true]);
+        expect(cells("Who does what?").map(([name]) => name)).toEqual(["Sugar for later", "Energy from food"]);
+        expect(card(page, "Who does what?").findAll("[role=img]").map(discs => discs.attributes("aria-label")))
+            .toEqual(["1.2% → 30%, clear", "15% → 4.1%, clear"]);
         expect(card(page, "Who is there?").findAll("[role=img]").map(bar => bar.attributes("aria-label"))).toEqual([
             "Healthy: Faecalibacterium prausnitzii 22%, Anaerobutyricum hallii 78%",
             "Ill: Faecalibacterium prausnitzii 79%, Anaerobutyricum hallii 21%"
@@ -149,6 +154,7 @@ describe("OverviewPage", () => {
         expect(answer(page)).toBe("F. prausnitzii gains most, from 22% to 79% of all microbes.");
         expect(page.get(".ui-callout").text()).toContain("The pathways could not be loaded");
         expect(cardAnswer(page, "Why did it change?")).toBe("The pathways could not be loaded.");
+        expect(cardAnswer(page, "Who does what?")).toBe("The pathways could not be loaded.");
 
         pathwayPilot.failing = false;
         await click(page, "Try again");

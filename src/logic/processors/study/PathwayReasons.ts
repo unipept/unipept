@@ -1,17 +1,11 @@
 import * as d3 from "d3";
-import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import GroupComparison, { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
+import { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { correctedPValues, welchTest } from "@/logic/processors/comparison/Statistics";
-import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
-import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
-import { addUp } from "./SampleRows";
+import { pathwaysOf } from "./MicrobePathways";
+import type { Microbe, MicrobePathways } from "./MicrobePathways";
 import { groupSimilarSets } from "./SimilarSets";
-import type { Study, StudyPeptide } from "./StudyAnalysis";
-import { sampleShares } from "./StudyParts";
 import type { SampleShares } from "./StudyParts";
-
-const PATHWAY_PREFIX = "KEGG:";
 
 /** With a smaller amount in a group, all samples together, nobody can tell what a microbe makes there. */
 const MIN_GROUP_AMOUNT = 100;
@@ -26,12 +20,7 @@ const SAME_PEPTIDES = 0.5;
 export type Reason = "number" | "making";
 
 /** What one microbe adds to the change of a pathway, for each reason. A share of the protein of all microbes. */
-export interface Contribution extends Record<Reason, number> {
-    /** Not there for a family of which the species is not known. */
-    species?: NcbiId;
-    /** 0 when it is not known. */
-    family: NcbiId;
-}
+export interface Contribution extends Record<Reason, number>, Microbe {}
 
 /** A pathway that changes clearly in all microbes together, and why. The shares are of the protein of all microbes. */
 export interface PathwayReason extends AmountChange<string>, SampleShares {
@@ -56,66 +45,24 @@ export interface PathwayReasons {
     reasons: PathwayReason[];
 }
 
-interface PathwayReasonsInput {
-    study: Study;
-    pathways: EnzymePathways;
-    /** The places of the samples of the first group in the amounts. */
-    first: number[];
-    second: number[];
-    /** Divides the amounts of a peptide over its species. */
-    amountsPerSpecies: (peptide: StudyPeptide) => [NcbiId, Float64Array][];
-}
-
 /** One number per sample, for each group. */
 type GroupValues = [first: number[], second: number[]];
 
 /** A share that one microbe makes, divided over the reasons. */
 interface SplitShare extends Record<Reason, GroupValues> {
-    microbe: Pick<Contribution, "species" | "family">;
+    microbe: Microbe;
 }
 
 /**
  * Why the pathways of all microbes together change. A pathway can grow because there are more of the microbes that have
  * it, or because the same microbes make more of it. For every microbe, each part is measured with the average of the
  * other one. So neither goes first, and together they are exactly the change.
- *
- * A peptide that a microbe shares with an animal or a plant is left out, because it can come from the host.
  */
 export function pathwayReasons(
-    { study, pathways, first, second, amountsPerSpecies }: PathwayReasonsInput
+    { peptides, comparison, sharesOf, perPathway, changes, microbesOf, microbeOf }: MicrobePathways,
+    first: number[],
+    second: number[]
 ): PathwayReasons {
-    const peptides = withPathways(study.peptides.filter(isOfMicrobes(study.animalsAndPlants)), pathways, () => 0);
-    const amountsOf = (rows: Float64Array[]) => addUp(study.totals.length, rows);
-    const totals = amountsOf(peptides.map(({ amounts }) => amounts));
-    if (![...first, ...second].every(sample => totals[sample] > 0)) {
-        return { tested: 0, reasons: [] };
-    }
-    const sharesOf = (amounts: Float64Array) => sampleShares(amounts, totals, first, second);
-    const comparison = new GroupComparison(totals, first, second);
-
-    /** For every pathway the places of its peptides. */
-    const perPathway = d3.rollup(
-        peptides.flatMap((peptide, place) => pathwaysOf(peptide).map(pathway => ({ pathway, place }))),
-        all => all.map(({ place }) => place),
-        ({ pathway }) => pathway
-    );
-    const amounts = new Map([...perPathway].map(([pathway, places]) =>
-        [pathway, amountsOf(places.map(place => peptides[place].amounts))]));
-    const changes = comparison.changes(amounts);
-
-    /** The microbes that peptides come from, with their amounts. A family counts apart when the species is not known. */
-    const microbesOf = (of: StudyPeptide[]) => d3.rollup(
-        of.flatMap(peptide => peptide.species.length > 0
-            ? amountsPerSpecies(peptide)
-            : [[-peptide.family, peptide.amounts] as const]),
-        parts => amountsOf(parts.map(([, amounts]) => amounts)),
-        ([key]) => key
-    );
-    const familyOfSpecies = new Map(peptides.filter(({ family }) => family !== 0)
-        .flatMap(({ species, family }) => species.map(id => [id, family])));
-    const microbeOf = (key: number): SplitShare["microbe"] =>
-        key > 0 ? { species: key, family: familyOfSpecies.get(key) ?? 0 } : { family: -key };
-
     const allMicrobes = microbesOf(peptides);
     const beyondFamily = comparison
         .beyondFamily(peptides
@@ -124,7 +71,8 @@ export function pathwayReasons(
         .filter(({ isClear }) => isClear);
 
     const split = withoutDoubles(changes.filter(({ isClear }) => isClear), perPathway).map(change => {
-        const parts = [...microbesOf(perPathway.get(change.key)!.map(place => peptides[place]))].map(([key, ofPathway]): SplitShare => {
+        const { places, amounts } = perPathway.get(change.key)!;
+        const parts = [...microbesOf(places.map(place => peptides[place]))].map(([key, ofPathway]): SplitShare => {
             const all = allMicrobes.get(key)!;
             const microbe = microbeOf(key);
             const canTell = [first, second].every(group => d3.sum(group, sample => all[sample]) >= MIN_GROUP_AMOUNT);
@@ -140,7 +88,7 @@ export function pathwayReasons(
         const known = parts.filter(({ microbe }) => microbe.species !== undefined || microbe.family !== 0);
         return {
             ...change,
-            ...sharesOf(amounts.get(change.key)!),
+            ...sharesOf(amounts),
             contributions: known.map(({ microbe, number, making }) =>
                 ({ ...microbe, number: differenceOf(number), making: differenceOf(making) })),
             unknown: d3.sum(parts.filter(part => !known.includes(part)), ({ number }) => differenceOf(number)),
@@ -158,24 +106,17 @@ export function pathwayReasons(
     };
 }
 
-/** Whether a peptide can only come from microbes, as far as is known. */
-const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => ({ species, family }: StudyPeptide): boolean =>
-    ![...species, family].some(id => animalsAndPlants.has(id));
-
-const pathwaysOf = ({ annotations }: StudyPeptide) =>
-    annotations.filter(annotation => annotation.startsWith(PATHWAY_PREFIX));
-
 /** How much higher the average of the second group is. */
 const differenceOf = ([first, second]: GroupValues) => d3.mean(second)! - d3.mean(first)!;
 
 /** Leaves out the changes that are largely the same peptides as a more certain one, which gets their pathways. */
 function withoutDoubles(
-    changes: AmountChange<string>[], perPathway: Map<string, number[]>
+    changes: AmountChange<string>[], perPathway: MicrobePathways["perPathway"]
 ): (AmountChange<string> & { samePeptides: string[] })[] {
     return [true, false]
         .flatMap(isMore => {
             const ofDirection = changes.filter(({ change }) => change > 0 === isMore);
-            return groupSimilarSets(ofDirection.map(({ key }) => perPathway.get(key)!), SAME_PEPTIDES)
+            return groupSimilarSets(ofDirection.map(({ key }) => perPathway.get(key)!.places), SAME_PEPTIDES)
                 .map(([lead, ...others]) =>
                     ({ ...ofDirection[lead], samePeptides: others.map(i => ofDirection[i].key) }));
         })

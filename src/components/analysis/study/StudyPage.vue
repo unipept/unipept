@@ -61,7 +61,7 @@
                     aria-hidden="true"
                 />
                 <p>
-                    <strong>{{ sureTitle }}</strong>
+                    <strong>{{ sureTitle }}</strong>{{ " " }}
                     <slot name="sure" />
                 </p>
             </div>
