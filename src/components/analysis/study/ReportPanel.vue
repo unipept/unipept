@@ -1,118 +1,116 @@
 <template>
-    <section
+    <report-card
+        id="your-report"
+        :title="title"
         class="report-panel"
         aria-labelledby="your-report"
     >
-        <h2
-            id="your-report"
-            class="report-panel__title"
-        >
-            Your report
-        </h2>
-
-        <div
-            v-for="{ name, samples, second } of sides"
-            :key="String(second)"
-            class="report-panel__group"
-        >
-            <group-mark :second="second" />
-            <div>
-                <strong>{{ name }}</strong>
-                <span>{{ plural(samples, "sample", "samples") }}</span>
+        <div class="report-panel__body">
+            <div class="report-panel__groups">
+                <div
+                    v-for="{ name, samples, second } of sides"
+                    :key="String(second)"
+                    class="report-panel__group"
+                >
+                    <group-mark :second="second" />
+                    <div>
+                        <strong>{{ name }}</strong>
+                        <span>{{ plural(samples, "sample", "samples") }}</span>
+                    </div>
+                </div>
             </div>
+
+            <ui-callout
+                :type="advice.type"
+                aria-live="polite"
+            >
+                <p>{{ advice.text }}</p>
+            </ui-callout>
+
+            <ui-callout
+                v-if="study.status === AnalysisStatus.Failed"
+                type="danger"
+                title="The report could not be made"
+                role="alert"
+            >
+                <p>Please try again. You can contact us if the issue persists.</p>
+                <details>
+                    <summary>Technical details</summary>
+                    <pre>{{ study.analysisError }}</pre>
+                </details>
+            </ui-callout>
+
+            <v-progress-linear
+                v-if="isRunning"
+                color="var(--ui-action)"
+                bg-color="var(--ui-selected)"
+                bg-opacity="1"
+                height="6"
+                rounded
+                :aria-label="running.text"
+                :aria-valuetext="running.count"
+                :indeterminate="!running.count"
+                :model-value="study.progress?.count?.done"
+                :max="study.progress?.count?.total"
+            />
+            <div
+                class="report-panel__result"
+                aria-live="polite"
+            >
+                <template v-if="isRunning">
+                    <span>{{ running.text }}</span>
+                    <!-- Not read out: it changes too often, and the bar has the same value -->
+                    <span
+                        v-if="running.count"
+                        class="report-panel__hint"
+                        aria-hidden="true"
+                    >
+                        {{ running.count }}
+                    </span>
+                </template>
+                <template v-else-if="study.isReady">
+                    <h3
+                        ref="heading"
+                        tabindex="-1"
+                    >
+                        What we found
+                    </h3>
+                    <span>
+                        {{ plural(study.study!.species.size, "species", "species") }} and
+                        {{ plural(study.study!.families.size, "family", "families") }}
+                    </span>
+                </template>
+            </div>
+
+            <v-btn
+                v-if="study.isReady"
+                class="ui-submit ui-submit--large"
+                color="secondary"
+                variant="flat"
+                :to="{ name: 'mpaStudyOverview' }"
+            >
+                See the report
+            </v-btn>
+            <v-btn
+                v-else
+                class="ui-submit ui-submit--large"
+                color="secondary"
+                variant="flat"
+                :disabled="!study.canCompare"
+                :aria-disabled="isRunning"
+                :ripple="!isRunning"
+                @click="makeReport"
+            >
+                Make the report
+            </v-btn>
         </div>
-
-        <ui-callout
-            :type="advice.type"
-            aria-live="polite"
-        >
-            <p>{{ advice.text }}</p>
-        </ui-callout>
-
-        <ui-callout
-            v-if="study.status === AnalysisStatus.Failed"
-            type="danger"
-            title="The report could not be made"
-            role="alert"
-        >
-            <p>Please try again. You can contact us if the issue persists.</p>
-            <details>
-                <summary>Technical details</summary>
-                <pre>{{ study.analysisError }}</pre>
-            </details>
-        </ui-callout>
-
-        <v-progress-linear
-            v-if="isRunning"
-            color="var(--ui-action)"
-            bg-color="var(--ui-selected)"
-            bg-opacity="1"
-            height="6"
-            rounded
-            :aria-label="running.text"
-            :aria-valuetext="running.count"
-            :indeterminate="!running.count"
-            :model-value="study.progress?.count?.done"
-            :max="study.progress?.count?.total"
-        />
-        <div
-            class="report-panel__result"
-            aria-live="polite"
-        >
-            <template v-if="isRunning">
-                <span>{{ running.text }}</span>
-                <!-- Not read out: it changes too often, and the bar has the same value -->
-                <span
-                    v-if="running.count"
-                    class="report-panel__hint"
-                    aria-hidden="true"
-                >
-                    {{ running.count }}
-                </span>
-            </template>
-            <template v-else-if="study.isReady">
-                <h3
-                    ref="heading"
-                    tabindex="-1"
-                >
-                    What we found
-                </h3>
-                <span>
-                    {{ plural(study.study!.species.size, "species", "species") }} and
-                    {{ plural(study.study!.families.size, "family", "families") }}
-                </span>
-            </template>
-        </div>
-
-        <v-btn
-            v-if="study.isReady"
-            class="ui-submit ui-submit--large"
-            color="secondary"
-            variant="flat"
-            block
-            :to="{ name: 'mpaStudyOverview' }"
-        >
-            See the report
-        </v-btn>
-        <v-btn
-            v-else
-            class="ui-submit ui-submit--large"
-            color="secondary"
-            variant="flat"
-            block
-            :disabled="!study.canCompare"
-            :aria-disabled="isRunning"
-            :ripple="!isRunning"
-            @click="makeReport"
-        >
-            Make the report
-        </v-btn>
-    </section>
+    </report-card>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import ReportCard from "@/components/shared/ReportCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import type { StudyStep } from "@/logic/processors/study/StudyAnalysis";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
@@ -120,6 +118,9 @@ import { AnalysisStatus } from "@/store/AnalysisStatus";
 import useStudyStore from "@/store/StudyStore";
 
 /** The two chosen groups, what can be said about them, and the button that starts the analysis. */
+const { title = "Your report" } = defineProps<{
+    title?: string;
+}>();
 
 const study = useStudyStore();
 
@@ -187,22 +188,23 @@ const makeReport = async () => {
 </script>
 
 <style scoped>
-.report-panel {
+.report-panel__body {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 14px;
-    padding: 14px 16px 16px;
-    border: 1px solid var(--ui-border);
-    border-radius: 8px;
-    background: var(--ui-surface);
+    padding: 16px;
     font-size: 14px;
 }
 
-.report-panel__title {
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--ui-text-strong);
+.report-panel__body > .v-progress-linear {
+    max-width: 480px;
+}
+
+.report-panel__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 40px;
 }
 
 .report-panel__group {

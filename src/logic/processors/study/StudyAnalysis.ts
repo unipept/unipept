@@ -6,6 +6,8 @@ import type { NcbiId, NcbiTaxon } from "@/logic/ontology/taxonomic/Ncbi";
 import TaxonRanks from "@/logic/ontology/taxonomic/TaxonRanks";
 import AnnotationVote, { nearMissAnnotations } from "@/logic/processors/functional/AnnotationVote";
 import { familyAmounts } from "@/logic/processors/taxonomic/FamilyAmounts";
+import { rankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
 import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
@@ -60,6 +62,8 @@ export interface Study {
     species: Map<NcbiId, Float64Array>;
     /** The amount of every family in each sample. */
     families: Map<NcbiId, Float64Array>;
+    /** The amount of the microbes of every genus, order, class and phylum in each sample. */
+    otherRanks: Record<OtherRank, Map<NcbiId, Float64Array>>;
     /** For every species the number of peptides that match no other species. */
     ownPeptides: Map<NcbiId, number>;
     /** The species and families that are not microbes, such as the host and its food. */
@@ -208,6 +212,9 @@ function calculateStudy(
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),
         species,
         families,
+        otherRanks: rankAmounts(ranks, taxa, species, matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
+            ? []
+            : [{ families: recognised.recognisedFamilies(taxaOfMatches[i]), amounts: amounts.get(sequence)! }])),
         ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),

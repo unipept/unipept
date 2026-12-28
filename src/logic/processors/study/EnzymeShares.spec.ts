@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { StudyPeptide } from "./StudyAnalysis";
 import { compareStudy } from "./StudyComparison";
+import { noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 
 /** Two species of one family, a species of another one, and the host. */
 const ALPHA = 11, BETA = 12, GAMMA = 21, HOST = 91, FAMILY = 10, OTHER_FAMILY = 20;
@@ -18,7 +19,7 @@ const enzymesOf = (all: StudyPeptide[]) => {
     const totals = all[0].amounts.map((_, i) => all.reduce((sum, { amounts }) => sum + amounts[i], 0));
     return new Map(compareStudy({
         study: {
-            peptides: all, nearMisses: new Map(), species: new Map(), families: new Map(), ownPeptides: new Map(),
+            peptides: all, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(),
             animalsAndPlants: new Set([HOST]), totals, measured: totals, microbes: totals
         },
         first: [0, 1, 2], second: [3, 4, 5]

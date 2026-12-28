@@ -1,7 +1,8 @@
 <template>
     <div class="group-species">
         <sample-bars
-            :species="species"
+            :taxa="species"
+            rank="species"
             :colored="COLORS"
             per-group
         />

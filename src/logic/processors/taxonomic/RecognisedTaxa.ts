@@ -78,28 +78,28 @@ export default class RecognisedTaxa {
     public place(taxa: NcbiId[]): PeptidePlacement {
         const species = new Set<NcbiId>();
         const families = new Set<NcbiId>();
-        const recognisedFamilies = new Set<NcbiId>();
 
         for (const taxon of taxa) {
             const taxonSpecies = this.ranks.species[taxon];
-            const taxonFamily = this.ranks.family[taxon];
             const role = this.roleOf(taxonSpecies);
 
             if (role === SpeciesRole.Recognised || role === SpeciesRole.Relative) {
                 species.add(taxonSpecies);
             }
             if (role !== SpeciesRole.None) {
-                families.add(taxonFamily);
-            }
-            if (this.isRecognisedFamily(taxonFamily)) {
-                recognisedFamilies.add(taxonFamily);
+                families.add(this.ranks.family[taxon]);
             }
         }
 
         if (this.hasRecognisedSpecies(taxa)) {
             return { species: [...species].sort((a, b) => a - b), family: onlyOne(families) };
         }
-        return { species: [], family: onlyOne(recognisedFamilies) };
+        return { species: [], family: onlyOne(this.recognisedFamilies(taxa)) };
+    }
+
+    /** The recognised families that a peptide with these taxa can come from. */
+    public recognisedFamilies(taxa: NcbiId[]): Set<NcbiId> {
+        return new Set(taxa.map(taxon => this.ranks.family[taxon]).filter(family => this.isRecognisedFamily(family)));
     }
 
     private hasRecognisedSpecies(taxa: NcbiId[]): boolean {

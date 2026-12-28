@@ -21,10 +21,12 @@
             </thead>
             <tbody>
                 <tr
-                    v-for="{ id, name, shares } of rows"
+                    v-for="{ id, name, isSpecies, shares } of rows"
                     :key="id"
                 >
-                    <th scope="row">{{ name }}</th>
+                    <th scope="row">
+                        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+                    </th>
                     <td
                         v-for="(share, i) of shares"
                         :key="i"
@@ -45,9 +47,9 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText } from "@/logic/processors/study/ChangeWords";
 import useStudyStore from "@/store/StudyStore";
 
-/** The share that every species has of every compared sample. The darker the cell, the larger the share. */
+/** The share that every taxon has of every compared sample. The darker the cell, the larger the share. */
 const props = defineProps<{
-    rows: { id: NcbiId, name: string, shares: number[] }[];
+    rows: { id: NcbiId, name: string, isSpecies: boolean, shares: number[] }[];
 }>();
 
 const study = useStudyStore();
@@ -100,7 +102,6 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     padding-right: 12px;
     background: var(--ui-surface);
     font-weight: 500;
-    font-style: italic;
     text-align: left;
     white-space: nowrap;
 }

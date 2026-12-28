@@ -50,9 +50,8 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(page.getByRole('img', {name: /, (not )?clear$/}).first()).toBeVisible();
     const pathway = page.getByRole('row').nth(1).getByRole('button');
     await pathway.click();
-    const chosen = page.getByRole('region', {name: 'Chosen pathway, species or family'});
-    await expect(chosen.getByRole('heading', {name: await pathway.innerText()})).toBeVisible();
-    await expect(chosen.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
+    await expect(pathway).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('row').nth(2).getByRole('heading', {name: 'Who makes it'})).toBeVisible();
 
     await page.getByRole('link', {name: 'Which steps change?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/steps/);
@@ -61,7 +60,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     const enzyme = (await step.innerText()).split('\n')[0];
     await step.click();
     const chosenStep = page.getByRole('region', {name: 'Chosen step'});
-    await expect(chosenStep.getByText(`Step ${enzyme}`)).toBeVisible();
+    await expect(chosenStep.getByText(enzyme)).toBeVisible();
     await expect(chosenStep.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
     await page.getByRole('button', {name: 'KEGG map', exact: true}).click();
     await expect(page.locator('.kegg-map img')).toBeVisible();
@@ -69,10 +68,17 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
     await expect(answer('Who is there?')).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);
-    const species = page.getByRole('table').first();
-    await species.getByRole('button', {pressed: false}).first().click();
-    const name = await species.getByRole('button', {pressed: true}).innerText();
-    await expect(page.getByRole('region', {name: 'Chosen species or family'}).getByRole('heading', {name})).toBeVisible();
+    const microbes = page.getByRole('table').first();
+    await expect(microbes.getByRole('columnheader', {name: 'Species'})).toBeVisible();
+    await page.getByRole('button', {name: /^Rank/}).click();
+    await page.getByRole('option', {name: 'Phylum'}).click();
+    await microbes.getByRole('button', {name: 'Bacteroidota'}).click();
+    await expect(microbes.getByRole('heading', {name: 'Its families'})).toBeVisible();
+    await expect(microbes.getByRole('listitem').getByText('Bacteroidaceae')).toBeVisible();
+    await page.getByRole('button', {name: 'On this page'}).click();
+    await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: 'Animals and plants'}).click();
+    await expect(page).toHaveURL(/\/who#animals-and-plants$/);
+    await expect(page.getByRole('heading', {name: 'Animals and plants'})).toBeInViewport();
 
     await page.getByRole('link', {name: 'How alike are the samples?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/alike/);

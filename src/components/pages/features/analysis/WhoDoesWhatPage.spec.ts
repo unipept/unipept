@@ -29,15 +29,16 @@ const study = () => studyOf(
 );
 
 const answer = (page: Page) => text(page.get(".study-page__answer"));
-const rows = (page: Page) => page.findAll(".study-table tbody tr").map(row => [
+const rows = (page: Page) => page.findAll(".study-table tbody tr").filter(row => row.find("th").exists()).map(row => [
     text(row.get("th")),
     ...row.findAll("td").map(cell => cell.find("svg.maker-discs").exists()
         ? cell.get("svg").attributes("aria-label")
         : text(cell))
 ]);
 const columns = (page: Page) => page.findAll(".study-table thead th").map(text);
-const chosen = (page: Page) => page.get(".chosen-card");
-const listed = (page: Page) => chosen(page).findAll("li").map(text);
+const opened = (page: Page) => page.findAll(".study-table [aria-expanded=true]").map(button => button.text());
+const details = (page: Page) => page.get(".detail-columns");
+const listed = (page: Page) => details(page).findAll("li").map(text);
 
 describe("WhoDoesWhatPage", () => {
     beforeEach(() => {
@@ -59,7 +60,8 @@ describe("WhoDoesWhatPage", () => {
             ["Sugar for later", "1.9% → 20%, clear", "0.19% → 0.20%, not clear", "2.1% → 20%9.7 times more, clear"],
             ["Energy from food", "–", "28% → 6.0%, clear", "28% → 6.0%4.7 times less, clear"]
         ]);
-        expect(text(page.get(".study-page__sure"))).toContain("How sure is this? We tested every species with every pathway: 3 pairs, of which 2 change clearly.");
+        expect(text(page.get(".study-page__sure"))).toContain("We tested every species with every pathway: 3 pairs, "
+            + "of which 2 change clearly.");
     });
 
     it("gives the largest circle of a row the same size, and a colour to clear changes only", async () => {
@@ -90,24 +92,36 @@ describe("WhoDoesWhatPage", () => {
         ]);
     });
 
-    it("tells more about what the user chooses", async () => {
+    it("tells more about the pathway or the microbe that the user chooses", async () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
-        expect(chosen(page).get("h2").text()).toBe("Faecalibacterium prausnitzii");
-        expect(listed(page)).toEqual(["Sugar for later 1.9% → 20%"]);
+        expect(opened(page)).toEqual(["Sugar for later"]);
+        expect(listed(page)).toEqual(["F. prausnitzii 1.9% → 20%", "A. hallii 0.19% → 0.20%"]);
 
         await click(page, "Energy from food");
-        expect(chosen(page).get("h2").text()).toBe("Energy from food");
-        expect(chosen(page).text()).toContain("We tested 2 pathways at once.");
-        expect(listed(page)).toEqual(["Anaerobutyricum hallii 28% → 6.0%"]);
+        expect(opened(page)).toEqual(["Energy from food"]);
+        expect(text(details(page))).toContain("We tested 2 pathways at once.");
+        expect(listed(page)).toEqual(["A. hallii 28% → 6.0%"]);
+        // The details are below the row of the pathway itself
+        expect(page.findAll(".study-table tbody tr").at(-1)!.find(".detail-columns").exists()).toBe(true);
+
+        await click(page, "A. hallii");
+        expect(opened(page)).toEqual(["A. hallii"]);
+        expect(text(details(page))).toContain("We tested 2 species at once.");
+        expect(listed(page)).toEqual(["Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"]);
+        // The details are below the name in the head of the table
+        expect(page.findAll(".study-table tbody tr")[0].find(".detail-columns").exists()).toBe(true);
+        await click(page, "A. hallii");
+        expect(page.find(".detail-columns").exists()).toBe(false);
 
         await click(page, "Families");
         await vi.waitFor(() => expect(columns(page)[1]).toContain("ceae"));
         await click(page, "Lachnospiraceae");
-        expect(chosen(page).get("h2").text()).toBe("Lachnospiraceae");
-        expect(listed(page)).toEqual([
-            "Anaerobutyricum hallii 54% → 33%", "Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"
-        ]);
+        expect(text(details(page))).toContain("We tested 2 families at once.");
+        expect(listed(page))
+            .toEqual(["A. hallii 54% → 33%", "Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"]);
+        await click(page, "Energy from food");
+        expect(listed(page)).toEqual(["Lachnospiraceae 28% → 6.0%"]);
     });
 
     it("starts with the largest changes, and names the pathways of the same proteins", async () => {
@@ -122,13 +136,10 @@ describe("WhoDoesWhatPage", () => {
 
         expect(rows(page).map(([pathway]) => pathway))
             .toEqual(["Sugar for later", "Vitamins also More vitamins: the same proteins"]);
+        expect(details(page).text()).not.toContain("less than 1.5 times");
+        await click(page, "F. prausnitzii");
         expect(listed(page).map(row => row.replace(/ [\d.]+%.*/, "")))
             .toEqual(["Sugar for later", "Vitamins", "More vitamins", "Energy from food"]);
-        await click(page, "Sugar for later");
-        expect(listed(page).map(row => row.replace(/ [\d.]+%.*/, "")))
-            .toEqual(["Faecalibacterium prausnitzii", "Anaerobutyricum hallii"]);
-        expect(chosen(page).get("h2").classes()).toEqual([]);
-        expect(chosen(page).text()).not.toContain("less than 1.5 times");
     });
 
     it("shows the largest pathways when none of them changes clearly", async () => {
@@ -151,7 +162,7 @@ describe("WhoDoesWhatPage", () => {
         expect(answer(page)).toBe("Bacteroidaceae makes 100% of what was added.");
         expect(page.find(".study-page__answer em").exists()).toBe(false);
         expect(page.findAll("button").map(button => button.text())).not.toContain("Species");
-        expect(chosen(page).get("h2").text()).toBe("Bacteroidaceae");
+        expect(columns(page)[1]).toContain("Bacteroidaceae");
     });
 
     it("also names a family of which the species are not known", async () => {
@@ -164,10 +175,8 @@ describe("WhoDoesWhatPage", () => {
         expect(answer(page)).toBe("Unknown species of Bacteroidaceae make 100% of what was added.");
         expect(page.find(".study-page__answer em").exists()).toBe(false);
         expect(rows(page)).toEqual([["Sugar for later", "–", "2.2% → 18%", "2.2% → 18%8.4 times more, clear"]]);
-        expect(chosen(page).get("h2").text()).toBe("Bacteroidaceae");
         expect(text(page.get(".study-page__sure"))).toContain("We tested every species with every pathway: 1 pair, of which 0");
 
-        await click(page, "Sugar for later");
         expect(listed(page)).toEqual(["Unknown species 2.2% → 18%"]);
     });
 
@@ -184,7 +193,7 @@ describe("WhoDoesWhatPage", () => {
 
         expect(answer(none)).toBe("There are too few enzymes to tell anything about a pathway.");
         expect(none.find("table").exists()).toBe(false);
-        expect(none.find(".chosen-card").exists()).toBe(false);
+        expect(none.find(".detail-columns").exists()).toBe(false);
     });
 
     it("says so when the pathways cannot be loaded", async () => {

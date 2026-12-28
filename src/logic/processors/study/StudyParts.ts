@@ -1,5 +1,7 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Study } from "./StudyAnalysis";
 
 /** The share that something has of a total, in every compared sample. */
@@ -10,7 +12,7 @@ export interface SampleShares {
     averages: [number, number];
 }
 
-/** The share that a species or family has of every compared sample. */
+/** The share that a species, or a taxon of another rank, has of every compared sample. */
 export interface TaxonPart extends SampleShares {
     id: NcbiId;
 }
@@ -19,6 +21,7 @@ export interface StudyParts {
     /** The microbes, as a share of all microbes, the largest one first. */
     species: TaxonPart[];
     families: TaxonPart[];
+    otherRanks: Record<OtherRank, TaxonPart[]>;
     /** What is no microbe, as a share of the whole sample. */
     animalsAndPlants: { species: TaxonPart[], families: TaxonPart[] };
     /** The microbes together, as a share of the whole sample. Its id is 0. */
@@ -55,6 +58,8 @@ export function studyParts(study: Study, first: number[], second: number[]): Stu
     return {
         species: partsOf(study.species, true),
         families: partsOf(study.families, true),
+        otherRanks: Object.fromEntries(OTHER_RANKS.map(rank =>
+            [rank, partsOf(study.otherRanks[rank], true)])) as StudyParts["otherRanks"],
         animalsAndPlants: { species: partsOf(study.species, false), families: partsOf(study.families, false) },
         microbes: partOf(0, study.microbes, study.totals)
     };

@@ -31,7 +31,7 @@ describe("useTaxonNames", () => {
     });
     afterEach(() => vi.restoreAllMocks());
 
-    it("gives the names and families once they are looked up", async () => {
+    it("gives the names and lineages once they are looked up", async () => {
         const names = scope.run(() => useTaxonNames(() => [817, 815]))!;
         expect(names.isLoading.value).toBe(true);
         expect(names.nameOf(817)).toBe("Taxon 817");
@@ -41,8 +41,9 @@ describe("useTaxonNames", () => {
 
         expect(names.isLoading.value).toBe(false);
         expect(names.nameOf(817)).toBe("Name 817");
-        expect(names.familyOf(817)).toBe(815);
-        expect(names.familyOf(500)).toBe(0);
+        expect(names.taxonAt(817, NcbiRank.Family)).toBe(815);
+        expect(names.taxonAt(817, NcbiRank.Order)).toBe(0);
+        expect(names.taxonAt(500, NcbiRank.Family)).toBe(0);
     });
 
     it("waits for the last lookup when the taxa change", async () => {
