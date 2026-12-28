@@ -76,6 +76,7 @@ import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import { gainText, shareText, shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { TREE_RANKS } from "@/logic/processors/study/OrganismTree";
+import { restOf } from "@/logic/processors/study/StudyParts";
 import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -126,14 +127,23 @@ const showInTable = async (rankInTable: TaxonRank, name: string) => {
     document.getElementById("microbes")?.scrollIntoView();
 };
 
-/** The species, and the families of which no species is known. The largest one comes first. */
+/** An amount that the page shows as 0% has no row. */
+const MIN_REST = 0.0005;
+/**
+ * The species, and the families of which no species is known. The largest one comes first. The last row is what comes
+ * from animals and plants that are not known, so that the rows and the microbes are the whole sample together.
+ */
 const animalsAndPlants = computed(() => {
     const { species = [], families = [] } = study.parts?.animalsAndPlants ?? {};
-    const known = new Set(species.map(({ id }) => taxa.taxonAt(id, NcbiRank.Family)));
-    return d3.sort([
+    const familiesOfSpecies = new Set(species.map(({ id }) => taxa.taxonAt(id, NcbiRank.Family)));
+    const known = d3.sort([
         ...species.map(part => ({ ...part, isSpecies: true })),
-        ...families.filter(({ id }) => !known.has(id)).map(part => ({ ...part, isSpecies: false }))
+        ...families.filter(({ id }) => !familiesOfSpecies.has(id)).map(part => ({ ...part, isSpecies: false }))
     ], ({ averages }) => -d3.sum(averages)).map(part => ({ ...part, name: taxa.nameOf(part.id) }));
+    const rest = study.parts && restOf([study.parts.microbes, ...known]);
+    return rest && Math.max(...rest.averages) >= MIN_REST
+        ? [...known, { ...rest, id: 0, isSpecies: false, name: "Other animals and plants" }]
+        : known;
 });
 
 const samplesWithoutMicrobes = computed(() => {

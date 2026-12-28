@@ -6,6 +6,12 @@
         >
             <template v-if="isRunning">
                 <span>{{ running.text }}</span>
+                <span
+                    v-if="isWaiting"
+                    class="report-start__count"
+                >
+                    The server is slow. We keep trying.
+                </span>
                 <!-- Not read out: it changes too often, and the bar has the same value -->
                 <span
                     v-if="running.count"
@@ -23,8 +29,8 @@
                     What we found
                 </h3>
                 <span>
-                    {{ plural(study.study!.species.size, "species", "species") }} and
-                    {{ plural(study.study!.families.size, "family", "families") }}
+                    {{ plural(study.parts!.species.length, "species", "species") }} and
+                    {{ plural(study.parts!.families.length, "family", "families") }} of microbes
                 </span>
             </template>
             <span
@@ -91,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from "vue";
+import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import type { StudyStep } from "@/logic/processors/study/StudyAnalysis";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
@@ -146,6 +152,22 @@ const running = computed((): { text: string, count?: string } => {
         count: count && `${formatNumber(count.done)} of ${formatNumber(count.total)} ${unit}`
     };
 });
+/** After this long without an answer, the page says that it waits for the server. */
+const SLOW_ANSWER = 15_000;
+const isWaiting = ref(false);
+let timer: ReturnType<typeof setTimeout>;
+watch(() => study.progress, progress => {
+    clearTimeout(timer);
+    isWaiting.value = false;
+    // Only a step with a count asks the server something
+    if (progress?.count) {
+        timer = setTimeout(() => {
+            isWaiting.value = true;
+        }, SLOW_ANSWER);
+    }
+}, { immediate: true });
+onUnmounted(() => clearTimeout(timer));
+
 const heading = useTemplateRef("heading");
 const makeReport = async () => {
     if (isRunning.value) {

@@ -37,7 +37,8 @@ describe("analyseStudy", () => {
 
         expect(peptides.map(peptide => ({
             ...peptide, annotations: peptide.annotations.sort(), amounts: [...peptide.amounts]
-        }))).toEqual(madeUpStudy.peptides.map(({ matches: _, ...expected }) => expected));
+        }))).toEqual(madeUpStudy.peptides.map(({ matches: _, ...expected }) =>
+            ({ ...expected, isAnimalOrPlant: false })));
     });
 
     it("divides the amounts over the species and the families", async () => {
@@ -65,6 +66,20 @@ describe("analyseStudy", () => {
         expect(phylum.get(976)).toEqual(families.get(815));
         expect(sum([phylum.get(1239)!]))
             .toBeCloseTo(sum([families.get(186803)!, families.get(216572)!, shared.amounts]), 6);
+    });
+
+    it("counts no peptide as a microbe that fits animals and plants only, also without a family", async () => {
+        const shared = madeUpStudy.peptides.find(({ species, family }) => species.length === 0 && family === 186803)!;
+        // Of two animals without a family. The second one is only in this test
+        const sheep = { kingdom: 33208, family: 0 };
+        mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa: [853, 1264], annotations: [] }] } }, [], { 853: sheep, 1264: sheep });
+
+        const { peptides, totals, microbes } = await analyse();
+
+        expect(peptides.find(({ sequence }) => sequence === shared.sequence))
+            .toMatchObject({ species: [], family: 0, isAnimalOrPlant: true });
+        expect(sum([totals]) - sum([microbes]))
+            .toBeCloseTo(sum(peptides.filter(({ isAnimalOrPlant }) => isAnimalOrPlant).map(({ amounts }) => amounts)), 6);
     });
 
     it("tells how much of every sample comes from microbes, and how many peptides point to a species alone", async () => {
