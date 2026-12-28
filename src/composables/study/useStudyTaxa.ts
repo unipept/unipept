@@ -7,7 +7,6 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { largestClearChanges } from "@/logic/processors/study/StudyParts";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
-import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** The taxa of a rank above the species, with their names, their colours and how they change. */
@@ -65,16 +64,11 @@ export default function useStudyTaxa() {
         return (kind === "genus" || kind === "family" ? species.value : families.value)
             .filter(part => names.taxonAt(part.id, kind as NcbiRank) === id);
     };
-    const countText = computed(() => {
-        const ofSpecies = species.value.length > 0 ? plural(species.value.length, "species", "species") : "No species";
-        return `${ofSpecies} and ${plural(families.value.length, "family", "families")}.`;
-    });
-
     /** The clear changes with the largest gain and loss: of species, or of families when no species is known. */
     const largest = computed((): { growth?: ShownSpecies | ShownFamily, loss?: ShownSpecies | ShownFamily } =>
         species.value.length > 0 ? largestClearChanges(species.value) : largestClearChanges(families.value));
     const growth = computed(() => largest.value.growth);
     const loss = computed(() => largest.value.loss);
 
-    return { ...names, species, families, partsOf, countText, growth, loss };
+    return { ...names, species, families, partsOf, growth, loss };
 }

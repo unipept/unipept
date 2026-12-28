@@ -5,6 +5,8 @@ import { atRank } from "@/logic/ontology/taxonomic/TaxonRanks";
 /** The ranks next to species and family, from low to high. */
 export const OTHER_RANKS = ["genus", "order", "class", "phylum"] as const;
 export type OtherRank = typeof OTHER_RANKS[number];
+/** All ranks for which there are amounts. */
+export type AmountRank = "species" | "family" | OtherRank;
 
 /** A peptide without a recognised species. */
 interface UnnamedPeptide {
@@ -15,26 +17,27 @@ interface UnnamedPeptide {
 }
 
 /**
- * How much there is of the microbes of every genus, order, class and phylum in every sample. It has the amounts of its
- * species. Above the family, it also has the peptides without a recognised species of which all possible families are in
+ * How much there is of every genus, order, class and phylum in every sample. It has the amounts of its species. Above the family, it also has the peptides without a recognised species of which all possible families are in
  * it. So a peptide that two families share has no family, but it can have an order.
  *
  * @param taxa all taxa of the peptides
  * @param speciesAmounts for every species its amount in each sample
+ * @param isCounted whether a species or family counts, for example only when it is a microbe
  */
 export function rankAmounts(
     ranks: TaxonRanks,
     taxa: Pick<NcbiTaxon, "id" | "lineage">[],
     speciesAmounts: Map<NcbiId, Float64Array>,
-    peptides: UnnamedPeptide[]
+    peptides: UnnamedPeptide[],
+    isCounted: (id: NcbiId) => boolean = () => true
 ): Record<OtherRank, Map<NcbiId, Float64Array>> {
     const lineages = new Map<NcbiId, NcbiId[]>();
     for (const { id, lineage } of taxa) {
         lineages.set(ranks.species[id], lineage).set(ranks.family[id], lineage);
     }
-    /** The taxon at the rank that a species or a family is in, or 0. It is also 0 for an animal or a plant. */
+    /** The taxon at the rank that a species or a family is in, or 0. It is also 0 when it does not count. */
     const above = (id: NcbiId, rank: OtherRank) =>
-        ranks.isAnimalOrPlant[id] ? 0 : atRank(lineages.get(id)!, rank as NcbiRank);
+        isCounted(id) ? atRank(lineages.get(id)!, rank as NcbiRank) : 0;
 
     return Object.fromEntries(OTHER_RANKS.map(rank => {
         const rows = new Map<NcbiId, Float64Array>();
