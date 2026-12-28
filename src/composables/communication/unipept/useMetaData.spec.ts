@@ -25,10 +25,10 @@ describe("useMetaData", () => {
     });
 
     it("throws and keeps the version empty when the API returns an error", async () => {
-        mockFetch([{ url: `${API}/private_api/metadata`, response: { error: "x" }, status: 500 }]);
+        mockFetch([{ url: `${API}/private_api/metadata`, response: { error: "x" }, status: 400 }]);
         const { databaseVersion, process } = useMetaData(API);
 
-        await expect(process()).rejects.toThrow(/Request failed: 500/);
+        await expect(process()).rejects.toThrow(/Request failed: 400/);
         expect(databaseVersion.value).toBe("");
     });
 });

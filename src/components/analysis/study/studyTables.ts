@@ -36,7 +36,7 @@ export const taxaTable = (
 ): Table => [
     ["Name", "Taxon ID", "Family", ...shareTitles(names, whole), ...changeTitles("sample"), ...sampleNames(names)],
     ...taxa.map(({ name, id, familyName = "", averages, change, first, second }) => [
-        name, `${id}`, familyName, ...averages.map(numberCell), ...changeCells(change), ...[...first, ...second].map(numberCell)
+        name, id === 0 ? "" : `${id}`, familyName, ...averages.map(numberCell), ...changeCells(change), ...[...first, ...second].map(numberCell)
     ])
 ];
 

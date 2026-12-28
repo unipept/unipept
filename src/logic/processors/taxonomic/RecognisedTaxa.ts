@@ -102,6 +102,18 @@ export default class RecognisedTaxa {
         return new Set(taxa.map(taxon => this.ranks.family[taxon]).filter(family => this.isRecognisedFamily(family)));
     }
 
+    /**
+     * Whether a peptide without a recognised species fits animals and plants only. The recognised families decide, or
+     * all taxa when none of their families is recognised.
+     */
+    public fitsAnimalsAndPlantsOnly(taxa: NcbiId[]): boolean {
+        const families = [...this.recognisedFamilies(taxa)];
+        const possible = families.length > 0
+            ? families
+            : taxa.filter(taxon => (this.ranks.species[taxon] ?? UNKNOWN) !== UNKNOWN);
+        return possible.length > 0 && possible.every(taxon => this.ranks.isAnimalOrPlant[taxon]);
+    }
+
     private hasRecognisedSpecies(taxa: NcbiId[]): boolean {
         return taxa.some(taxon => this.roleOf(this.ranks.species[taxon]) === SpeciesRole.Recognised);
     }
