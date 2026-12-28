@@ -57,9 +57,9 @@ const studyOf = (species: Rows, families: Rows = {}, ownPeptides: Record<number,
     const totals = addUp([...rows.map(([, row]) => row), ...Object.values(families)]);
     return {
         peptides: [
-            { sequence: "AALTER", species: [], family: 0, annotations: [], amounts: totals },
+            { sequence: "AALTER", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: totals },
             ...Object.entries(families).map(([family, row]) => (
-                { sequence: "MDGTEYIIVK", species: [], family: Number(family), annotations: [], amounts: new Float64Array(row) }))
+                { sequence: "MDGTEYIIVK", species: [], family: Number(family), annotations: [], isAnimalOrPlant: false, amounts: new Float64Array(row) }))
         ],
         nearMisses: new Map(),
         species: new Map(rows.map(([id, row]) => [id, new Float64Array(row)])),
@@ -218,6 +218,15 @@ describe("WhoIsTherePage", () => {
             ["Homo sapiens", "50%", "50%", "50%", "20%", "20%", "20%"]
         ]);
         expect(card(page, "animals-and-plants").findAll("em").map(name => name.text())).toEqual(["Homo sapiens"]);
+    });
+
+    it("adds what comes from animals and plants that are not known, so that everything is there", async () => {
+        const unknown = 500;
+        const page = await openReport({ ...study, totals: study.totals.map(total => total + unknown) });
+
+        expect(rows(page, "animals-and-plants").map(([name, first]) => [name, first])).toEqual([
+            ["All microbes", "40%"], ["Homo sapiens", "40%"], ["Other animals and plants", "20%"]
+        ]);
     });
 
     it("shows ten animals and plants on a page, below the microbes", async () => {

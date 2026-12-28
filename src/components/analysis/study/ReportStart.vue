@@ -29,8 +29,8 @@
                     What we found
                 </h3>
                 <span>
-                    {{ plural(study.study!.species.size, "species", "species") }} and
-                    {{ plural(study.study!.families.size, "family", "families") }}
+                    {{ plural(study.parts!.species.length, "species", "species") }} and
+                    {{ plural(study.parts!.families.length, "family", "families") }} of microbes
                 </span>
             </template>
             <span
