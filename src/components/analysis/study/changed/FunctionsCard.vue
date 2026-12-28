@@ -117,7 +117,7 @@
                 v-model="page"
                 :total="found.length"
                 :size="ROWS"
-                :rows="KINDS[kind].title.toLowerCase()"
+                :rows="KINDS[kind].many"
             />
         </template>
     </report-card>
@@ -161,11 +161,11 @@ const props = defineProps<{
 const study = useStudyStore();
 const groups = computed((): [string, string] => [study.firstGroup!.name, study.secondGroup!.name]);
 
-const KINDS: Record<AnnotationKind, { title: string, one: string, find: string }> = {
-    EC: { title: "Enzymes", one: "enzyme", find: "an enzyme" },
-    GO: { title: "GO terms", one: "GO term", find: "a GO term" },
-    IPR: { title: "InterPro", one: "InterPro entry", find: "an InterPro entry" },
-    KEGG: { title: "Pathways", one: "pathway", find: "a pathway" }
+const KINDS: Record<AnnotationKind, { title: string, one: string, many: string, find: string }> = {
+    EC: { title: "Enzymes", one: "enzyme", many: "enzymes", find: "an enzyme" },
+    GO: { title: "GO terms", one: "GO term", many: "GO terms", find: "a GO term" },
+    IPR: { title: "InterPro", one: "InterPro entry", many: "InterPro entries", find: "an InterPro entry" },
+    KEGG: { title: "Pathways", one: "pathway", many: "pathways", find: "a pathway" }
 };
 const kinds = computed(() => ANNOTATION_KINDS
     .filter(kind => props.functions.perKind[kind].length > 0)
