@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
-import mountComponent, { choose, chooseIn, focused, type Page } from "../../../../../tests/unit/mountComponent";
+import mountComponent, { choose, chooseIn, focused, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Study } from "@/logic/processors/study/StudyAnalysis";
@@ -103,11 +103,11 @@ const text = (element: { text: () => string }) => element.text().replace(/[\s\u2
 const card = (page: Page, id: string) => page.findAll(".report-card").find(element => element.find(`#${id}`).exists())!;
 const rows = (page: Page, id: string) => card(page, id).findAll("tbody > tr")
     .filter(row => !row.find(".detail-columns").exists())
-    .map(row => row.findAll("th, td").map(text));
+    .map(row => row.findAll("th, td:not(.details-row__toggle)").map(text));
 /** The details that are open. */
 const details = (page: Page) => page.get(".detail-columns");
-/** The name of the row with its details open. */
-const opened = (page: Page) => page.findAll("table [aria-expanded=true]").map(button => button.text());
+/** What the marks and colours in the card of the microbes mean. */
+const legend = (page: Page) => card(page, "microbes").get(".card-legend").findAll("li").map(text);
 const chooseRank = async (page: Page, rank: string) => {
     await chooseIn(page, "Rank", rank);
     await vi.waitFor(() => expect(card(page, "microbes").get("thead th").text()).toBe(rank));
@@ -142,12 +142,9 @@ describe("WhoIsTherePage", () => {
         expect(text(page.get(".study-page__answer"))).toBe("3 species and 2 families. "
             + "F. prausnitzii gains most, from 40% to 70% of all microbes. A. hallii loses most, from 40% to 10%.");
         expect(rows(page, "microbes")).toEqual([
-            ["Faecalibacterium prausnitziiOscillospiraceae", "40% → 70%1.7 times more, clear",
-                "This species, or another one of its genus"],
-            ["Anaerobutyricum halliiLachnospiraceae", "40% → 10%4 times less, clear",
-                "This species, or a close relative"],
-            ["Roseburia intestinalisLachnospiraceae", "20% → 20%about the same, not clear",
-                "Cannot be told apart from a close relative"]
+            ["Faecalibacterium prausnitziiOscillospiraceae", "40% → 70%1.7 times more, clear"],
+            ["Anaerobutyricum halliiLachnospiraceae", "40% → 10%4 times less, clear"],
+            ["Roseburia intestinalisLachnospiraceae", "20% → 20%about the same, not clear"]
         ]);
     });
 
@@ -182,12 +179,13 @@ describe("WhoIsTherePage", () => {
         expect(bars).toHaveLength(6);
         expect(bars[0]).toBe("Healthy 1: Faecalibacterium prausnitzii 40%, Anaerobutyricum hallii 40%, "
             + "Roseburia intestinalis 20%");
-        expect(page.findAll(".sample-bars .group-mark").map(mark => mark.classes("group-mark--second")))
+        expect(legend(page)).toEqual(["Healthy", "Ill", "F. prausnitzii", "A. hallii", "R. intestinalis"]);
+        expect(page.findAll(".sample-bars__name .group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, false, false, true, true, true]);
-        expect(page.find(".sample-bars__legend").exists()).toBe(false);
 
         await choose(page, "Heatmap");
         await vi.waitFor(() => expect(card(page, "microbes").find(".sample-heatmap").exists()).toBe(true));
+        expect(legend(page)).toEqual(["Healthy", "Ill"]);
         // The same shares as in the bars
         expect(card(page, "microbes").findAll(".sample-heatmap tbody tr").map(text)).toEqual([
             "Faecalibacterium prausnitzii40%40%40%70%69%71%",
@@ -210,22 +208,22 @@ describe("WhoIsTherePage", () => {
 
     it("has no card for animals and plants when there are none", async () => {
         const page = await openReport(studyOf({ [PRAUSNITZII]: [100, 100, 100, 100, 100, 100] }));
-        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["Microbes in every sample"]);
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["Microbes"]);
     });
 
     it("tells more about the species that the user chooses", async () => {
         const page = await openReport(study);
-        expect(opened(page)).toEqual(["Faecalibacterium prausnitzii"]);
+        expect(openedDetails(page)).toEqual(["Faecalibacterium prausnitzii"]);
         expect(text(details(page))).toContain("200 peptides match only this species.");
         expect(text(details(page))).toContain("We tested 3 species at once.");
 
-        await click(page, "Roseburia intestinalis");
-        expect(opened(page)).toEqual(["Roseburia intestinalis"]);
+        await toggleDetails(page, "Roseburia intestinalis");
+        expect(openedDetails(page)).toEqual(["Roseburia intestinalis"]);
         expect(text(details(page))).toContain(
             "1 peptide matches only this species. What it can be: cannot be told apart from a close relative.");
 
-        await click(page, "Roseburia intestinalis");
-        expect(opened(page)).toEqual([]);
+        await toggleDetails(page, "Roseburia intestinalis");
+        expect(openedDetails(page)).toEqual([]);
         expect(page.find(".detail-columns").exists()).toBe(false);
     });
 
@@ -233,14 +231,14 @@ describe("WhoIsTherePage", () => {
         const page = await openReport(study);
 
         await chooseRank(page, "Family");
-        expect(opened(page)).toEqual([]);
+        expect(openedDetails(page)).toEqual([]);
         const bars = page.findAll(".sample-bars [role=img]").map(bar => bar.attributes("aria-label"));
         expect(bars[0]).toBe("Healthy 1: Oscillospiraceae 40%, Lachnospiraceae 60%");
         expect(text(card(page, "microbes"))).toContain("A family also has the peptides that its species share.");
 
-        await click(page, "Lachnospiraceae");
+        await toggleDetails(page, "Lachnospiraceae");
         expect(text(details(page))).toContain("Its species");
-        expect(details(page).findAll("li").map(text)).toEqual(["A. hallii 40% → 10%", "R. intestinalis 20% → 20%"]);
+        expect(details(page).findAll(".share-list li").map(text)).toEqual(["A. hallii 40% → 10%", "R. intestinalis 20% → 20%"]);
         expect(details(page).findAll("li em")).toHaveLength(2);
         expect(text(details(page))).toContain("We tested 2 families at once.");
     });
@@ -261,17 +259,17 @@ describe("WhoIsTherePage", () => {
         await chooseRank(page, "Genus");
         expect(rows(page, "microbes")).toEqual([["Faecalibacterium", "40% → 70%1.7 times more, clear"]]);
         expect(lookUp.mock.calls.flatMap(([ids]) => ids)).not.toContain(EUBACTERIALES);
-        expect(page.get(".sample-bars__legend").text()).toBe("Genus unknown");
-        await click(page, "Faecalibacterium");
+        expect(legend(page).at(-1)).toBe("Genus unknown");
+        await toggleDetails(page, "Faecalibacterium");
         expect(text(details(page))).toContain("Its species");
-        expect(details(page).findAll("li").map(text)).toEqual(["F. prausnitzii 40% → 70%"]);
+        expect(details(page).findAll(".share-list li").map(text)).toEqual(["F. prausnitzii 40% → 70%"]);
         expect(text(details(page))).toContain("We tested 1 genus at once.");
 
         await chooseRank(page, "Order");
         expect(text(card(page, "microbes"))).toContain("An order also has the peptides that its families share.");
-        await click(page, "Eubacteriales");
+        await toggleDetails(page, "Eubacteriales");
         expect(text(details(page))).toContain("Its families");
-        expect(details(page).findAll("li").map(text)).toEqual(["Oscillospiraceae 40% → 70%", "Lachnospiraceae 60% → 30%"]);
+        expect(details(page).findAll(".share-list li").map(text)).toEqual(["Oscillospiraceae 40% → 70%", "Lachnospiraceae 60% → 30%"]);
 
         await chooseIn(page, "Rank", "Class");
         await vi.waitFor(() => expect(text(card(page, "microbes"))).toContain("We do not know the class of any microbe."));
@@ -299,12 +297,12 @@ describe("WhoIsTherePage", () => {
         expect(page.get(".sample-bars [role=img]").attributes("aria-label")).toContain("Species unknown 60%");
         await chooseRank(page, "Family");
         expect(rows(page, "microbes").map(([name, , middle]) => [name, middle])).toEqual([
-            ["Oscillospiraceae", "more than 10 times more, clear"],
+            ["Oscillospiraceae", "more than 10 times more"],
             ["Bacteroidaceae", "about the same, not clear"],
             ["Lachnospiraceae", "about the same, not clear"]
         ]);
 
-        await click(page, "Bacteroidaceae");
+        await toggleDetails(page, "Bacteroidaceae");
         expect(text(details(page))).toContain("We see this family, but not which of its species there are.");
         expect(text(card(page, "microbes"))).not.toContain("did the other one shrink?");
     });
@@ -314,7 +312,7 @@ describe("WhoIsTherePage", () => {
         Object.keys(many).forEach(id => TAXA[Number(id)] = [`Species ${id}`, OSCILLO]);
         const page = await openReport(studyOf(many));
         expect(text(page.get(".study-page__answer"))).toBe("12 species and 1 family. No species changes clearly.");
-        expect(page.get(".sample-bars__legend").text()).toBe("Other species");
+        expect(legend(page).at(-1)).toBe("Other species");
         expect(rows(page, "microbes")).toHaveLength(10);
         const colors = page.findAll(".taxa-card__color").map(element => element.attributes("style"));
         expect(new Set(colors).size).toBe(9);
@@ -325,7 +323,7 @@ describe("WhoIsTherePage", () => {
         expect(rows(page, "microbes")).toHaveLength(10);
 
         await chooseRank(page, "Family");
-        await click(page, "Oscillospiraceae");
+        await toggleDetails(page, "Oscillospiraceae");
         expect(details(page).text()).toContain("and 7 smaller ones");
     });
 
@@ -344,7 +342,7 @@ describe("WhoIsTherePage", () => {
 
         expect(rows(page, "microbes")[1][1]).toBe("0.11% → 0%only in Healthy, too little to test");
         expect(text(details(page))).toContain("We tested 1 species at once.");
-        await click(page, "Anaerobutyricum hallii");
+        await toggleDetails(page, "Anaerobutyricum hallii");
         expect(text(details(page))).toContain("There is too little of it in both groups to tell.");
     });
 

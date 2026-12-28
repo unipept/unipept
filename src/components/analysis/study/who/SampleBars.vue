@@ -1,5 +1,9 @@
 <template>
     <div class="sample-bars">
+        <card-legend
+            groups
+            :colors="legend"
+        />
         <div
             v-for="{ id, name, second, segments } of bars"
             :key="id"
@@ -32,29 +36,18 @@
             :open-on-hover="false"
             location="top"
         />
-        <div
-            v-if="rest.length > 0"
-            class="sample-bars__legend"
-        >
-            <span
-                v-for="{ name, color } of rest"
-                :key="name"
-            >
-                <span :style="{ background: color }" />
-                {{ name }}
-            </span>
-        </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed, ref } from "vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
-import { shareText } from "@/logic/processors/study/ChangeWords";
+import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
 import useStudyStore from "@/store/StudyStore";
 
 /**
@@ -102,8 +95,11 @@ const bars = computed(() => [...study.firstSamples, ...study.secondSamples].map(
         .map(({ name, color, shares }) => ({ text: `${name} ${shareText(shares[i])}`, color, share: shares[i] }))
 })));
 
-/** The parts that are not in the table below the bars. */
-const rest = computed(() => layers.value.filter(({ shares, isRest }) => isRest && Math.max(...shares) >= 0.0005));
+/** The parts in the bars. */
+const legend = computed(() => layers.value
+    .filter(({ shares }) => Math.max(...shares) >= 0.0005)
+    .map(({ name, color, isRest }) =>
+        ({ name: isRest ? name : shortName(name), color, isSpecies: props.rank === "species" && !isRest })));
 
 const hovered = ref<{ element: HTMLElement, text: string }>();
 </script>
@@ -113,7 +109,7 @@ const hovered = ref<{ element: HTMLElement, text: string }>();
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 16px 16px 12px;
+    padding: 12px 16px 16px;
 }
 
 .sample-bars__row {
@@ -157,34 +153,13 @@ const hovered = ref<{ element: HTMLElement, text: string }>();
     min-width: 1px;
 }
 
-.sample-bars__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin-left: 144px;
-    font-size: 13px;
-    color: var(--ui-text-muted);
-}
-
-.sample-bars__legend > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.sample-bars__legend > span > span {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
+.sample-bars .card-legend {
+    padding: 0 0 4px;
 }
 
 @container (max-width: 520px) {
     .sample-bars__row {
         grid-template-columns: 84px minmax(0, 1fr);
-    }
-
-    .sample-bars__legend {
-        margin-left: 0;
     }
 }
 </style>
