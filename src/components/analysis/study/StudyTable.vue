@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-/** A table of a card. Every row has a table body of its own, with the row itself and, when it is open, its details. */
+/** A table of a card. Every row with details is a DetailsRow, which has a table body of its own. */
 defineProps<{
     /** Below this width, in pixels, the table scrolls. */
     minWidth: number;
@@ -22,6 +22,8 @@ defineProps<{
 }
 
 .study-table__scroll {
+    /* So that text for a screen reader scrolls along, and does not make the page wider. */
+    position: relative;
     padding: 0 8px;
     overflow-x: auto;
 }
@@ -32,8 +34,8 @@ table {
     border-collapse: collapse;
 }
 
-:slotted(th),
-:slotted(td) {
+:deep(th),
+:deep(td) {
     padding: 9px 8px;
     font-size: 14px !important;
     font-weight: 400;
@@ -42,19 +44,44 @@ table {
     text-align: left;
 }
 
-:slotted(thead th) {
+:deep(thead th) {
     font-size: 13px !important;
     font-weight: 600;
     vertical-align: bottom;
     color: var(--ui-text-muted);
 }
 
-:slotted(tbody) {
+:deep(tbody) {
     border-top: 1px solid var(--ui-border);
 }
 
-/* The details of the row above it. */
-:slotted(tr + tr td) {
-    padding: 0 8px 12px;
+/* The name of a row, and a short second line below it. */
+:deep(.study-table__name) {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--ui-text-strong);
+    overflow-wrap: anywhere;
+}
+
+:deep(.study-table__note) {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ui-text-muted);
+}
+
+/* The column of the arrows that open the details. */
+:deep(thead td:last-child) {
+    width: 44px;
+}
+
+/* A row with its details open. They have one background together. */
+:deep(.study-table__open) {
+    background: var(--ui-surface-hover);
+}
+
+:deep(td .detail-columns) {
+    padding: 6px 0 10px;
 }
 </style>

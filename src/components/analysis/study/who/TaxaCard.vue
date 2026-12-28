@@ -1,8 +1,8 @@
 <template>
     <report-card
         id="microbes"
-        title="Microbes in every sample"
-        :result="taxa.length > 0 ? 'Choose a name to see more' : undefined"
+        title="Microbes"
+        result="Part of all microbes, in every sample"
         :view="`${view} ${rank}`"
     >
         <template #actions="{ compact }">
@@ -35,10 +35,10 @@
                 :rank="rank"
                 :colored="COLORS"
             />
-            <sample-heatmap
-                v-else-if="taxa.length > 0"
-                :rows="heatmap"
-            />
+            <template v-else-if="taxa.length > 0">
+                <card-legend groups />
+                <sample-heatmap :rows="heatmap" />
+            </template>
 
             <p
                 v-if="taxa.length === 0"
@@ -58,78 +58,70 @@
                         <th scope="col">{{ title }}</th>
                         <th scope="col">Part of all microbes</th>
                         <th
-                            v-if="rank === 'species'"
-                            scope="col"
-                        >
-                            What it can be
-                        </th>
-                        <th
-                            v-else-if="hasMiddle"
+                            v-if="hasMiddle"
                             scope="col"
                         >
                             Next to the {{ RANK_NAMES[rank].one }} in the middle
                         </th>
+                        <td />
                     </tr>
                 </thead>
-                <tbody
+                <details-row
                     v-for="taxon of shown"
                     :key="taxon.id"
+                    :open="opened === taxon.id"
+                    :name="taxon.name"
+                    :columns="hasMiddle ? 3 : 2"
+                    @update:open="opened = $event ? taxon.id : undefined"
                 >
-                    <tr>
-                        <th scope="row">
-                            <span class="taxa-card__name">
+                    <th scope="row">
+                        <span class="taxa-card__name">
+                            <span
+                                class="taxa-card__color"
+                                :style="{ background: taxon.color }"
+                            />
+                            <span>
+                                <component
+                                    :is="isSpecies(taxon) ? 'em' : 'span'"
+                                    class="study-table__name"
+                                >
+                                    {{ taxon.name }}
+                                </component>
                                 <span
-                                    class="taxa-card__color"
-                                    :style="{ background: taxon.color }"
-                                />
-                                <span>
-                                    <button
-                                        type="button"
-                                        :class="['ui-link', { 'taxa-card__species': isSpecies(taxon) }]"
-                                        :aria-expanded="opened === taxon.id"
-                                        @click="opened = opened === taxon.id ? undefined : taxon.id"
-                                    >
-                                        {{ taxon.name }}
-                                    </button>
-                                    <span
-                                        v-if="isSpecies(taxon)"
-                                        class="taxa-card__family"
-                                    >
-                                        {{ taxon.familyName }}
-                                    </span>
+                                    v-if="isSpecies(taxon)"
+                                    class="study-table__note"
+                                >
+                                    {{ taxon.familyName }}
                                 </span>
                             </span>
-                        </th>
-                        <td>
-                            <share-change
-                                :averages="taxon.averages"
-                                :change="taxon.change"
-                            />
-                        </td>
-                        <td v-if="isSpecies(taxon)">{{ identityText(taxon.ownPeptides) }}</td>
-                        <td
-                            v-else-if="hasMiddle"
-                            class="taxa-card__middle"
-                        >
-                            <change-mark
-                                v-if="taxon.nextToMiddle?.isClear"
-                                :more="taxon.nextToMiddle.change > 0"
-                            />
-                            {{ taxon.nextToMiddle
-                                ? `${sizeText(taxon.nextToMiddle.change)}, ${verdictText(taxon.nextToMiddle)}`
-                                : "too little to test" }}
-                        </td>
-                    </tr>
-                    <tr v-if="opened === taxon.id">
-                        <td :colspan="rank === 'species' || hasMiddle ? 3 : 2">
-                            <taxon-details
-                                :taxon="taxon"
-                                :parts="partsOf(taxon)"
-                                :tests="tests"
-                            />
-                        </td>
-                    </tr>
-                </tbody>
+                        </span>
+                    </th>
+                    <td>
+                        <share-change
+                            :averages="taxon.averages"
+                            :change="taxon.change"
+                        />
+                    </td>
+                    <td
+                        v-if="hasMiddle"
+                        class="taxa-card__middle"
+                    >
+                        <change-mark
+                            v-if="taxon.nextToMiddle?.isClear"
+                            :more="taxon.nextToMiddle.change > 0"
+                        />
+                        {{ taxon.nextToMiddle
+                            ? sizeText(taxon.nextToMiddle.change) + (taxon.nextToMiddle.isClear ? "" : ", not clear")
+                            : "too little to test" }}
+                    </td>
+                    <template #details>
+                        <taxon-details
+                            :taxon="taxon"
+                            :parts="partsOf(taxon)"
+                            :tests="tests"
+                        />
+                    </template>
+                </details-row>
             </study-table>
             <button
                 v-if="taxa.length > ROWS"
@@ -167,7 +159,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import { COLORS } from "@/components/analysis/study/taxonColors";
@@ -180,7 +174,7 @@ import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { identityText, sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
+import { sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 
 /**
@@ -254,11 +248,11 @@ const hasMiddle = computed(() => nextToMiddle.value.length > 2);
 }
 
 .taxa-card__table thead th:nth-child(1) {
-    width: 36%;
+    width: 40%;
 }
 
 .taxa-card__table thead th:nth-child(2) {
-    width: 30%;
+    width: 26%;
 }
 
 .taxa-card__name {
@@ -267,29 +261,11 @@ const hasMiddle = computed(() => nextToMiddle.value.length > 2);
     gap: 10px;
 }
 
-.taxa-card__name button {
-    font-size: 15px;
-    font-weight: 500;
-    text-align: left;
-    overflow-wrap: anywhere;
-}
-
-.taxa-card__name .taxa-card__species {
-    font-style: italic;
-}
-
 .taxa-card__color {
     flex: none;
     width: 12px;
     height: 12px;
     border-radius: 3px;
-}
-
-.taxa-card__family {
-    display: block;
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--ui-text-muted);
 }
 
 .taxa-card__middle .change-mark {
