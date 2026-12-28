@@ -161,8 +161,9 @@ export function pathwayReasons(
 }
 
 /** Whether a peptide can only come from microbes, as far as is known. */
-const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => ({ species, family }: StudyPeptide): boolean =>
-    ![...species, family].some(id => animalsAndPlants.has(id));
+const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => (
+    { species, family, isAnimalOrPlant }: StudyPeptide
+): boolean => !isAnimalOrPlant && ![...species, family].some(id => animalsAndPlants.has(id));
 
 const pathwaysOf = ({ annotations }: StudyPeptide) =>
     annotations.filter(annotation => annotation.startsWith(PATHWAY_PREFIX));

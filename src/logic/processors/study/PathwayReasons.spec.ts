@@ -18,7 +18,10 @@ const pathways = new Map(ENZYMES.map(enzyme => [enzyme.slice(3), ["map1"]]));
 const amounts = (first: number, second: number) => [first, 1.02 * first, 0.98 * first, second, 1.01 * second, 0.99 * second];
 let count = 0;
 const peptide = (species: NcbiId[], values: number[], annotations: string[] = [], family = FAMILY_OF[species[0]] ?? 0): StudyPeptide =>
-    ({ sequence: `PEPTIDE${count++}`, species, family, annotations, amounts: new Float64Array(values) });
+    ({
+        sequence: `PEPTIDE${count++}`, species, family, annotations, isAnimalOrPlant: false,
+        amounts: new Float64Array(values)
+    });
 /** The peptides of a species without a pathway, enough for a test within its family. */
 const rest = (species: NcbiId[], first: number, second: number, family?: NcbiId) =>
     Array.from({ length: 60 }, () => peptide(species, amounts(first / 60, second / 60), [], family));
@@ -205,8 +208,10 @@ describe("pathwayReasons", () => {
     it("leaves out what can come from an animal or a plant", () => {
         const microbes = [...rest([ALPHA], 480, 420), ...makers([ALPHA], 20, 80), ...rest([BETA], 500, 500)];
         const host = [...rest([HOST], 100, 4000), ...makers([HOST], 10, 900), ...makers([ALPHA, HOST], 10, 900, 0)];
+        // Only its taxa show where it comes from
+        const unknown = makers([], 10, 900, 0).map(peptide => ({ ...peptide, isAnimalOrPlant: true }));
 
-        expect(only([...microbes, ...host]).averages).toEqual(only(microbes).averages);
+        expect(only([...microbes, ...host, ...unknown]).averages).toEqual(only(microbes).averages);
     });
 
     it("needs three enzymes of a pathway, of all microbes together", () => {
