@@ -1,0 +1,59 @@
+import type { NcbiId, NcbiRank, NcbiTaxon } from "@/logic/ontology/taxonomic/Ncbi";
+import type TaxonRanks from "@/logic/ontology/taxonomic/TaxonRanks";
+import { atRank } from "@/logic/ontology/taxonomic/TaxonRanks";
+
+/** The ranks next to species and family, from low to high. */
+export const OTHER_RANKS = ["genus", "order", "class", "phylum"] as const;
+export type OtherRank = typeof OTHER_RANKS[number];
+
+/** A peptide without a recognised species. */
+interface UnnamedPeptide {
+    /** The recognised families that it can come from. */
+    families: Set<NcbiId>;
+    /** The amount in each sample. */
+    amounts: Float64Array;
+}
+
+/**
+ * How much there is of the microbes of every genus, order, class and phylum in every sample. It has the amounts of its
+ * species. Above the family, it also has the peptides without a recognised species of which all possible families are in
+ * it. So a peptide that two families share has no family, but it can have an order.
+ *
+ * @param taxa all taxa of the peptides
+ * @param speciesAmounts for every species its amount in each sample
+ */
+export function rankAmounts(
+    ranks: TaxonRanks,
+    taxa: Pick<NcbiTaxon, "id" | "lineage">[],
+    speciesAmounts: Map<NcbiId, Float64Array>,
+    peptides: UnnamedPeptide[]
+): Record<OtherRank, Map<NcbiId, Float64Array>> {
+    const lineages = new Map<NcbiId, NcbiId[]>();
+    for (const { id, lineage } of taxa) {
+        lineages.set(ranks.species[id], lineage).set(ranks.family[id], lineage);
+    }
+    /** The taxon at the rank that a species or a family is in, or 0. It is also 0 for an animal or a plant. */
+    const above = (id: NcbiId, rank: OtherRank) =>
+        ranks.isAnimalOrPlant[id] ? 0 : atRank(lineages.get(id)!, rank as NcbiRank);
+
+    return Object.fromEntries(OTHER_RANKS.map(rank => {
+        const rows = new Map<NcbiId, Float64Array>();
+        const add = (id: NcbiId, amounts: Float64Array) => {
+            if (id > 0) {
+                const row = rows.get(id) ?? new Float64Array(amounts.length);
+                rows.set(id, row);
+                amounts.forEach((amount, sample) => row[sample] += amount);
+            }
+        };
+        speciesAmounts.forEach((amounts, species) => add(above(species, rank), amounts));
+        if (rank !== "genus") {
+            for (const { families, amounts } of peptides) {
+                const [taxon = 0, ...others] = new Set([...families].map(family => above(family, rank)));
+                if (others.length === 0) {
+                    add(taxon, amounts);
+                }
+            }
+        }
+        return [rank, rows];
+    })) as Record<OtherRank, Map<NcbiId, Float64Array>>;
+}

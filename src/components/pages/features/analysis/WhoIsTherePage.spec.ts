@@ -5,7 +5,8 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
-import mountComponent, { choose, focused, type Page } from "../../../../../tests/unit/mountComponent";
+import mountComponent, { choose, chooseIn, focused, type Page } from "../../../../../tests/unit/mountComponent";
+import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Study } from "@/logic/processors/study/StudyAnalysis";
 import { compareStudy } from "@/logic/processors/study/StudyComparison";
@@ -34,8 +35,14 @@ const TAXA: Record<number, [name: string, family?: number]> = {
     [INTESTINALIS]: ["Roseburia intestinalis", LACHNO],
     [HALLII]: ["Anaerobutyricum hallii", LACHNO],
     [HUMAN]: ["Homo sapiens", 9604],
-    [9604]: ["Hominidae"],
+    [9604]: ["Hominidae"], [216851]: ["Faecalibacterium"], [186802]: ["Eubacteriales"],
     [OSCILLO]: ["Oscillospiraceae"], [LACHNO]: ["Lachnospiraceae"], [BACTEROIDACEAE]: ["Bacteroidaceae"]
+};
+
+const FAECALIBACTERIUM = 216851, EUBACTERIALES = 186802;
+/** The ranks between the species and the family, and above the family. */
+const OTHER: Record<number, Partial<Record<string, number>>> = {
+    [PRAUSNITZII]: { genus: FAECALIBACTERIUM }, [OSCILLO]: { order: EUBACTERIALES }, [LACHNO]: { order: EUBACTERIALES }
 };
 
 type Rows = Record<number, number[]>;
@@ -54,7 +61,7 @@ const studyOf = (species: Rows, families: Rows = {}, ownPeptides: Record<number,
             ...rows.filter(([id]) => TAXA[id][1] === family).map(([, row]) => row),
             families[family] ?? totals.map(() => 0) as unknown as number[]
         ])])),
-        ownPeptides: new Map(rows.map(([id]) => [id, ownPeptides[id] ?? 200])),
+        otherRanks: noOtherRanks(), ownPeptides: new Map(rows.map(([id]) => [id, ownPeptides[id] ?? 200])),
         animalsAndPlants: new Set([HUMAN, 9604]),
         totals,
         measured: totals,
@@ -96,8 +103,17 @@ const makeReport = async (page: Page, result: Study) => {
 };
 const text = (element: { text: () => string }) => element.text().replace(/[\s\u2009]+/g, " ");
 const card = (page: Page, id: string) => page.findAll(".report-card").find(element => element.find(`#${id}`).exists())!;
-const rows = (page: Page, id: string) => card(page, id).findAll("tbody tr").map(row => row.findAll("th, td").map(text));
-const chosen = (page: Page) => page.get("[aria-label='Chosen species or family']");
+const rows = (page: Page, id: string) => card(page, id).findAll("tbody > tr")
+    .filter(row => !row.find(".detail-columns").exists())
+    .map(row => row.findAll("th, td").map(text));
+/** The details that are open. */
+const details = (page: Page) => page.get(".detail-columns");
+/** The name of the row with its details open. */
+const opened = (page: Page) => page.findAll("table [aria-expanded=true]").map(button => button.text());
+const chooseRank = async (page: Page, rank: string) => {
+    await chooseIn(page, "Rank", rank);
+    await vi.waitFor(() => expect(card(page, "microbes").get("thead th").text()).toBe(rank));
+};
 const click = async (page: Page, name: string) => {
     await page.findAll("button").find(button => button.text() === name)!.trigger("click");
     await flushPromises();
@@ -114,7 +130,8 @@ describe("WhoIsTherePage", () => {
                 id,
                 name: TAXA[id]?.[0] ?? `Species ${id}`,
                 rank: "species",
-                lineage: Object.values(NcbiRank).map(rank => rank === NcbiRank.Family ? TAXA[id]?.[1] ?? 0 : 0)
+                lineage: Object.values(NcbiRank).map(rank =>
+                    rank === NcbiRank.Family ? TAXA[id]?.[1] ?? 0 : OTHER[id]?.[rank] ?? 0)
             })));
     });
 
@@ -126,12 +143,12 @@ describe("WhoIsTherePage", () => {
             "Gut:Healthy 3 samplescompared withIll 3 samples Change the groups");
         expect(text(page.get(".study-page__answer"))).toBe("3 species and 2 families. "
             + "F. prausnitzii gains most, from 40% to 70% of all microbes. A. hallii loses most, from 40% to 10%.");
-        expect(rows(page, "species")).toEqual([
-            ["Faecalibacterium prausnitziiOscillospiraceae", "40% → 70%1.7 times more, clear", "200",
+        expect(rows(page, "microbes")).toEqual([
+            ["Faecalibacterium prausnitziiOscillospiraceae", "40% → 70%1.7 times more, clear",
                 "This species, or another one of its genus"],
-            ["Anaerobutyricum halliiLachnospiraceae", "40% → 10%4 times less, clear", "21",
+            ["Anaerobutyricum halliiLachnospiraceae", "40% → 10%4 times less, clear",
                 "This species, or a close relative"],
-            ["Roseburia intestinalisLachnospiraceae", "20% → 20%about the same, not clear", "1",
+            ["Roseburia intestinalisLachnospiraceae", "20% → 20%about the same, not clear",
                 "Cannot be told apart from a close relative"]
         ]);
     });
@@ -167,45 +184,109 @@ describe("WhoIsTherePage", () => {
         expect(bars).toHaveLength(6);
         expect(bars[0]).toBe("Healthy 1: Faecalibacterium prausnitzii 40%, Anaerobutyricum hallii 40%, "
             + "Roseburia intestinalis 20%");
-        expect(card(page, "species").text()).toContain("only in the heatmap: Homo sapiens (50% → 20%).");
-        expect(card(page, "species").findAll(".sample-bars .group-mark").map(mark => mark.classes("group-mark--second")))
+        expect(page.findAll(".sample-bars .group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, false, false, true, true, true]);
         expect(page.find(".sample-bars__legend").exists()).toBe(false);
 
         await choose(page, "Heatmap");
-        await vi.waitFor(() => expect(page.find(".sample-heatmap").exists()).toBe(true));
-        // Half of the first samples is human
-        expect(page.findAll(".sample-heatmap tbody tr").map(text)).toEqual([
-            "Faecalibacterium prausnitzii20%20%20%56%55%57%",
-            "Anaerobutyricum hallii20%20%21%8.0%8.4%7.6%",
-            "Roseburia intestinalis10%11%9.5%16%16%16%",
-            "Homo sapiens50%50%50%20%20%20%"
+        await vi.waitFor(() => expect(card(page, "microbes").find(".sample-heatmap").exists()).toBe(true));
+        // The same shares as in the bars
+        expect(card(page, "microbes").findAll(".sample-heatmap tbody tr").map(text)).toEqual([
+            "Faecalibacterium prausnitzii40%40%40%70%69%71%",
+            "Anaerobutyricum hallii40%39%41%10%11%9.5%",
+            "Roseburia intestinalis20%21%19%20%21%20%"
         ]);
+        expect(card(page, "microbes").findAll(".sample-heatmap em")).toHaveLength(3);
     });
 
-    it("tells more about the species or family that the user chooses", async () => {
+    it("shows apart how much of every sample comes from animals and plants", async () => {
         const page = await openReport(study);
-        expect(text(chosen(page))).toContain("Faecalibacterium prausnitzii");
-        expect(text(chosen(page))).toContain("of all microbes, 1.7 times more, clear");
-        expect(text(chosen(page))).toContain("Family Oscillospiraceae. 200 peptides match only this species.");
-        expect(text(chosen(page))).toContain("We tested 3 species at once.");
+
+        expect(text(card(page, "animals-and-plants"))).toContain("Part of the whole sample");
+        expect(rows(page, "animals-and-plants")).toEqual([
+            ["All microbes", "50%", "50%", "50%", "80%", "80%", "80%"],
+            ["Homo sapiens", "50%", "50%", "50%", "20%", "20%", "20%"]
+        ]);
+        expect(card(page, "animals-and-plants").findAll("em").map(name => name.text())).toEqual(["Homo sapiens"]);
+    });
+
+    it("has no card for animals and plants when there are none", async () => {
+        const page = await openReport(studyOf({ [PRAUSNITZII]: [100, 100, 100, 100, 100, 100] }));
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["Microbes in every sample"]);
+    });
+
+    it("tells more about the species that the user chooses", async () => {
+        const page = await openReport(study);
+        expect(opened(page)).toEqual(["Faecalibacterium prausnitzii"]);
+        expect(text(details(page))).toContain("200 peptides match only this species.");
+        expect(text(details(page))).toContain("We tested 3 species at once.");
 
         await click(page, "Roseburia intestinalis");
-        expect(text(chosen(page))).toContain("1 peptide matches only this species.");
-        expect(page.findAll("[aria-pressed=true]").map(button => button.text())).toContain("Roseburia intestinalis");
+        expect(opened(page)).toEqual(["Roseburia intestinalis"]);
+        expect(text(details(page))).toContain(
+            "1 peptide matches only this species. What it can be: cannot be told apart from a close relative.");
+
+        await click(page, "Roseburia intestinalis");
+        expect(opened(page)).toEqual([]);
+        expect(page.find(".detail-columns").exists()).toBe(false);
+    });
+
+    it("shows the families, with their species", async () => {
+        const page = await openReport(study);
+
+        await chooseRank(page, "Family");
+        expect(opened(page)).toEqual([]);
+        const bars = page.findAll(".sample-bars [role=img]").map(bar => bar.attributes("aria-label"));
+        expect(bars[0]).toBe("Healthy 1: Oscillospiraceae 40%, Lachnospiraceae 60%");
+        expect(text(card(page, "microbes"))).toContain("A family also has the peptides that its species share.");
 
         await click(page, "Lachnospiraceae");
-        expect(chosen(page).findAll("li").map(text)).toEqual(["Anaerobutyricum hallii 40% → 10%", "Roseburia intestinalis 20% → 20%"]);
-        expect(text(chosen(page))).toContain("We tested 2 families at once.");
-        expect(page.findAll("table [aria-pressed=true]").map(button => button.text())).toEqual(["Lachnospiraceae"]);
+        expect(text(details(page))).toContain("Its species");
+        expect(details(page).findAll("li").map(text)).toEqual(["A. hallii 40% → 10%", "R. intestinalis 20% → 20%"]);
+        expect(details(page).findAll("li em")).toHaveLength(2);
+        expect(text(details(page))).toContain("We tested 2 families at once.");
+    });
+
+    it("shows the genera and the orders, and looks up their names when the user asks for them", async () => {
+        const own = Float64Array.of(400, 400, 400, 700, 690, 710);
+        const result = {
+            ...study,
+            otherRanks: {
+                ...noOtherRanks(),
+                genus: new Map([[FAECALIBACTERIUM, own]]), order: new Map([[EUBACTERIALES, study.microbes]])
+            }
+        };
+        const page = await openReport(result);
+        const lookUp = vi.mocked(useOntologyStore().updateNcbiOntology);
+        expect(lookUp.mock.calls.flatMap(([ids]) => ids)).not.toContain(FAECALIBACTERIUM);
+
+        await chooseRank(page, "Genus");
+        expect(rows(page, "microbes")).toEqual([["Faecalibacterium", "40% → 70%1.7 times more, clear"]]);
+        expect(lookUp.mock.calls.flatMap(([ids]) => ids)).not.toContain(EUBACTERIALES);
+        expect(page.get(".sample-bars__legend").text()).toBe("Genus unknown");
+        await click(page, "Faecalibacterium");
+        expect(text(details(page))).toContain("Its species");
+        expect(details(page).findAll("li").map(text)).toEqual(["F. prausnitzii 40% → 70%"]);
+        expect(text(details(page))).toContain("We tested 1 genus at once.");
+
+        await chooseRank(page, "Order");
+        expect(text(card(page, "microbes"))).toContain("An order also has the peptides that its families share.");
+        await click(page, "Eubacteriales");
+        expect(text(details(page))).toContain("Its families");
+        expect(details(page).findAll("li").map(text)).toEqual(["Oscillospiraceae 40% → 70%", "Lachnospiraceae 60% → 30%"]);
+
+        await chooseIn(page, "Rank", "Class");
+        await vi.waitFor(() => expect(text(card(page, "microbes"))).toContain("We do not know the class of any microbe."));
+        expect(card(page, "microbes").find("table").exists()).toBe(false);
     });
 
     it("explains that two families cannot tell which of them grew", async () => {
         const page = await openReport(study);
+        await chooseRank(page, "Family");
 
-        expect(text(card(page, "families"))).toContain(
+        expect(text(card(page, "microbes"))).toContain(
             "Next to Lachnospiraceae, Oscillospiraceae became 3.5 times larger. That is clear. But did it grow");
-        expect(rows(page, "families")).toEqual([
+        expect(rows(page, "microbes")).toEqual([
             ["Oscillospiraceae", "40% → 70%1.7 times more, clear"],
             ["Lachnospiraceae", "60% → 30%2 times less, clear"]
         ]);
@@ -217,15 +298,17 @@ describe("WhoIsTherePage", () => {
             { [BACTEROIDACEAE]: [600, 600, 600, 134, 140, 128] }
         ));
 
-        expect(rows(page, "families").map(([name, , middle]) => [name, middle])).toEqual([
+        expect(page.get(".sample-bars [role=img]").attributes("aria-label")).toContain("Species unknown 60%");
+        await chooseRank(page, "Family");
+        expect(rows(page, "microbes").map(([name, , middle]) => [name, middle])).toEqual([
             ["Oscillospiraceae", "more than 10 times more, clear"],
             ["Bacteroidaceae", "about the same, not clear"],
             ["Lachnospiraceae", "about the same, not clear"]
         ]);
-        expect(page.get(".sample-bars [role=img]").attributes("aria-label")).toContain("Species unknown 60%");
 
         await click(page, "Bacteroidaceae");
-        expect(text(chosen(page))).toContain("We see this family, but not which of its species there are.");
+        expect(text(details(page))).toContain("We see this family, but not which of its species there are.");
+        expect(text(card(page, "microbes"))).not.toContain("did the other one shrink?");
     });
 
     it("shows the ten largest species first, and gives the smallest ones no colour", async () => {
@@ -234,25 +317,26 @@ describe("WhoIsTherePage", () => {
         const page = await openReport(studyOf(many));
         expect(text(page.get(".study-page__answer"))).toBe("12 species and 1 family. No species changes clearly.");
         expect(page.get(".sample-bars__legend").text()).toBe("Other species");
-        expect(rows(page, "species")).toHaveLength(10);
-        const colors = page.findAll(".species-card__color").map(element => element.attributes("style"));
+        expect(rows(page, "microbes")).toHaveLength(10);
+        const colors = page.findAll(".taxa-card__color").map(element => element.attributes("style"));
         expect(new Set(colors).size).toBe(9);
 
         await click(page, "Show all 12 species");
-        expect(rows(page, "species")).toHaveLength(12);
+        expect(rows(page, "microbes")).toHaveLength(12);
         await click(page, "Show the 10 largest species");
-        expect(rows(page, "species")).toHaveLength(10);
+        expect(rows(page, "microbes")).toHaveLength(10);
 
+        await chooseRank(page, "Family");
         await click(page, "Oscillospiraceae");
-        expect(chosen(page).text()).toContain("and 7 smaller ones");
+        expect(details(page).text()).toContain("and 7 smaller ones");
     });
 
     it("gives no verdict about groups that are too small", async () => {
         const small = await openReport(studyOf({ [HALLII]: [90, 90, 10, 10], [PRAUSNITZII]: [10, 10, 90, 90] }), [2, 2]);
         expect(text(small.get(".study-page__answer"))).toBe(
             "2 species and 2 families. The groups are too small to tell which changes are clear.");
-        expect(rows(small, "species")[0][1]).toBe("10% → 90%9 times more");
-        expect(text(chosen(small))).toContain("We cannot tell. That needs at least three samples in each group.");
+        expect(rows(small, "microbes")[0][1]).toBe("10% → 90%9 times more");
+        expect(text(details(small))).toContain("We cannot tell. That needs at least three samples in each group.");
     });
 
     it("says so when there is too little of a species to test", async () => {
@@ -260,9 +344,10 @@ describe("WhoIsTherePage", () => {
             [PRAUSNITZII]: [900, 900, 900, 900, 900, 900], [HALLII]: [1, 1, 1, 0, 0, 0]
         }));
 
-        expect(rows(page, "species")[1][1]).toBe("0.11% → 0%only in Healthy, too little to test");
+        expect(rows(page, "microbes")[1][1]).toBe("0.11% → 0%only in Healthy, too little to test");
+        expect(text(details(page))).toContain("We tested 1 species at once.");
         await click(page, "Anaerobutyricum hallii");
-        expect(text(chosen(page))).toContain("There is too little of it in both groups to tell.");
+        expect(text(details(page))).toContain("There is too little of it in both groups to tell.");
     });
 
     it("names the samples without microbes", async () => {
@@ -271,14 +356,15 @@ describe("WhoIsTherePage", () => {
         }));
 
         expect(page.get(".ui-callout").text()).toContain("Healthy 2: no peptide comes from a microbe.");
-        expect(rows(page, "species")[0][1]).toContain("67% → 100%");
+        expect(rows(page, "microbes")[0][1]).toContain("67% → 100%");
     });
 
-    it("has no cards when nothing comes from a microbe", async () => {
+    it("shows only the animals and plants when nothing comes from a microbe", async () => {
         const page = await openReport(studyOf({ [HUMAN]: [100, 100, 100, 100, 100, 100] }));
 
         expect(page.get(".ui-callout").text()).toContain("Healthy 1, Healthy 2, Healthy 3, Ill 1, Ill 2, Ill 3:");
-        expect(page.find(".report-card").exists()).toBe(false);
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["Animals and plants"]);
+        expect(rows(page, "animals-and-plants")[0]).toEqual(["All microbes", ...Array(6).fill("0%")]);
     });
 
     it("tells about families when no species is known", async () => {
@@ -290,27 +376,24 @@ describe("WhoIsTherePage", () => {
 
         expect(text(page.get(".study-page__answer"))).toBe("No species and 2 families. "
             + "Oscillospiraceae gains most, from 10% to 70% of all microbes. Lachnospiraceae loses most, from 90% to 30%.");
-        expect(card(page, "species").text()).toContain("No microbe has enough peptides of its own to tell its species.");
-        expect(card(page, "species").text()).toContain("only in the heatmap: Hominidae (50% → 50%).");
-        expect(text(chosen(page))).toContain("familyOscillospiraceae");
+        expect(rows(page, "microbes").map(([name]) => name)).toEqual(["Lachnospiraceae", "Oscillospiraceae"]);
+        expect(rows(page, "animals-and-plants")[1]).toEqual(["Hominidae", ...Array(6).fill("50%")]);
+        expect(card(page, "animals-and-plants").find("em").exists()).toBe(false);
+
+        await chooseIn(page, "Rank", "Species");
+        await vi.waitFor(() => expect(text(card(page, "microbes")))
+            .toContain("No microbe has enough peptides of its own to tell its species. Choose a higher rank."));
+        expect(page.get(".sample-bars [role=img]").attributes("aria-label")).toBe("Healthy 1: Species unknown 100%");
     });
 
     it("marks the clear changes only", async () => {
         const page = await openReport(study);
-        const marks = (id: string) => card(page, id).findAll("tbody tr").map(row =>
+        const marks = () => card(page, "microbes").findAll("tbody > tr:first-child").map(row =>
             row.findAll(".change-mark").map(mark => mark.classes().at(-1)));
 
-        expect(marks("species")).toEqual([["change-mark--more"], ["change-mark--less"], []]);
-        expect(marks("families")).toEqual([["change-mark--more"], ["change-mark--less"]]);
-    });
-
-    it("starts with the species of the answer, not with the largest one", async () => {
-        const page = await openReport(studyOf({
-            [INTESTINALIS]: [800, 800, 800, 700, 700, 700], [HALLII]: [100, 100, 100, 220, 230, 210], [PRAUSNITZII]: [100, 100, 100, 80, 70, 90]
-        }));
-
-        expect(text(page.get(".study-page__answer"))).toContain("A. hallii gains most");
-        expect(text(chosen(page))).toContain("Anaerobutyricum hallii");
+        expect(marks()).toEqual([["change-mark--more"], ["change-mark--less"], []]);
+        await chooseRank(page, "Family");
+        expect(marks()).toEqual([["change-mark--more"], ["change-mark--less"]]);
     });
 
     it("leads to the choice of the groups when there is only one", async () => {

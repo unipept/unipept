@@ -55,18 +55,18 @@ describe("OverviewPage", () => {
         expect(page.findAll(".overview-card").map(one =>
             [text(one.get("h2")), text(one.get("p")), one.get("a").attributes("href")]
         )).toEqual([
+            ["Who is there?", "2 species and 2 families. F. prausnitzii gains most, A. hallii loses most.",
+                "/mpa/result/study/who"],
             ["What changed?", "4 clear changes: 3 go up and 1 goes down.", "/mpa/result/study/changed"],
             ["Why did it change?", "2 pathways change clearly. In 1 of them, there are more or fewer of the microbes. In "
                 + "the other one, it is both at once.", "/mpa/result/study/why"],
             ["Who does what?", "F. prausnitzii makes 100% of what was added. A. hallii made 100% of what was lost.",
                 "/mpa/result/study/makers"],
-            ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"],
-            ["Who is there?", "2 species and 2 families. F. prausnitzii gains most, A. hallii loses most.",
-                "/mpa/result/study/who"]
+            ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"]
         ]);
         expect(text(page.get(".overview-page__matches"))).toBe("We found a match for 50% of the peptides. Microbes make "
             + "94% of the protein in Healthy and 95% in Ill. The rest comes from animals and plants.");
-        expect(page.get(".study-page__sure strong").text()).toBe("What does “clear” mean?");
+        expect(page.get(".study-page__sure h2").text()).toBe("What does “clear” mean?");
     });
 
     it("shows a small picture with every answer", async () => {

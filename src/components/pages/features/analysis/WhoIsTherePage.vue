@@ -24,35 +24,30 @@
                 these samples out to compare the microbes of the others.
             </p>
         </ui-callout>
-        <template v-if="chosenTaxon">
-            <species-card
-                :chosen="chosenId.species"
-                :species="species"
-                :colored="COLORS"
+        <p
+            v-if="taxa.isLoading.value"
+            role="status"
+        >
+            Looking up the names…
+        </p>
+        <template v-else>
+            <taxa-card
+                v-if="species.length + families.length > 0"
+                v-model:rank="rank"
+                :taxa="ofRank.taxa.value"
+                :parts-of="taxa.partsOf"
+                :is-loading="ofRank.isLoading.value"
+            />
+            <animals-and-plants-card
+                v-if="animalsAndPlants.length > 0"
                 :animals-and-plants="animalsAndPlants"
-                @update:chosen="id => choose('species', id!)"
-            />
-            <families-card
-                v-if="families.length > 0"
-                :chosen="chosenId.family"
-                :families="families"
-                @update:chosen="id => choose('family', id!)"
-            />
-        </template>
-
-        <template #aside>
-            <chosen-taxon-card
-                v-if="chosenTaxon"
-                :taxon="chosenTaxon"
-                :species="species"
-                :tests="tests"
             />
         </template>
 
         <template #sure>
             A species is here when at least five peptides match no other species, or when it fits almost as well as such a
             species of its genus. But a peptide can only match the species that are in UniProtKB. When the real one is
-            missing, a relative takes its place.
+            missing, a relative takes its place. Its genus or family is then often still right.
         </template>
     </study-page>
 </template>
@@ -60,48 +55,43 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import { COLORS } from "@/components/analysis/study/taxonColors";
-import ChosenTaxonCard from "@/components/analysis/study/who/ChosenTaxonCard.vue";
-import FamiliesCard from "@/components/analysis/study/who/FamiliesCard.vue";
-import SpeciesCard from "@/components/analysis/study/who/SpeciesCard.vue";
+import AnimalsAndPlantsCard from "@/components/analysis/study/who/AnimalsAndPlantsCard.vue";
+import type { TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
-import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { plural } from "@/logic/utils/Formatting";
+import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
+import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import useStudyStore from "@/store/StudyStore";
 
-/** The species and families in the samples of both groups, and which of them there is more or less of. */
+/** The microbes in the samples of both groups at the rank that the user chooses, and which of them there is more or less of. */
 
 const study = useStudyStore();
 
 const taxa = useStudyTaxa();
 const { species, families, growth, loss } = taxa;
 
+const chosenRank = ref<TaxonRank>();
+/** The species, or the families when no species is known, until the user chooses. */
+const rank = computed({
+    get: () => chosenRank.value ?? (species.value.length > 0 ? "species" : "family"),
+    set: value => chosenRank.value = value
+});
+const ofRank = useTaxaOfRank(() => rank.value, taxa);
+
 /** The species, and the families of which no species is known. */
 const animalsAndPlants = computed(() => {
     const { species = [], families = [] } = study.parts?.animalsAndPlants ?? {};
-    const known = new Set(species.map(({ id }) => taxa.familyOf(id)));
-    return [...species, ...families.filter(({ id }) => !known.has(id))]
-        .map(part => ({ ...part, name: taxa.nameOf(part.id) }));
+    const known = new Set(species.map(({ id }) => taxa.taxonAt(id, NcbiRank.Family)));
+    return [
+        ...species.map(part => ({ ...part, isSpecies: true })),
+        ...families.filter(({ id }) => !known.has(id)).map(part => ({ ...part, isSpecies: false }))
+    ].map(part => ({ ...part, name: taxa.nameOf(part.id) }));
 });
 
 const samplesWithoutMicrobes = computed(() => {
     const { first = [], second = [] } = study.parts?.microbes ?? {};
     return [...study.firstSamples, ...study.secondSamples].filter((_, i) => [...first, ...second][i] === 0);
 });
-
-const choice = ref<{ kind: "species" | "family", id: NcbiId }>();
-const choose = (kind: "species" | "family", id: NcbiId) => {
-    choice.value = { kind, id };
-};
-/** What the user chose, or else the species that the answer above the cards starts with. */
-const chosenTaxon = computed(() =>
-    (choice.value?.kind === "family" ? families.value : species.value).find(({ id }) => id === choice.value?.id)
-        ?? growth.value ?? loss.value ?? species.value[0] ?? families.value[0]);
-const chosenId = computed(() => ({ [chosenTaxon.value!.kind]: chosenTaxon.value!.id }));
-
-const tests = computed(() => chosenTaxon.value?.kind === "family"
-    ? plural(study.comparison?.families.length ?? 0, "family", "families")
-    : plural(study.comparison?.species.length ?? 0, "species", "species"));
 </script>

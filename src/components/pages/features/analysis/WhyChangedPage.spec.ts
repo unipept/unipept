@@ -7,6 +7,7 @@ import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
 import mountComponent, { choose, type Page } from "../../../../../tests/unit/mountComponent";
+import { noOtherChanges, noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Contribution, PathwayReason, PathwayReasons } from "@/logic/processors/study/PathwayReasons";
@@ -40,7 +41,7 @@ const study = (): Study => {
     const amounts = (amount: number) => new Float64Array(6).fill(amount);
     return {
         peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], amounts: amounts(100) }],
-        nearMisses: new Map(), ownPeptides: new Map(), animalsAndPlants: new Set(),
+        nearMisses: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([[PRAUSNITZII, amounts(50)], [HALLII, amounts(30)]]),
         families: new Map([[OSCILLO, amounts(50)], [LACHNO, amounts(30)], [BACTEROIDACEAE, amounts(20)]]),
         totals: amounts(100), measured: amounts(100), microbes: amounts(100)
@@ -77,7 +78,8 @@ const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pi
 };
 const answerComparison = async (pathways: PathwayReasons) => {
     const comparison: StudyComparison = {
-        species: [], families: [], familiesNextToMiddle: [], annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
+        species: [], families: [], familiesNextToMiddle: [], otherRanks: noOtherChanges(),
+        annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
         proteins: [], pathways, makers: { pathways: [], species: [], families: [] }, enzymes: []
     };
     FakeWorker.started.at(-1)!.answer(comparison);

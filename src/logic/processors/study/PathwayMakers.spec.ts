@@ -5,6 +5,7 @@ import { microbePathways } from "./MicrobePathways";
 import { mainMakers, pathwayMakers } from "./PathwayMakers";
 import type { PathwayMaker } from "./PathwayMakers";
 import type { StudyPeptide } from "./StudyAnalysis";
+import { noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 
 /** Two species of one family, a species of another one, and the host. */
 const ALPHA = 11, BETA = 12, GAMMA = 21, HOST = 91, FAMILY = 10, OTHER_FAMILY = 20;
@@ -20,7 +21,7 @@ const peptide = (species: NcbiId[], family: NcbiId, first: number, second: numbe
 
 const makersOf = (peptides: StudyPeptide[]) => pathwayMakers(microbePathways({
     study: {
-        peptides, nearMisses: new Map(), species: new Map(), families: new Map(), ownPeptides: new Map(),
+        peptides, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(),
         animalsAndPlants: new Set([HOST]), totals: new Float64Array(6), measured: new Float64Array(6),
         microbes: new Float64Array(6)
     },
