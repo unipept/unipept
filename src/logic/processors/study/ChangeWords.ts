@@ -45,6 +45,14 @@ export function sizeText(change: number): string {
     return `${Number(times.toFixed(isJustTooSmall ? 2 : 1))} times ${direction}`;
 }
 
+/** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
+export function gainText([first, second]: [number, number]): string {
+    if (second > first) {
+        return first === 0 ? "is new" : "gains most";
+    }
+    return second === 0 ? "disappears" : second < first / 5 ? "almost disappears" : "loses most";
+}
+
 /** What a species can really be, given the number of peptides that match no other species in UniProtKB. */
 export function identityText(ownPeptides: number): string {
     if (ownPeptides >= 100) {

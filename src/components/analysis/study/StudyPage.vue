@@ -1,5 +1,5 @@
 <template>
-    <div class="ui-frame study-page">
+    <study-layout class="study-page">
         <div
             v-if="study.firstGroup && study.secondGroup && study.isReady"
             class="study-page__context"
@@ -41,15 +41,9 @@
                 <slot name="answer" />
             </p>
 
-            <study-columns>
+            <div class="study-page__cards">
                 <slot />
-                <template
-                    v-if="$slots.aside"
-                    #aside
-                >
-                    <slot name="aside" />
-                </template>
-            </study-columns>
+            </div>
 
             <div
                 v-if="$slots.sure"
@@ -60,10 +54,10 @@
                     size="22"
                     aria-hidden="true"
                 />
-                <p>
-                    <strong>How sure is this?</strong>
-                    <slot name="sure" />
-                </p>
+                <div>
+                    <h2 id="how-sure">How sure is this?</h2>
+                    <p><slot name="sure" /></p>
+                </div>
             </div>
         </template>
 
@@ -89,22 +83,21 @@
                 Choose what to compare
             </v-btn>
         </template>
-    </div>
+    </study-layout>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import ReportPanel from "@/components/analysis/study/ReportPanel.vue";
-import StudyColumns from "@/components/analysis/study/StudyColumns.vue";
+import StudyLayout from "@/components/analysis/study/StudyLayout.vue";
 import { plural } from "@/logic/utils/Formatting";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import useStudyStore from "@/store/StudyStore";
 
 /**
  * A page that answers one question about the two chosen groups: which groups these are, the question with a short answer,
- * the cards, a column with more about what the user chose, and how sure the answer is. Without a report, it shows the
- * panel that makes one, and none of the slots.
+ * the cards, and how sure the answer is. Without a report, it shows the card that makes one, and none of the slots.
  */
 defineProps<{
     title: string;
@@ -129,10 +122,6 @@ watch(() => study.isReady, async isReady => {
 </script>
 
 <style scoped>
-.study-page {
-    color: var(--ui-text);
-}
-
 .study-page__context {
     display: flex;
     flex-wrap: wrap;
@@ -190,8 +179,14 @@ watch(() => study.isReady, async isReady => {
     text-wrap: pretty;
 }
 
+.study-page__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
 .study-page__report {
-    max-width: 400px;
+    max-width: 640px;
     margin-bottom: 16px;
 }
 
@@ -217,8 +212,11 @@ watch(() => study.isReady, async isReady => {
     text-wrap: pretty;
 }
 
-.study-page__sure strong {
+.study-page__sure h2 {
+    font-size: 14px;
     font-weight: 600;
+    line-height: 21px;
     color: var(--ui-text-strong);
+    scroll-margin-top: calc(var(--v-layout-top, 0px) + var(--ui-bar-height, 0px) + 24px);
 }
 </style>

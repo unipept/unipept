@@ -77,12 +77,12 @@ import ProjectDrawerItem from "@/components/project/ProjectDrawerItem.vue";
  * enough for their names, unless the user makes it small or the screen is narrow.
  */
 
-/** The pages that compare two groups. */
+/** The pages that compare two groups: first the microbes, then what they do. */
 const STUDY_PAGES = [
     { title: "Choose what to compare", icon: "mdi-swap-horizontal", to: { name: "mpaStudy" } },
+    { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } },
     { title: "What changed?", icon: "mdi-swap-vertical", to: { name: "mpaStudyChanged" } },
-    { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } },
-    { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } }
+    { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } }
 ];
 
 const route = useRoute();

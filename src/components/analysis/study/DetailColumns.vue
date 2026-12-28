@@ -27,14 +27,14 @@
     min-width: 0;
 }
 
-:slotted(h3) {
+.detail-columns :deep(h3) {
     font-size: 14px;
     font-weight: 600;
     line-height: 20px;
     color: var(--ui-text-strong);
 }
 
-:slotted(p) {
+.detail-columns :deep(p) {
     margin: 2px 0 0 !important;
     font-size: 14px;
     line-height: 21px;
