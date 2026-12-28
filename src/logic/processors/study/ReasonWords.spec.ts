@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Contribution, PathwayReason } from "./PathwayReasons";
-import { mainMicrobes, reasonsSummary, reasonText } from "./ReasonWords";
+import { mainMicrobes, reasonCounts, reasonText } from "./ReasonWords";
 
 /** A pathway that goes from 10% to 20%, or the other way around. Every contribution is [number, making]. */
 const pathway = (reason: PathwayReason["reason"], contributions: [number, number][], isMore = true): PathwayReason => ({
@@ -41,26 +41,9 @@ describe("mainMicrobes", () => {
     });
 });
 
-describe("reasonsSummary", () => {
-    const summary = (...reasons: PathwayReason["reason"][]) => reasonsSummary(reasons.map(reason => ({ reason })));
-
-    it.each([
-        { reasons: ["making"] as const, text: "1 pathway changes clearly. There, the same microbes make more or less." },
-        {
-            reasons: [undefined, undefined],
-            text: "2 pathways change clearly. In all of them, we cannot tell which reason is larger."
-        },
-        {
-            reasons: ["number", "making", "making", undefined] as const,
-            text: "4 pathways change clearly. In 2 of them, the same microbes make more or less. "
-                + "In 1, there are more or fewer of the microbes. In the other one, we cannot tell which reason is larger."
-        },
-        {
-            reasons: ["number", "both", "both"] as const,
-            text: "3 pathways change clearly. In 1 of them, there are more or fewer of the microbes. "
-                + "In the other 2, it is both at once."
-        }
-    ])("gives '$text'", ({ reasons, text }) => {
-        expect(summary(...reasons)).toBe(text);
-    });
+it("counts how often each reason is the larger one, and how many of these pathways go up", () => {
+    const counts = reasonCounts([
+        pathway("making", []), pathway("making", [], false), pathway("making", []), pathway("number", [], false), pathway(undefined, [])
+    ]);
+    expect(counts.map(({ all, more }) => [all, more])).toEqual([[3, 2], [1, 0], [0, 0], [1, 1]]);
 });

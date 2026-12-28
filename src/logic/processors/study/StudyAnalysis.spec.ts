@@ -74,13 +74,18 @@ describe("analyseStudy", () => {
             166486: { ...animal, family: 9604 }, 853: animal, 1264: animal, 1265: animal, 40518: animal
         });
 
-        const { species, families, totals, microbes, animalsAndPlants, ownPeptides } = await analyse();
+        const {
+            species, families, totals, microbes, animalsAndPlants, ownPeptides, otherRanks, otherRanksOfAll
+        } = await analyse();
 
         expect([...animalsAndPlants].sort((a, b) => a - b)).toEqual([9604, 166486, 216572]);
         totals.forEach((total, sample) => {
             expect(total).toBeCloseTo(sum(madeUpStudy.peptides.map(({ amounts }) => [amounts[sample]])), 6);
             expect(microbes[sample]).toBeCloseTo(total - families.get(9604)![sample] - families.get(216572)![sample], 6);
         });
+        // The genus of the animal 166486
+        expect([otherRanks, otherRanksOfAll].map(({ genus }) => genus.has(841))).toEqual([false, true]);
+        expect(otherRanksOfAll.genus.get(841)).toEqual(species.get(166486));
         const pointingTo = (id: number) => madeUpStudy.peptides.filter(({ matches }) =>
             matches.every(([taxon]) => madeUpStudy.taxa.find(taxa => taxa.id === taxon)!.species === id)).length;
         expect(ownPeptides).toEqual(new Map([...species.keys()].map(id => [id, pointingTo(id)])));

@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-/** The details of one row of a table: blocks with a small title and some text, next to each other when they fit. */
+/** The details of one row of a table. Each part is a DetailBlock, next to each other when they fit. */
 </script>
 
 <style scoped>
@@ -13,31 +13,27 @@
 .detail-columns {
     position: sticky;
     left: 8px;
-    max-width: calc(100cqi - 32px);
     display: flex;
     flex-wrap: wrap;
-    gap: 14px 36px;
-    padding: 12px 14px 14px;
+    gap: 10px;
+    max-width: calc(100cqi - 32px);
+    padding: 12px;
     border-radius: 6px;
     background: var(--ui-surface-hover);
 }
 
-.detail-columns > :slotted(div) {
-    flex: 1 1 240px;
+.detail-columns > :slotted(*) {
+    flex: 1 1 215px;
     min-width: 0;
 }
 
-.detail-columns :deep(h3) {
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 20px;
-    color: var(--ui-text-strong);
+/* A list needs more room for its names. */
+.detail-columns > :slotted(:has(.share-list)) {
+    flex-basis: 290px;
 }
 
-.detail-columns :deep(p) {
-    margin: 2px 0 0 !important;
-    font-size: 14px;
-    line-height: 21px;
-    text-wrap: pretty;
+/* Four blocks are two by two, not three and one. */
+.detail-columns:has(> :nth-child(4):last-child) > :slotted(*) {
+    flex-basis: max(240px, 40%);
 }
 </style>

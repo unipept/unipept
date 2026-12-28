@@ -28,7 +28,7 @@ const makers = (species: NcbiId[], first: number, second: number, family?: NcbiI
 
 const reasonsOf = (peptides: StudyPeptide[], enzymes = pathways) => pathwayReasons({
     study: {
-        peptides, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(),
+        peptides, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(),
         animalsAndPlants: new Set([HOST, FAMILY_OF[HOST]]), totals: new Float64Array(6), measured: new Float64Array(6),
         microbes: new Float64Array(6)
     },

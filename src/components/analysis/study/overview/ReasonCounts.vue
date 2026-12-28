@@ -29,6 +29,7 @@
 import { computed } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import type { PathwayReason } from "@/logic/processors/study/PathwayReasons";
+import { reasonCounts } from "@/logic/processors/study/ReasonWords";
 import { formatNumber } from "@/logic/utils/Formatting";
 
 /** How many pathways change for each reason, with a mark for every pathway. */
@@ -36,16 +37,7 @@ const props = defineProps<{
     reasons: Pick<PathwayReason, "reason" | "change">[];
 }>();
 
-const TITLES: { reason: PathwayReason["reason"], title: string }[] = [
-    { reason: "making", title: "The same microbes make more or less" },
-    { reason: "number", title: "More or fewer of the microbes" },
-    { reason: "both", title: "Both at once" },
-    { reason: undefined, title: "We cannot tell which is larger" }
-];
-const rows = computed(() => TITLES.map(({ reason, title }) => {
-    const changes = props.reasons.filter(one => one.reason === reason);
-    return { title, all: changes.length, more: changes.filter(({ change }) => change > 0).length };
-}));
+const rows = computed(() => reasonCounts(props.reasons));
 </script>
 
 <style scoped>

@@ -1,26 +1,27 @@
 <template>
     <detail-columns>
-        <div>
-            <h3>How large is it?</h3>
-            <p>
-                {{ shareText(change.main.averages[0]) }} → {{ shareText(change.main.averages[1]) }} of the protein of the
-                family: {{ timesText(...change.main.averages, groups) }}.
-            </p>
-            <p>
-                The test looks at the typical one of the {{ plural(change.peptides, "peptide", "peptides") }}, so that one
-                large peptide cannot decide alone. The typical peptide is {{ sizeText(change.main.change) }}.
-            </p>
-            <p v-if="change.mostOf">Nearly all of the pathway {{ change.mostOf }} is this one enzyme here.</p>
-        </div>
-        <div>
-            <h3>Can it be chance?</h3>
-            <p>{{ chanceText(change.main.pValue) }}</p>
-            <p>{{ correctionText(tests, change.main.correctedPValue) }}</p>
-            <p v-if="familyChanges">
+        <detail-block
+            title="How large is it?"
+            :facts="facts"
+        >
+            <template #answer>
+                <change-mark :more="change.main.change > 0" />
+                {{ timesText(...change.main.averages, groups) }}
+            </template>
+            <template #note>
+                The test looks at the typical peptide, so that one large peptide cannot decide alone.
+                <template v-if="change.mostOf">Nearly all of the pathway {{ change.mostOf }} is this one enzyme here.</template>
+            </template>
+        </detail-block>
+        <chance-details
+            :change="change.main"
+            :tests="tests"
+        >
+            <template v-if="familyChanges">
                 The whole family is {{ sizeText(change.main.familyChange) }} too. A change inside such a family is less
                 certain.
-            </p>
-        </div>
+            </template>
+        </chance-details>
         <other-names
             v-if="change.others.length > 0"
             title="Other names for these proteins"
@@ -31,13 +32,16 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
 import type { ShownChange } from "@/components/analysis/study/changed/ShownChange";
+import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import OtherNames from "@/components/analysis/study/OtherNames.vue";
 import { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
-import { chanceText, correctionText, shareText, sizeText, timesText } from "@/logic/processors/study/ChangeWords";
+import { shareText, sizeText, timesText } from "@/logic/processors/study/ChangeWords";
 import { functionCode } from "@/logic/processors/study/FunctionNames";
-import { plural } from "@/logic/utils/Formatting";
+import { formatNumber } from "@/logic/utils/Formatting";
 
 /** More about one change: its size, the test, and the other names. */
 const props = defineProps<{
@@ -48,5 +52,13 @@ const props = defineProps<{
     groups: [string, string];
 }>();
 
+const facts = computed(() => {
+    const { main, peptides, familyName } = props.change;
+    return [
+        ...props.groups.map((group, i) => ({ name: `Part of ${familyName} in ${group}`, value: shareText(main.averages[i]) })),
+        { name: "The typical peptide", value: sizeText(main.change) },
+        { name: "Peptides", value: formatNumber(peptides) }
+    ];
+});
 const familyChanges = computed(() => isLargeChange(props.change.main.familyChange));
 </script>

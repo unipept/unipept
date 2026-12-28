@@ -1,32 +1,40 @@
 <template>
     <div class="card-legend">
-        <ul>
-            <template v-if="groups">
-                <li
-                    v-for="{ name, second } of names"
-                    :key="String(second)"
-                >
-                    <group-mark :second="second" />
-                    {{ name }}
-                </li>
-            </template>
+        <legend-group
+            v-if="groups"
+            title="Groups"
+        >
+            <li
+                v-for="{ name, second } of names"
+                :key="String(second)"
+            >
+                <group-mark :second="second" />
+                {{ name }}
+            </li>
+        </legend-group>
+        <legend-group
+            v-if="colors.length > 0"
+            :title="colorsTitle"
+        >
             <li
                 v-for="{ name, color, isSpecies } of colors"
                 :key="name"
             >
                 <span
-                    class="card-legend__color"
+                    :class="['card-legend__color', { 'card-legend__color--empty': !color }]"
                     :style="{ background: color }"
                 />
                 <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
             </li>
-            <li v-if="changes">
-                <change-mark more />
-                <change-mark :more="false" />
-                {{ changes }}
-            </li>
-            <slot />
-        </ul>
+        </legend-group>
+        <legend-group
+            v-if="changes"
+            title="Change"
+        >
+            <li><change-mark more /> clearly more</li>
+            <li><change-mark :more="false" /> clearly less</li>
+        </legend-group>
+        <slot />
     </div>
 </template>
 
@@ -34,18 +42,24 @@
 import { computed } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import useStudyStore from "@/store/StudyStore";
 
-/** What the marks and colours of a card mean. It is always above them. The slot can add items, each in an li. */
+/**
+ * What the marks and colours of a card mean. It is always above them, with a line for every kind of mark. The slot can
+ * add lines, each a LegendGroup.
+ */
 withDefaults(defineProps<{
     /** Whether there are marks of the two groups. */
     groups?: boolean;
-    colors?: { name: string, color: string, isSpecies?: boolean }[];
-    /** What the triangles mean, when there are some. */
-    changes?: string;
+    /** Without a colour, it is what an empty place means. */
+    colors?: { name: string, color?: string, isSpecies?: boolean }[];
+    colorsTitle?: string;
+    /** Whether there are triangles of clear changes. */
+    changes?: boolean;
 }>(), {
     colors: () => [],
-    changes: undefined
+    colorsTitle: "Colours"
 });
 
 const study = useStudyStore();
@@ -56,27 +70,10 @@ const names = computed(() => [
 
 <style scoped>
 .card-legend {
-    padding: 12px 16px 4px;
-}
-
-.card-legend ul {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 18px;
-    margin: 0;
-    padding: 0 !important;
-    list-style: none;
-}
-
-.card-legend li,
-.card-legend :slotted(li) {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    line-height: 20px;
-    color: var(--ui-text-muted);
+    padding: 12px 16px 6px;
 }
 
 .card-legend__color {
@@ -84,6 +81,10 @@ const names = computed(() => [
     width: 12px;
     height: 12px;
     border-radius: 3px;
+}
+
+.card-legend__color--empty {
+    border: 1px solid var(--ui-border-strong);
 }
 
 .card-legend .group-mark {

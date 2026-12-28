@@ -6,7 +6,9 @@ import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import mountComponent, { choose, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
+import mountComponent, {
+    choose, facts, openedDetails, type Page, toggleDetails, type
+} from "../../../../../tests/unit/mountComponent";
 import { noOtherChanges, noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
@@ -41,7 +43,7 @@ const study = (): Study => {
     const amounts = (amount: number) => new Float64Array(6).fill(amount);
     return {
         peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], amounts: amounts(100) }],
-        nearMisses: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
+        nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([[PRAUSNITZII, amounts(50)], [HALLII, amounts(30)]]),
         families: new Map([[OSCILLO, amounts(50)], [LACHNO, amounts(30)], [BACTEROIDACEAE, amounts(20)]]),
         totals: amounts(100), measured: amounts(100), microbes: amounts(100)
@@ -79,6 +81,7 @@ const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pi
 const answerComparison = async (pathways: PathwayReasons) => {
     const comparison: StudyComparison = {
         species: [], families: [], familiesNextToMiddle: [], otherRanks: noOtherChanges(),
+        organisms: { species: [], family: [], genus: [], order: [], class: [], phylum: [] },
         annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
         proteins: [], pathways
     };
@@ -96,7 +99,7 @@ const answers = (page: Page) => page.findAll("tr > td:nth-child(4)").map(cell =>
 /** What the details say about the microbes that add most. */
 const explained = (page: Page) =>
     page.findAll(".detail-columns h3").find(title => title.text() === "Which reason is larger?")!.element.nextElementSibling!;
-const BARS = "Upper bar: how many there are. Lower bar: what each makes.";
+const BARS = ["how many there are", "what each makes"];
 /** For every pathway what the two bars say. */
 const bars = (page: Page) => page.findAll(".reasons-card__table tbody").map(body =>
     body.findAll("[role=img]").map(bar => bar.attributes("aria-label")));
@@ -121,8 +124,8 @@ describe("WhyChangedPage", () => {
     it("answers which reason is the larger one, and shows both for every pathway", async () => {
         const page = await openReport({ reasons: [pathway({ samePeptides: ["KEGG:map8", "KEGG:map99"] })] });
 
-        expect(answer(page)).toBe("A pathway can grow for two reasons: there are more of the microbes that do it, or the "
-            + "same microbes make more of it. 1 pathway changes clearly. There, the same microbes make more or less.");
+        expect(answer(page)).toContain("or when the same microbes make more of it.");
+        expect(facts(page)).toEqual(["Pathways that change: 1", "The same microbes make more or less: 1"]);
         expect(names(page)).toEqual(["Sugar for later"]);
         await toggleDetails(page, "Sugar for later");
         // A pathway without a known name has its code
@@ -137,7 +140,7 @@ describe("WhyChangedPage", () => {
                 + "A. hallii: −1.0 of every 100 proteins, because there are fewer of them",
             "what each makes: F. prausnitzii: +9.0 of every 100 proteins, because they make more of it"
         ]]);
-        expect(legend(page)).toEqual(["F. prausnitzii", "A. hallii", BARS]);
+        expect(legend(page)).toEqual(["F. prausnitzii", "A. hallii", ...BARS]);
     });
 
     it.each([
@@ -202,7 +205,7 @@ describe("WhyChangedPage", () => {
             [...side.children].map(bar => Math.round(parseFloat((bar as HTMLElement).style.width)))));
         // The first species is next to the middle on both sides, and the last part is too small to see
         expect(lanes).toEqual([[[], [50, 50]], [[10, 20], []]]);
-        expect(legend(page)).toEqual(["F. prausnitzii", "A. hallii", BARS]);
+        expect(legend(page)).toEqual(["F. prausnitzii", "A. hallii", ...BARS]);
     });
 
     it("puts the species without a colour together, apart from what is unknown", async () => {
@@ -211,7 +214,7 @@ describe("WhyChangedPage", () => {
             part(undefined, BACTEROIDACEAE, 0.01, 0)
         ] })] });
 
-        expect(legend(page)).toEqual(["F. prausnitzii", "Other species", "Species unknown", BARS]);
+        expect(legend(page)).toEqual(["F. prausnitzii", "Other species", "Species unknown", ...BARS]);
         expect(bars(page)[0][0]).toBe("how many there are: "
             + "F. prausnitzii: +1.0 of every 100 proteins, because there are more of them; "
             + "Other species: +2.0 of every 100 proteins, because there are more of them; "
@@ -227,7 +230,7 @@ describe("WhyChangedPage", () => {
 
         await choose(page, "Families");
 
-        expect(legend(page)).toEqual(["Oscillospiraceae", "Bacteroidaceae", "Other families", "Family unknown", BARS]);
+        expect(legend(page)).toEqual(["Oscillospiraceae", "Bacteroidaceae", "Other families", "Family unknown", ...BARS]);
         expect(page.find(".card-legend em").exists()).toBe(false);
         expect(bars(page)[0][1]).toBe(
             "what each makes: Oscillospiraceae: +4.0 of every 100 proteins, because they make more of it"
@@ -237,7 +240,7 @@ describe("WhyChangedPage", () => {
     it("shows only the families when no species is known", async () => {
         const page = await openReport({ reasons: [pathway({ contributions: [part(undefined, BACTEROIDACEAE, 0, 0.1)] })] });
 
-        expect(legend(page)).toEqual(["Bacteroidaceae", BARS]);
+        expect(legend(page)).toEqual(["Bacteroidaceae", ...BARS]);
         expect(page.findAll("button").map(button => button.text())).not.toContain("Families");
     });
 
@@ -253,19 +256,17 @@ describe("WhyChangedPage", () => {
 
         await toggleDetails(page, "Sugar for later");
         expect(details()).toHaveLength(1);
-        expect(details()[0]).toContain("in about 1 of 1 000 studies (p = 0.0010).");
-        expect(details()[0]).toContain("We tested 40 pathways at once. Corrected for that, p = 0.010.");
-        expect(details()[0]).toContain("What each makes: +4.0 of every 100 proteins. How many there are: +3.0 of every "
-            + "100 proteins. Of unknown microbes: +3.0 of every 100 proteins.");
-        expect(details()[0]).toContain("If both reasons were equally large, a difference like this would come up in about "
-            + "1 of 500 studies (p = 0.0020).");
-        expect(details()[0]).toContain("We tested 2 pathways at once. Corrected for that, p = 0.0040.");
+        expect(details()[0]).toContain("Chance alone gives this inabout 1 of 1 000 studiesp-value0.0010");
+        expect(details()[0]).toContain("Corrected for 40 pathways0.010");
+        expect(details()[0]).toContain("How many there are+3.0What each makes+4.0Unknown microbes+3.0");
+        expect(details()[0]).toContain("Equally large reasons give this inabout 1 of 500 studiesp-value0.0020");
+        expect(details()[0]).toContain("Corrected for 2 pathways0.0040");
         expect(details()[0]).toContain("so we name both");
 
         await toggleDetails(page, "Everything");
         expect(openedDetails(page)).toEqual(["Everything"]);
         expect(details()).toHaveLength(1);
-        expect(details()[0]).not.toContain("unknown microbes");
+        expect(details()[0]).not.toContain("Unknown microbes");
         expect(details()[0]).not.toContain("so we name both");
 
         await toggleDetails(page, "Everything");
@@ -277,10 +278,13 @@ describe("WhyChangedPage", () => {
             pathway({ key: `KEGG:map${100 + i}`, averages: [0.1, 0.2 + i / 100] })) });
         expect(names(page)).toEqual([109, 108, 107, 106, 105, 104, 103, 102].map(id => `map${id}`));
 
-        await click(page, "Show all 10 changes");
-        expect(names(page)).toHaveLength(10);
-        await click(page, "Show the 8 largest changes");
-        expect(names(page)).toHaveLength(8);
+        await page.get("[aria-label='Next pathways']").trigger("click");
+        expect(names(page)).toEqual(["map101", "map100"]);
+
+        await type(page, "Find a pathway", "map100");
+        expect(names(page)).toEqual(["map100"]);
+        await type(page, "Find a pathway", "nothing");
+        expect(page.get(".reasons-card__none").text()).toBe("No pathway matches “nothing”.");
     });
 
     it.each([

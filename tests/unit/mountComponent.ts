@@ -83,3 +83,7 @@ export async function chooseIn(page: Page, button: string, choice: string) {
 
 /** The names of the rows that a list shows. */
 export const rowNames = (page: Page) => page.findAll(".ui-row strong").map(name => name.text());
+
+/** The main results at the top of a page, for example "Species: 4". */
+export const facts = (page: Page) => page.findAll(".study-facts > div").map(fact =>
+    `${fact.get("dt").text()}: ${fact.findAll("dd > :not(.change-mark)").map(part => part.text()).join(" ")}`);
