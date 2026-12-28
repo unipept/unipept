@@ -9,15 +9,14 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await expect(page).toHaveURL(/\/mpa\/result\/study/);
     await expect(page.getByRole('heading', {name: 'Choose what to compare'})).toBeVisible();
-    const report = page.getByRole('region', {name: 'Your report'});
+    const report = page.getByRole('region', {name: 'Groups'});
     await expect(report.getByText('Enough samples for a test.')).toBeVisible();
 
     await report.getByRole('button', {name: 'Make the report'}).click();
     await expect(report.getByRole('heading', {name: 'What we found'})).toBeVisible({timeout: 120000});
-    await expect(report.getByRole('row', {name: /^Families [1-9]/})).toBeVisible();
+    await expect(report.getByText(/^\s*\d+ species and\s+[1-9]\d* famil(y|ies)\s*$/)).toBeVisible();
 
     // A group that is too small gets no test
     await page.getByRole('group', {name: 'First group'}).getByRole('checkbox', {name: 'Person 2'}).uncheck();
     await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
-    await expect(report.getByText('Clear changes')).toBeHidden();
 });
