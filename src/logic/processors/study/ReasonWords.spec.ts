@@ -12,13 +12,13 @@ const pathway = (reason: PathwayReason["reason"], contributions: [number, number
 
 describe("reasonText", () => {
     it.each([
-        { reason: pathway("making", [[0, 0.1]]), text: "The same microbes make more of it" },
-        { reason: pathway("making", [[0, -0.1]], false), text: "The same microbes make less of it" },
-        { reason: pathway("number", [[0.11, 0], [-0.01, 0]]), text: "More of the microbes that do this" },
-        { reason: pathway("number", [[-0.11, 0], [0.01, 0]], false), text: "Fewer of the microbes that do this" },
-        { reason: pathway("number", [[0.15, 0], [-0.05, 0]]), text: "Other microbes are there" },
+        { reason: pathway("making", [[0, 0.1]]), text: "Each makes more" },
+        { reason: pathway("making", [[0, -0.1]], false), text: "Each makes less" },
+        { reason: pathway("number", [[0.11, 0], [-0.01, 0]]), text: "More microbes" },
+        { reason: pathway("number", [[-0.11, 0], [0.01, 0]], false), text: "Fewer microbes" },
+        { reason: pathway("number", [[0.15, 0], [-0.05, 0]]), text: "Other microbes" },
         { reason: pathway("both", [[0.05, 0.05]]), text: "Both at once" },
-        { reason: pathway(undefined, [[0.05, 0.05]]), text: "We cannot tell which is larger" }
+        { reason: pathway(undefined, [[0.05, 0.05]]), text: "We cannot tell" }
     ])("gives '$text'", ({ reason, text }) => {
         expect(reasonText(reason)).toBe(text);
     });
