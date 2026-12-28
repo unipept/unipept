@@ -12,18 +12,18 @@ export function reasonText({ reason, averages, contributions }: PathwayReason): 
     const isMore = averages[1] > averages[0];
     switch (reason) {
         case "making":
-            return `The same microbes make ${isMore ? "more" : "less"} of it`;
+            return `Each makes ${isMore ? "more" : "less"}`;
         case "number": {
             const gains = d3.sum(contributions, ({ number }) => Math.max(0, number));
             const losses = d3.sum(contributions, ({ number }) => Math.max(0, -number));
             return Math.min(gains, losses) > MIN_EXCHANGE * Math.max(gains, losses)
-                ? "Other microbes are there"
-                : `${isMore ? "More" : "Fewer"} of the microbes that do this`;
+                ? "Other microbes"
+                : `${isMore ? "More" : "Fewer"} microbes`;
         }
         case "both":
             return "Both at once";
         default:
-            return "We cannot tell which is larger";
+            return "We cannot tell";
     }
 }
 
