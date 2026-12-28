@@ -16,6 +16,7 @@ import useOntologyStore from "@/store/OntologyStore";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import FakeWorker from "./FakeWorker";
 import mountComponent, { type Page } from "./mountComponent";
+import { noOtherRanks } from "./noOtherRanks";
 
 export const PRAUSNITZII = 853, HALLII = 39488, HUMAN = 9606, OSCILLO = 216572, LACHNO = 186803, BACTEROIDACEAE = 815;
 const HOMINIDAE = 9604;
@@ -68,7 +69,7 @@ export function studyOf(...all: StudyPeptide[][]): Study {
         nearMisses: new Map(),
         species: perTaxon(({ species }) => species[0]),
         families: perTaxon(({ family }) => family),
-        ownPeptides: new Map(),
+        otherRanks: noOtherRanks(), ownPeptides: new Map(),
         animalsAndPlants: new Set([HUMAN, HOMINIDAE]),
         totals: sumOf(rows),
         measured: sumOf(rows),
@@ -81,6 +82,10 @@ const emptyPages = routes.map(route => ({
     ...route, component: {}, children: route.children?.map(page => ({ ...page, component: {} }))
 }) as RouteRecordRaw);
 
+/** A page with the addresses of the site around it. */
+export const openPage = (component: Component) =>
+    mountComponent(component, {}, {}, [createRouter({ history: createMemoryHistory(), routes: emptyPages })]);
+
 /** The page of a project with the groups "Healthy" and "Ill" of this many samples, after the report is made. */
 export async function openReport(component: Component, study: Study, samples = 3, samplesOfIll = samples): Promise<Page> {
     const project = useProjectAnalysisStore();
@@ -91,8 +96,7 @@ export async function openReport(component: Component, study: Study, samples = 3
             project.addAnalysis(group, `${name} ${i}`, "AALTER", { ...DEFAULT_ANALYSIS_CONFIG });
         }
     }
-    const router = createRouter({ history: createMemoryHistory(), routes: emptyPages });
-    const { page } = await mountComponent(component, {}, {}, [router]);
+    const { page } = await openPage(component);
     await click(page, "Make the report");
     FakeWorker.started[0].answer(study);
     await flushPromises();

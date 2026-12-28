@@ -4,6 +4,8 @@ import type { AmountChange, AnnotationChange } from "@/logic/processors/comparis
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
 import { enzymeShares } from "./EnzymeShares";
 import type { EnzymeShare } from "./EnzymeShares";
 import { microbePathways } from "./MicrobePathways";
@@ -32,6 +34,8 @@ export interface StudyComparison {
     families: AmountChange<NcbiId>[];
     /** How much a family changes next to the family in the middle, or next to the other one of two families. */
     familiesNextToMiddle: AmountChange<NcbiId>[];
+    /** The same for the other ranks. Every rank is a list of tests of its own. */
+    otherRanks: Record<OtherRank, { changes: AmountChange<NcbiId>[], nextToMiddle: AmountChange<NcbiId>[] }>;
     /** How much the annotations of the microbes change, compared with the family that has them. */
     annotations: Record<AnnotationKind, AnnotationChange[]>;
     /** The annotations that change clearly, with those of the same proteins together. */
@@ -72,6 +76,10 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
         familiesNextToMiddle: ofMicrobes?.changesNextToMiddle(families) ?? [],
+        otherRanks: Object.fromEntries(OTHER_RANKS.map(rank => [rank, {
+            changes: ofMicrobes?.changes(study.otherRanks[rank]) ?? [],
+            nextToMiddle: ofMicrobes?.changesNextToMiddle(study.otherRanks[rank]) ?? []
+        }])) as StudyComparison["otherRanks"],
         annotations,
         proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
         pathways: community ? pathwayReasons(community, first, second) : { tested: 0, reasons: [] },

@@ -7,6 +7,7 @@ import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
 import mountComponent, { choose, chooseIn, type Page } from "../../../../../tests/unit/mountComponent";
+import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Study, StudyPeptide } from "@/logic/processors/study/StudyAnalysis";
 import { compareStudy } from "@/logic/processors/study/StudyComparison";
@@ -56,7 +57,7 @@ const studyOf = (...all: StudyPeptide[][]): Study => {
         Float64Array.from({ length: 6 }, (_, i) => own.reduce((sum, { amounts }) => sum + amounts[i], 0));
     const totals = sumOf(rows);
     return {
-        peptides: rows, nearMisses: new Map(), ownPeptides: new Map(), animalsAndPlants: new Set(),
+        peptides: rows, nearMisses: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([PRAUSNITZII, HALLII].map(id => [id, sumOf(rows.filter(({ species }) => species[0] === id))])),
         families: new Map([OSCILLO, LACHNO].map(id => [id, sumOf(rows.filter(({ family }) => family === id))])),
         totals, measured: totals, microbes: totals

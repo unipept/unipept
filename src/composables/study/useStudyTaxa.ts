@@ -1,10 +1,29 @@
 import { computed } from "vue";
 import { taxonColor } from "@/components/analysis/study/taxonColors";
-import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownFamily, ShownSpecies, ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
+import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { largestClearChanges } from "@/logic/processors/study/StudyParts";
+import type { TaxonPart } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
+
+/** The taxa of a rank above the species, with their names, their colours and how they change. */
+export const shownTaxa = <K extends TaxonRank>(
+    kind: K,
+    parts: TaxonPart[],
+    { changes, nextToMiddle }: { changes?: AmountChange<NcbiId>[], nextToMiddle?: AmountChange<NcbiId>[] },
+    nameOf: (id: NcbiId) => string
+): (ShownTaxon & { kind: K })[] => parts.map((part, i) => ({
+    ...part,
+    kind,
+    name: nameOf(part.id),
+    color: taxonColor(i),
+    change: changes?.find(({ key }) => key === part.id),
+    nextToMiddle: nextToMiddle?.find(({ key }) => key === part.id)
+}));
 
 /** The microbes in the samples of both groups, with their names and with how they change. */
 export default function useStudyTaxa() {
@@ -20,7 +39,7 @@ export default function useStudyTaxa() {
 
     /** The largest one first. */
     const species = computed((): ShownSpecies[] => (study.parts?.species ?? []).map((part, i) => {
-        const family = names.familyOf(part.id);
+        const family = names.taxonAt(part.id, NcbiRank.Family);
         return {
             ...part,
             kind: "species",
@@ -32,13 +51,20 @@ export default function useStudyTaxa() {
             ownPeptides: study.study!.ownPeptides.get(part.id) ?? 0
         };
     }));
-    const families = computed((): ShownFamily[] => (study.parts?.families ?? []).map(part => ({
-        ...part,
-        kind: "family",
-        name: names.nameOf(part.id),
-        change: study.comparison?.families.find(({ key }) => key === part.id),
-        nextToMiddle: study.comparison?.familiesNextToMiddle.find(({ key }) => key === part.id)
-    })));
+    const families = computed((): ShownFamily[] => shownTaxa(
+        "family",
+        study.parts?.families ?? [],
+        { changes: study.comparison?.families, nextToMiddle: study.comparison?.familiesNextToMiddle },
+        names.nameOf
+    ));
+    /** The species of a genus or a family, and the families of an order, a class or a phylum. */
+    const partsOf = ({ id, kind }: ShownTaxon): ShownTaxon[] => {
+        if (kind === "species") {
+            return [];
+        }
+        return (kind === "genus" || kind === "family" ? species.value : families.value)
+            .filter(part => names.taxonAt(part.id, kind as NcbiRank) === id);
+    };
     const countText = computed(() => {
         const ofSpecies = species.value.length > 0 ? plural(species.value.length, "species", "species") : "No species";
         return `${ofSpecies} and ${plural(families.value.length, "family", "families")}.`;
@@ -50,5 +76,5 @@ export default function useStudyTaxa() {
     const growth = computed(() => largest.value.growth);
     const loss = computed(() => largest.value.loss);
 
-    return { ...names, species, families, countText, growth, loss };
+    return { ...names, species, families, partsOf, countText, growth, loss };
 }

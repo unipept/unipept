@@ -1,5 +1,5 @@
 <template>
-    <div class="ui-frame choose-comparison">
+    <study-layout class="choose-comparison">
         <h1 class="ui-title">Choose what to compare</h1>
         <div
             v-if="!project.empty"
@@ -28,7 +28,10 @@
             </template>
         </ui-callout>
 
-        <study-columns v-else>
+        <div
+            v-else
+            class="choose-comparison__cards"
+        >
             <report-card
                 id="groups"
                 title="1. Groups"
@@ -124,18 +127,16 @@
                 </div>
             </report-card>
 
-            <template #aside>
-                <report-panel />
-            </template>
-        </study-columns>
-    </div>
+            <report-panel title="4. Your report" />
+        </div>
+    </study-layout>
 </template>
 
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import GroupChoice from "@/components/analysis/study/GroupChoice.vue";
 import ReportPanel from "@/components/analysis/study/ReportPanel.vue";
-import StudyColumns from "@/components/analysis/study/StudyColumns.vue";
+import StudyLayout from "@/components/analysis/study/StudyLayout.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
@@ -167,11 +168,6 @@ const keepDuplicates = () => {
 </script>
 
 <style scoped>
-.choose-comparison {
-    container-type: inline-size;
-    color: var(--ui-text);
-}
-
 .choose-comparison h1 {
     margin-bottom: 8px;
 }
@@ -182,7 +178,14 @@ const keepDuplicates = () => {
     line-height: 1.5;
 }
 
-.choose-comparison > .ui-callout {
+.choose-comparison__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    container-type: inline-size;
+}
+
+.choose-comparison .ui-callout {
     max-width: 720px;
 }
 

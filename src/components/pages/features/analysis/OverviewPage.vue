@@ -15,6 +15,43 @@
         <pathways-missing />
         <div class="overview-page__cards">
             <overview-card
+                title="Who is there?"
+                icon="mdi-bacteria-outline"
+                page="mpaStudyWho"
+            >
+                <template #answer>
+                    <template v-if="!taxa.isLoading.value">
+                        {{ taxa.countText.value }}
+                        <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
+                        <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
+                    </template>
+                </template>
+                <group-species
+                    v-if="species.length > 0 && !taxa.isLoading.value"
+                    :species="species"
+                />
+            </overview-card>
+            <overview-card
+                title="How alike are the samples?"
+                icon="mdi-chart-scatter-plot"
+                page="mpaStudyAlike"
+            >
+                <template #answer>
+                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
+                    <template v-else-if="!pairs">We know too few of the microbes.</template>
+                    <template v-else>
+                        Samples of different groups differ {{ percentText(pairs.different.middle) }}, samples of the same
+                        group {{ percentText(pairs.same.middle) }}. That
+                        {{ pairs.isClear ? "is more than chance" : "can be chance" }}.
+                    </template>
+                </template>
+                <pair-lanes
+                    v-if="pairs"
+                    :pairs="pairs"
+                    small
+                />
+            </overview-card>
+            <overview-card
                 title="What changed?"
                 icon="mdi-swap-vertical"
                 page="mpaStudyChanged"
@@ -80,43 +117,6 @@
                     :enzymes="steps.enzymes.value"
                     :kind="steps.kind.value"
                     :colors="taxonColors(steps.kind.value === 'species' ? species : families)"
-                />
-            </overview-card>
-            <overview-card
-                title="Who is there?"
-                icon="mdi-bacteria-outline"
-                page="mpaStudyWho"
-            >
-                <template #answer>
-                    <template v-if="!taxa.isLoading.value">
-                        {{ taxa.countText.value }}
-                        <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
-                        <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
-                    </template>
-                </template>
-                <group-species
-                    v-if="species.length > 0 && !taxa.isLoading.value"
-                    :species="species"
-                />
-            </overview-card>
-            <overview-card
-                title="How alike are the samples?"
-                icon="mdi-chart-scatter-plot"
-                page="mpaStudyAlike"
-            >
-                <template #answer>
-                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
-                    <template v-else-if="!pairs">We know too few of the microbes.</template>
-                    <template v-else>
-                        Samples of different groups differ {{ percentText(pairs.different.middle) }}, samples of the same
-                        group {{ percentText(pairs.same.middle) }}. That
-                        {{ pairs.isClear ? "is more than chance" : "can be chance" }}.
-                    </template>
-                </template>
-                <pair-lanes
-                    v-if="pairs"
-                    :pairs="pairs"
-                    small
                 />
             </overview-card>
         </div>
