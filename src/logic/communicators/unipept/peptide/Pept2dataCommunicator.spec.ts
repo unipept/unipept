@@ -62,9 +62,22 @@ describe("Pept2dataCommunicator", () => {
         expect(done).toEqual([2, 4, 5]);
     });
 
-    it("rejects when a request fails", async () => {
-        mockFetch([{ method: "POST", url: `${API}/mpa/pept2data`, response: "", status: 500 }]);
+    it("sends only the batch that failed again", async () => {
+        const { fetch, requests } = mockApi();
+        fetch.mockImplementationOnce(async () => new Response("", { status: 504 }));
+        vi.useFakeTimers();
 
-        await expect(process(["A"])).rejects.toThrow("Request failed: 500");
+        const sequences = process(["A", "B", "C"]);
+        await vi.runAllTimersAsync();
+        vi.useRealTimers();
+
+        expect((await sequences).sort()).toEqual(["A", "B", "C"]);
+        expect(postBodies(requests)).toMatchObject([{ peptides: ["C"] }, { peptides: ["A", "B"] }]);
+    });
+
+    it("rejects when a request fails", async () => {
+        mockFetch([{ method: "POST", url: `${API}/mpa/pept2data`, response: "", status: 400 }]);
+
+        await expect(process(["A"])).rejects.toThrow("Request failed: 400");
     });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Study } from "./StudyAnalysis";
-import { largestClearChanges, studyParts } from "./StudyParts";
+import { largestClearChanges, restOf, studyParts } from "./StudyParts";
 import { noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 
 const row = (...amounts: number[]) => new Float64Array(amounts);
@@ -9,10 +9,10 @@ const row = (...amounts: number[]) => new Float64Array(amounts);
 /** Four samples of 100, of which the first has 60 of microbes and the last none. */
 const study: Study = {
     peptides: [
-        { sequence: "AALTER", species: [], family: 815, annotations: [], amounts: row(10, 0, 0, 0) },
-        { sequence: "MDGTEYIIVK", species: [], family: 9604, annotations: [], amounts: row(20, 0, 0, 0) },
-        { sequence: "GGILAK", species: [], family: 0, annotations: [], amounts: row(10, 0, 0, 0) },
-        { sequence: "VVDLEK", species: [853], family: 216572, annotations: [], amounts: row(0, 60, 100, 0) }
+        { sequence: "AALTER", species: [], family: 815, annotations: [], isAnimalOrPlant: false, amounts: row(10, 0, 0, 0) },
+        { sequence: "MDGTEYIIVK", species: [], family: 9604, annotations: [], isAnimalOrPlant: true, amounts: row(20, 0, 0, 0) },
+        { sequence: "GGILAK", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: row(10, 0, 0, 0) },
+        { sequence: "VVDLEK", species: [853], family: 216572, annotations: [], isAnimalOrPlant: false, amounts: row(0, 60, 100, 0) }
     ],
     nearMisses: new Map(),
     species: new Map([[817, row(10, 20, 0, 0)], [9606, row(50, 20, 0, 100)], [853, row(30, 60, 100, 0)], [562, row(0, 0, 0, 0)]]),
@@ -76,6 +76,17 @@ describe("studyParts", () => {
 
         expect(species.map(({ second }) => second)).toEqual([[0], [0]]);
         expect(animalsAndPlants.species[0].second).toEqual([1]);
+    });
+});
+
+describe("restOf", () => {
+    it("gives what is left of every sample next to the parts, and never less than nothing", () => {
+        const half = { first: [0.5, 0.7], second: [0.6], averages: [0.6, 0.6] as [number, number] };
+
+        const { first, second, averages } = restOf([half, { ...half, first: [0.25, 0.3 + 1e-12] }]);
+
+        expect([first, second]).toEqual([[0.25, 0], [0]]);
+        expect(averages).toEqual([0.125, 0]);
     });
 });
 
