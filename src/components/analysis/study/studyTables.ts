@@ -1,6 +1,7 @@
 import { sampleNames } from "@/components/analysis/study/sampleNames";
 import type { ComparedGroups } from "@/components/analysis/study/sampleNames";
 import type { ShownFamilyChanges } from "@/components/analysis/study/changed/ShownChange";
+import type { ShownFunction } from "@/components/analysis/study/changed/ShownFunction";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
@@ -47,6 +48,14 @@ export function organismsTable(tree: OrganismNode, names: ComparedGroups): Table
         ...tree.children.flatMap(child => rowsOf(child, ""))
     ];
 }
+
+/** Functions of one kind, with their share of every group and of every sample. */
+export const functionsTable = (functions: ShownFunction[], names: ComparedGroups): Table => [
+    ["Name", "Code", "Peptides", ...shareTitles(names, "all microbes"), "Inside the families", ...sampleNames(names)],
+    ...functions.map(({ name, code, peptides, averages, verdict, first, second }) => [
+        name, code, `${peptides.length}`, ...averages.map(numberCell), verdict, ...[...first, ...second].map(numberCell)
+    ])
+];
 
 export const familyChangesTable = (families: ShownFamilyChanges[]): Table => [
     ["Family", "Functions with less", "Functions with more"],

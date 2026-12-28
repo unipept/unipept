@@ -20,6 +20,10 @@
         </template>
 
         <pathways-missing />
+        <p v-if="reasons.length === 0 && !study.lacksPathways">
+            How much there is of every pathway is under
+            <router-link :to="{ name: 'mpaStudyChanged', hash: '#functions' }">All functions</router-link>.
+        </p>
         <template v-if="reasons.length > 0">
             <p
                 v-if="taxa.isLoading.value || functions.isLoading.value"
