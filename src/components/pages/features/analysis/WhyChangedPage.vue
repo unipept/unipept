@@ -1,18 +1,19 @@
 <template>
-    <study-page title="Why did it change?">
+    <study-page
+        title="Why did it change?"
+        :facts="facts"
+    >
         <template #answer>
             <template v-if="!study.canTest">
                 {{ TOO_SMALL_TEXT }}
             </template>
             <template v-else>
-                A pathway can grow for two reasons: <strong>there are more of the microbes</strong> that do it, or
-                <strong>the same microbes make more of it</strong>.
-                <template v-if="reasons.length > 0">{{ reasonsSummary(reasons) }}</template>
-                <template v-else-if="tested > 0">
+                A pathway grows when there are more of the microbes that do it, or when the same microbes make more of it.
+                <template v-if="reasons.length === 0 && tested > 0">
                     Here, no pathway changes clearly. That does not mean that nothing changes. With few samples, or
                     samples that differ a lot, most changes stay hidden.
                 </template>
-                <template v-else-if="!study.lacksPathways">
+                <template v-else-if="reasons.length === 0 && !study.lacksPathways">
                     Here, there are too few enzymes to tell anything about a pathway.
                 </template>
             </template>
@@ -49,8 +50,9 @@
 import * as d3 from "d3";
 import { computed } from "vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import { COLORS, taxonColor, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
+import { COLORS, OTHER_COLOR, taxonColor, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import ReasonsCard from "@/components/analysis/study/why/ReasonsCard.vue";
 import type { MicrobeKind, ReasonPart, ShownReason } from "@/components/analysis/study/why/ShownReason";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
@@ -59,7 +61,9 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionName } from "@/logic/processors/study/FunctionNames";
 import type { Contribution, PathwayReason } from "@/logic/processors/study/PathwayReasons";
-import { reasonsSummary } from "@/logic/processors/study/ReasonWords";
+import { changeSize } from "@/logic/processors/study/StudyParts";
+import { reasonCounts } from "@/logic/processors/study/ReasonWords";
+import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** Why the pathways of all microbes together change: there are more of the microbes, or each of them makes more. */
@@ -68,6 +72,12 @@ const study = useStudyStore();
 
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
 const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
+const facts = computed((): StudyFact[] => reasons.value.length === 0 ? [] : [
+    { title: "Pathways that change", value: formatNumber(reasons.value.length) },
+    ...reasonCounts(reasons.value)
+        .filter(({ all }) => all > 0)
+        .map(({ title, all }) => ({ title, value: formatNumber(all) }))
+]);
 
 const taxa = useTaxonNames(() => [...new Set(
     reasons.value.flatMap(({ contributions }) => contributions.flatMap(({ species, family }) => [species ?? 0, family]))
@@ -95,7 +105,7 @@ const partsOf = ({ contributions, unknown }: PathwayReason, kind: MicrobeKind): 
         ...sums,
         place,
         name: place < COLORS ? shortName(taxa.nameOf(colored.value[kind][place])) : (place === COLORS ? OTHERS : NOT_KNOWN)[kind],
-        color: place <= COLORS ? taxonColor(place) : UNKNOWN_COLOR,
+        color: taxonColor(place) ?? (place === COLORS ? OTHER_COLOR : UNKNOWN_COLOR),
         isSpecies: kind === "species" && place < COLORS
     }));
     const withoutReason = {
@@ -105,7 +115,6 @@ const partsOf = ({ contributions, unknown }: PathwayReason, kind: MicrobeKind): 
     return [...parts.sort((a, b) => a.place - b.place), ...unknown === 0 ? [] : [withoutReason]];
 };
 
-const sizeOf = ({ averages: [first, second] }: PathwayReason) => Math.abs(second - first);
 const shown = computed(() => reasons.value
     .map((reason): ShownReason => ({
         ...reason,
@@ -113,5 +122,5 @@ const shown = computed(() => reasons.value
         otherNames: reason.samePeptides.map(nameOf),
         parts: { species: partsOf(reason, "species"), family: partsOf(reason, "family") }
     }))
-    .sort((a, b) => sizeOf(b) - sizeOf(a)));
+    .sort((a, b) => changeSize(b) - changeSize(a)));
 </script>

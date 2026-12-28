@@ -7,11 +7,11 @@ import { nameLines } from "./PartLayout";
 import { pathwayGraph } from "./PathwayGraph";
 
 /** Draws steps of which every enzyme is seen, apart from those that start with 0. */
-function draw(lines: string[], { width = 740, height = 1000, all = false } = {}) {
+function draw(lines: string[], { width = 740, height = 1000, all = false, isFilled = false } = {}) {
     const graph = pathwayGraph(stepsOf(...lines));
     const amounts = new Map(graph.steps.flatMap(({ enzymes }) => enzymes).filter(enzyme => !enzyme.startsWith("0"))
         .map((enzyme, i) => [enzyme, { amount: 100 - i, isClear: false }]));
-    return drawPathway(graph, amounts, { width, height }, all)!;
+    return drawPathway(graph, amounts, { width, height, isFilled }, all)!;
 }
 /** The places of the boxes and the substances, by enzyme and name. */
 const placesOf = ({ steps, substances }: PathwayDrawing) => new Map([
@@ -154,6 +154,24 @@ describe("drawPathway", () => {
 
         expect(draw(lines, { height: 300 }).steps).toHaveLength(2);
         expect(draw(lines, { height: 300, all: true }).steps).toHaveLength(3);
+    });
+
+    it("makes a filled drawing as wide as its place, but the boxes not much wider", () => {
+        const parts = ["A 1.1.1.1 -> B", "C 1.1.1.2 -> D", "E 1.1.1.3 -> F"];
+        const [narrow, filled] = [false, true].map(isFilled => draw(parts, { isFilled }));
+
+        expect(narrow.width).toBeLessThan(700);
+        expect(filled.width).toBeCloseTo(740, 5);
+        expect(filled.height).toBe(narrow.height);
+        placesOf(filled).forEach(({ x, width }, name) => {
+            const place = placesOf(narrow).get(name)!;
+            expect((x + width / 2) / filled.width).toBeCloseTo((place.x + place.width / 2) / narrow.width, 5);
+        });
+        // The arrows still start and end at the middle of a box
+        const middles = filled.steps.map(({ x, width }) => x + width / 2);
+        arrowsOf(filled).forEach(({ startX }) =>
+            expect(Math.min(...middles.map(middle => Math.abs(middle - startX)))).toBeLessThan(1));
+        expect(draw(parts.slice(0, 1), { isFilled: true }).width).toBe(1.5 * 184);
     });
 
     it("draws nothing when nothing is seen", () => {

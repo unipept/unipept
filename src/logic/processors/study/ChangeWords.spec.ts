@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceText, correctionText, identityText, marginChanceText, partText, reasonChanceText, shareText, sizeText, timesText,
-    verdictText, yesText
+    chanceFacts, chanceText, changesText, correctedFact, identityText, partText, shareText, sizeText, timesText, verdictText, yesText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -47,39 +46,36 @@ describe("yesText", () => {
 
 describe("chanceText", () => {
     it.each([
-        [0.034, "in about 1 of 29 studies (p\u00a0=\u00a00.034)"],
-        [0.0012, "in about 1 of 830 studies (p\u00a0=\u00a00.0012)"],
-        [0.00023, "in about 1 of 4\u2009300 studies (p\u00a0=\u00a00.00023)"],
-        [0.35, "in about 35 of 100 studies (p\u00a0=\u00a00.35)"],
-        [0.998, "in nearly every study (p\u00a0=\u00a01.00)"],
-        [0.00002, "in fewer than 1 of 10\u2009000 studies (p\u00a0<\u00a00.0001)"],
-        [0, "in fewer than 1 of 10\u2009000 studies (p\u00a0<\u00a00.0001)"]
+        [0.034, "about 1 of 29 studies (p\u00a0=\u00a00.034)"],
+        [0.00002, "fewer than 1 of 10\u2009000 studies (p\u00a0<\u00a00.0001)"]
     ])("explains a p-value of %d", (pValue, text) => {
-        expect(chanceText(pValue)).toBe(`By chance alone, a difference like this comes up ${text}.`);
+        expect(chanceText(pValue)).toBe(`By chance alone, a difference like this comes up in ${text}.`);
     });
 });
 
-describe("correctionText", () => {
-    it("names the number of tests, and shows on which side of the limit a value close to it is", () => {
-        expect(correctionText("4 species", 0.0123))
-            .toBe("We tested 4 species at once. Corrected for that, p\u00a0=\u00a00.012. Clear means at most 0.05.");
-        expect(correctionText("4 species", 0.0502)).toContain("p\u00a0=\u00a00.0502.");
-        expect(correctionText("4 species", 0.0498)).toContain("p\u00a0=\u00a00.0498.");
-        expect(correctionText("4 species", 0.05)).toContain("p\u00a0=\u00a00.050.");
+describe("chanceFacts", () => {
+    it.each([
+        [0.034, "about 1 of 29 studies", "0.034"],
+        [0.0012, "about 1 of 830 studies", "0.0012"],
+        [0.00023, "about 1 of 4\u2009300 studies", "0.00023"],
+        [0.35, "about 35 of 100 studies", "0.35"],
+        [0.998, "nearly every study", "1.00"],
+        [0.00002, "fewer than 1 of 10\u2009000 studies", "<\u00a00.0001"],
+        [0, "fewer than 1 of 10\u2009000 studies", "<\u00a00.0001"]
+    ])("tells in how many studies a p-value of %d happens", (pValue, studies, value) => {
+        expect(chanceFacts(pValue)).toEqual([{ name: "Chance alone gives this in", value: studies }, { name: "p-value", value }]);
+    });
+
+    it("says what gives it, when that is not chance alone", () => {
+        expect(chanceFacts(0.034, "Equal reasons give this in")[0].name).toBe("Equal reasons give this in");
     });
 });
 
-describe("reasonChanceText", () => {
-    it("tells how rare a difference between two equal reasons is", () => {
-        expect(reasonChanceText(0.0056)).toBe("If both reasons were equally large, a difference like this would come up "
-            + "in about 1 of 180 studies (p\u00a0=\u00a00.0056).");
-    });
-});
-
-describe("marginChanceText", () => {
-    it("tells how rare a difference is when the real one is small", () => {
-        expect(marginChanceText(0.0056)).toBe("If the real difference were 1.2 times, a difference like this would come up "
-            + "in about 1 of 180 studies (p\u00a0=\u00a00.0056).");
+describe("correctedFact", () => {
+    it("names what was tested, and shows on which side of the limit a value close to it is", () => {
+        expect(correctedFact(0.0123, "4 species")).toEqual({ name: "Corrected for 4 species", value: "0.012" });
+        expect([0.0502, 0.0498, 0.05].map(pValue => correctedFact(pValue, "4 species").value))
+            .toEqual(["0.0502", "0.0498", "0.050"]);
     });
 });
 
@@ -115,5 +111,18 @@ describe("identityText", () => {
             "Probably this species, or a close relative",
             "Cannot be told apart from a close relative"
         ]);
+    });
+});
+
+describe("changesText", () => {
+    it.each([
+        { up: 1, down: 0, text: "1 clear change. It goes up." },
+        { up: 0, down: 2, text: "2 clear changes. All go down." },
+        { up: 2, down: 1, text: "3 clear changes. Most go up." },
+        { up: 1, down: 3, text: "4 clear changes. Most go down." },
+        { up: 1, down: 1, text: "2 clear changes. Half of them go up." }
+    ])("gives '$text'", ({ up, down, text }) => {
+        const changes = [...Array(up).fill({ isMore: true }), ...Array(down).fill({ isMore: false })];
+        expect(changesText(changes)).toBe(text);
     });
 });

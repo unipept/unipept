@@ -1,26 +1,33 @@
 <template>
     <detail-columns>
-        <div>
-            <h3>Can the change be chance?</h3>
-            <p>{{ chanceText(reason.pValue) }}</p>
-            <p>{{ correctionText(plural(tested, "pathway", "pathways"), reason.correctedPValue) }}</p>
-        </div>
-        <div>
-            <h3>Which reason is larger?</h3>
-            <reason-answer
-                :reason="reason"
-                :name-of="nameOf"
-            />
-            <p>
-                What each makes: {{ partText(sumOf("making")) }}. How many there are: {{ partText(sumOf("number")) }}.
-                <template v-if="reason.unknown !== 0">Of unknown microbes: {{ partText(reason.unknown) }}.</template>
-            </p>
-            <p>{{ reasonChanceText(reason.reasonPValue) }}</p>
-            <p>{{ correctionText(plural(compared, "pathway", "pathways"), reason.correctedReasonPValue) }}</p>
-            <p v-if="reason.reason === 'both'">
-                So one reason is clearly larger. But it is less than two thirds of the change, so we name both.
-            </p>
-        </div>
+        <detail-block
+            title="Which reason is larger?"
+            :facts="facts"
+        >
+            <template #answer>
+                <reason-answer
+                    :reason="reason"
+                    :name-of="nameOf"
+                />
+            </template>
+            <template #note>In proteins of every 100. Together, they are the whole change.</template>
+        </detail-block>
+        <detail-block
+            title="Is that reason really larger?"
+            :facts="reasonFacts"
+        >
+            <template #answer>{{ reason.reason ? "Probably" : "We cannot tell" }}</template>
+            <template #note>
+                One reason is clearly larger when the corrected p-value is at most {{ ERROR_RATE }}.
+                <template v-if="reason.reason === 'both'">
+                    That is so here, but it is less than two thirds of the change, so we name both.
+                </template>
+            </template>
+        </detail-block>
+        <chance-details
+            :change="reason"
+            :tests="plural(tested, 'pathway', 'pathways')"
+        />
         <other-names
             v-if="reason.otherNames.length > 0"
             title="Pathways with the same proteins"
@@ -31,16 +38,20 @@
 
 <script setup lang="ts">
 import * as d3 from "d3";
+import { computed } from "vue";
+import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
+import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import OtherNames from "@/components/analysis/study/OtherNames.vue";
 import ReasonAnswer from "@/components/analysis/study/why/ReasonAnswer.vue";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { chanceText, correctionText, partText, reasonChanceText } from "@/logic/processors/study/ChangeWords";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
+import { chanceFacts, correctedFact, partNumber } from "@/logic/processors/study/ChangeWords";
 import type { Reason } from "@/logic/processors/study/PathwayReasons";
 import { plural } from "@/logic/utils/Formatting";
 
-/** The tests behind one line of the table: that of the change, and that of the difference between the two reasons. */
+/** The size of both reasons for the change of a pathway, and the tests of the change and of the difference between them. */
 const props = defineProps<{
     reason: ShownReason;
     /** The number of pathways that were tested. */
@@ -51,5 +62,14 @@ const props = defineProps<{
     nameOf: (id: NcbiId) => string;
 }>();
 
-const sumOf = (reason: Reason) => d3.sum(props.reason.contributions, part => part[reason]);
+const sumOf = (reason: Reason) => partNumber(d3.sum(props.reason.contributions, part => part[reason]));
+const facts = computed(() => [
+    { name: "How many there are", value: sumOf("number") },
+    { name: "What each makes", value: sumOf("making") },
+    ...props.reason.unknown === 0 ? [] : [{ name: "Unknown microbes", value: partNumber(props.reason.unknown) }]
+]);
+const reasonFacts = computed(() => [
+    ...chanceFacts(props.reason.reasonPValue, "Equally large reasons give this in"),
+    correctedFact(props.reason.correctedReasonPValue, plural(props.compared, "pathway", "pathways"))
+]);
 </script>

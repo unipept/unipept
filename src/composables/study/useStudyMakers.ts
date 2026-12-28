@@ -4,6 +4,7 @@ import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/make
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import { functionName } from "@/logic/processors/study/FunctionNames";
 import { mainMakers } from "@/logic/processors/study/PathwayMakers";
+import { changeSize } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
 /** The pathways of all microbes together, with their names and with who makes them. */
@@ -27,10 +28,10 @@ export default function useStudyMakers() {
             makers: { species: species.get(pathway.key) ?? new Map(), family: families.get(pathway.key) ?? new Map() }
         }));
     });
-    /** The pathways that change clearly: those that grow, then those that shrink, each with the largest change first. */
+    /** The pathways that change clearly, the largest change first. */
     const clear = computed((): ShownPathway[] => {
         const perKey = new Map(pathways.value.map(pathway => [pathway.key, pathway]));
-        return d3.sort(reasons.value, ({ change }) => change < 0, ({ change }) => -Math.abs(change))
+        return d3.sort(reasons.value, reason => -changeSize(reason))
             .map(({ key, samePeptides }) => ({ ...perKey.get(key)!, otherNames: samePeptides.map(nameOf) }));
     });
 

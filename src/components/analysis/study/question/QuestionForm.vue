@@ -13,6 +13,7 @@
                 <control-select
                     v-model="family"
                     :items="families"
+                    searchable
                     aria-label="Family"
                 />
             </div>
@@ -32,6 +33,7 @@
                 <control-select
                     v-model="annotation"
                     :items="annotations"
+                    searchable
                     :aria-label="annotationLabel"
                 />
             </div>

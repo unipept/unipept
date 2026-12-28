@@ -1,43 +1,68 @@
 <template>
-    <ul class="share-list">
-        <li
-            v-for="{ id, name, isSpecies, color, averages, change } of items.slice(0, ROWS)"
-            :key="id"
-        >
-            <span
-                v-if="color"
-                class="share-list__color"
-                :style="{ background: color }"
-            />
-            <component
-                :is="isSpecies ? 'em' : 'span'"
-                class="share-list__name"
+    <table class="share-list">
+        <thead>
+            <tr>
+                <td />
+                <th
+                    v-for="name of groups"
+                    :key="name"
+                    scope="col"
+                >
+                    {{ name }}
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr
+                v-for="{ id, name, isSpecies, color, averages, change, note } of shown"
+                :key="id"
             >
-                {{ name }}
-            </component>
-            <span class="share-list__shares">
-                <change-mark
-                    v-if="change?.isClear"
-                    :more="change.change > 0"
-                />
-                {{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}
-            </span>
-        </li>
-    </ul>
-    <p
+                <th scope="row">
+                    <span class="share-list__name">
+                        <span
+                            v-if="color"
+                            class="share-list__color"
+                            :style="{ background: color }"
+                        />
+                        <change-mark
+                            v-if="change?.isClear"
+                            :more="change.change > 0"
+                        />
+                        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+                    </span>
+                    <span
+                        v-if="note"
+                        class="share-list__note"
+                    >{{ note }}</span>
+                </th>
+                <td
+                    v-for="(share, i) of averages"
+                    :key="i"
+                >
+                    {{ shareText(share) }}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <control-pager
         v-if="items.length > ROWS"
-        class="share-list__more"
-    >
-        and {{ items.length - ROWS }} {{ rest }}
-    </p>
+        v-model="page"
+        class="share-list__pager"
+        :total="items.length"
+        :size="ROWS"
+    />
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import ControlPager from "@/components/shared/controls/ControlPager.vue";
+import { usePage } from "@/composables/useShownRows";
 import { shareText } from "@/logic/processors/study/ChangeWords";
+import useStudyStore from "@/store/StudyStore";
 
-/** The first few of a list, each with its share in both groups and a mark when it changes clearly. */
-defineProps<{
+/** A list in pages, the largest one first. Each has its share in both groups, and a mark when it changes clearly. */
+const props = defineProps<{
     items: {
         id: string | number;
         name: string;
@@ -46,53 +71,80 @@ defineProps<{
         color?: string;
         averages: [number, number];
         change?: { change: number, isClear: boolean };
+        /** A short remark below the name. */
+        note?: string;
     }[];
-    /** What the others are, for example "smaller ones". */
-    rest: string;
 }>();
 
 const ROWS = 5;
+const { page, shown } = usePage(computed(() => props.items), () => ROWS);
+
+const study = useStudyStore();
+const groups = computed(() => [study.firstGroup!.name, study.secondGroup!.name]);
 </script>
 
 <style scoped>
 .share-list {
-    margin: 6px 0 0 !important;
-    padding: 0 !important;
-    list-style: none;
+    width: 100%;
+    margin-top: 4px;
+    table-layout: fixed;
+    border-collapse: collapse;
 }
 
-.share-list li {
+.share-list :is(th, td) {
+    padding: 5px 0 5px 6px;
+    font-size: 14px !important;
+    font-weight: 400;
+    line-height: 19px;
+    vertical-align: top;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.share-list tbody tr {
+    border-top: 1px solid var(--ui-border);
+}
+
+.share-list tbody td {
+    white-space: nowrap;
+    color: var(--ui-text-strong);
+}
+
+.share-list thead th {
+    width: 58px;
+    font-size: 13px !important;
+    vertical-align: bottom;
+    overflow-wrap: anywhere;
+    color: var(--ui-text-muted);
+}
+
+.share-list tbody th {
+    padding-left: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.share-list__name {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    border-top: 1px solid var(--ui-border);
-    font-size: 14px;
-    line-height: 19px;
+    gap: 7px;
 }
 
 .share-list__color {
     flex: none;
     width: 10px;
     height: 10px;
-    margin-right: -4px;
     border-radius: 3px;
 }
 
-.share-list__name {
-    flex: 1;
-    min-width: 0;
-}
-
-.share-list__shares {
-    flex: none;
-    white-space: nowrap;
-    color: var(--ui-text-strong);
-}
-
-.share-list__more {
-    font-size: 13px !important;
+.share-list__note {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
     color: var(--ui-text-muted);
+}
+
+.share-list__pager {
+    border-top: 1px solid var(--ui-border);
 }
 </style>

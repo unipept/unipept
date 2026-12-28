@@ -5,7 +5,7 @@ import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import { segments } from "../../../../../tests/unit/mountComponent";
+import { facts, segments } from "../../../../../tests/unit/mountComponent";
 import type { Page } from "../../../../../tests/unit/mountComponent";
 import {
     BACTEROIDACEAE, click, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, studyOf, text
@@ -46,7 +46,10 @@ const answer = (page: Page) => text(page.get(".study-page__answer"));
 const steps = (page: Page) => page.findAll(".step-button").map(text).sort();
 const chosen = (page: Page) => page.get("[aria-labelledby=step]");
 /** The name and the number of the chosen step. */
-const step = (page: Page) => chosen(page).get(".report-card__result").text();
+const step = (page: Page) => text(chosen(page).get(".step-card__name"));
+const stepAnswer = (page: Page) => text(chosen(page).get(".step-card__answer"));
+/** The families of the chosen step with their species: the name, the part of all microbes and the part of the family. */
+const makers = (page: Page) => chosen(page).findAll(".step-makers tbody tr").map(row => row.findAll("th, td").map(text));
 const footer = (page: Page) => text(page.get(".report-card__footer"));
 const choosePathway = async (page: Page, name: string) => {
     await page.get("[aria-haspopup=listbox]").trigger("click");
@@ -73,18 +76,28 @@ describe("WhichStepsPage", () => {
     it("draws the pathway with the most to see", async () => {
         const page = await openReport(WhichStepsPage, study());
 
-        expect(answer(page)).toMatch(/^Sugar for later: .* of the protein of all microbes, clearly more\. 2 of its 3 steps change clearly\.$/);
-        expect(page.find(".study-page__answer .change-mark--more").exists()).toBe(true);
+        expect(facts(page)).toEqual([
+            expect.stringMatching(/^Sugar for later: [\d.]+% → [\d.]+%$/), "Steps that change: 2 of 3",
+            expect.stringMatching(/^Largest part of it: syrup maker [\d.]+% → [\d.]+%$/)
+        ]);
+        expect(page.find(".study-facts .change-mark--more").exists()).toBe(true);
         expect(steps(page)).toEqual([
             expect.stringMatching(/^9\.9\.9\.1 ?Oscillospiraceae ?syrup maker/),
             // More in one family, and less in the other one
-            expect.stringMatching(/^9\.9\.9\.2 ?1 ?1 ?caramel maker/),
+            expect.stringMatching(/^9\.9\.9\.2 ?1 more, 1 less ?caramel maker/),
             expect.stringMatching(/^9\.9\.9\.3 ?9\.9\.9\.3 ?\d/)
         ]);
+        // The border has the colours of the marks on it
+        const marks = (enzyme: string) => {
+            const step = page.findAll(".step-button").find(button => button.text().startsWith(enzyme))!;
+            return ["more", "less"].filter(way => step.classes(`step-button--${way}`))
+                .concat(["more", "less"].filter(way => step.find(`.step-badge--${way}`).exists()));
+        };
+        expect(["9.9.9.1", "9.9.9.2", "9.9.9.3"].map(marks)).toEqual([["more", "more"], ["more", "less", "more", "less"], []]);
         expect(page.findAll(".pathway-picture__substance").map(text).sort())
             .toEqual(["Caramel", "Paste", "Starch", "Sugar", "Syrup"]);
         expect(page.get(".pathway-picture__unseen").text()).toBe("5.5.5.5");
-        expect(text(page.get(".card-legend"))).toContain("a step that we did not see");
+        expect(text(page.get(".card-legend"))).toContain("not in the samples");
         expect(footer(page)).toBe("These are all 3 steps that we saw.");
     });
 
@@ -100,7 +113,7 @@ describe("WhichStepsPage", () => {
 
         await click(page, "Families");
         expect(bars("9.9.9.3")).toEqual([["--ui-taxon-1"], ["--ui-taxon-1"]]);
-        expect(legend()).toEqual(["Lachnospiraceae", "Oscillospiraceae", "clearly more or less in a family"]);
+        expect(legend()).toEqual(["Lachnospiraceae", "Oscillospiraceae", "clearly more"]);
     });
 
     it("tells more about the largest clear step, and then about the one that the user chooses", async () => {
@@ -110,20 +123,16 @@ describe("WhichStepsPage", () => {
         expect(step(page)).toMatch(/\b9\.9\.9\.2$/);
         expect(pressed()).toEqual(["9.9.9.2"]);
         expect(text(chosen(page))).toContain("Syrup ↔ Caramel");
-        expect(text(chosen(page))).toContain("If the real difference were 1.2 times");
+        expect(text(chosen(page))).toMatch(/of the protein of all microbes: .* times more\. .*Measured with 11 peptides\. The p-value is /);
         expect(text(chosen(page))).not.toContain("The picture shows this enzyme once");
-        expect(chosen(page).findAll(".step-families li").map(text)).toEqual([
-            expect.stringMatching(/^Oscillospiraceae ?.* 10 times more, clear$|^Oscillospiraceae ?.* times more, clear$/),
-            expect.stringMatching(/^Lachnospiraceae ?.* times less, clear$/)
-        ]);
 
         await page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.3"))!.trigger("click");
         expect(pressed()).toEqual(["9.9.9.3"]);
         expect(step(page)).toBe("9.9.9.3");
         expect(chosen(page).findAll(".step-card__conversion").map(text)).toEqual(["Paste → Starch", "Water → Toffee"]);
         expect(text(chosen(page))).toContain("The picture shows this enzyme once");
-        expect(chosen(page).findAll(".share-list li").map(text)).toEqual([expect.stringMatching(/^Unknown species/)]);
-        expect(text(chosen(page))).toContain("measured with 5 peptides");
+        expect(makers(page).map(([name]) => name)).toEqual(["Lachnospiraceaespecies not known"]);
+        expect(text(chosen(page))).toContain("Measured with 5 peptides");
     });
 
     it("starts with a step that changes clearly, also when another one is larger", async () => {
@@ -142,15 +151,82 @@ describe("WhichStepsPage", () => {
         expect(step(page)).toMatch(/\b9\.9\.9\.1$/);
     });
 
-    it("can show the p-values of the families", async () => {
+    it("shows for every family how much it makes, and whether it makes more or less of it itself", async () => {
         const page = await openReport(WhichStepsPage, study());
-        expect(text(chosen(page))).not.toContain("Typical peptide");
 
-        await page.get("[aria-label=p-values]").trigger("click");
-        expect(text(chosen(page))).toMatch(/Typical peptide .* times more, p . 0\.\d+, corrected p . 0\.\d+/);
-        expect(text(chosen(page))).toMatch(/We tested \d+ enzymes in the families at once/);
-        await page.get("[aria-label=p-values]").trigger("click");
-        expect(text(chosen(page))).not.toContain("Typical peptide");
+        expect(makers(page)).toEqual([
+            ["OscillospiraceaeF. prausnitzii", expect.stringMatching(/^[\d.]+% → [\d.]+%$/),
+                expect.stringMatching(/^[\d.]+% → [\d.]+% ?.* times more, clear$/)],
+            ["LachnospiraceaeA. hallii", expect.any(String), expect.stringMatching(/ times less, clear$/)]
+        ]);
+
+        await click(page, "Families");
+        expect(makers(page).map(([name]) => name)).toEqual(["Oscillospiraceae", "Lachnospiraceae"]);
+    });
+
+    it("names two species of a family, with the families that change clearly first", async () => {
+        const four = [PRAUSNITZII, 1, 2, 3].flatMap(species => peptides(3, PRAUSNITZII, EQUAL, SUGARS[0])
+            .map(peptide => ({ ...peptide, species: [species] })));
+        const page = await openReport(WhichStepsPage, studyOf(
+            peptides(60, PRAUSNITZII, EQUAL), peptides(60, HALLII, EQUAL), ...four.map(peptide => [peptide]),
+            peptides(5, HALLII, MORE, SUGARS[0]), ...SUGARS.slice(1).map(enzyme => peptides(5, HALLII, EQUAL, enzyme))
+        ));
+
+        const [clear, larger] = makers(page).map(([name]) => name);
+        expect(clear).toBe("LachnospiraceaeA. hallii");
+        expect(larger).toMatch(/^Oscillospiraceae.+and 2 others$/);
+    });
+
+    it("lets the user choose a step in the card too", async () => {
+        const page = await openReport(WhichStepsPage, study());
+        await chosen(page).get("[aria-haspopup=listbox]").trigger("click");
+        expect(page.findAll(".ui-menu__heading, [role=option]").map(text)).toEqual([
+            "Clearly changed", "caramel maker, 9.9.9.2", "syrup maker, 9.9.9.1", "No clear change", "9.9.9.3"
+        ]);
+
+        await page.findAll("[role=option]").at(-1)!.trigger("click");
+        await flushPromises();
+        expect(step(page)).toBe("9.9.9.3");
+        expect(page.get(".step-button[aria-pressed=true]").text()).toMatch(/^9\.9\.9\.3/);
+    });
+
+    it("marks a step that changes clearly in all microbes together, and in no family", async () => {
+        // Both families have too few peptides to test
+        const page = await openReport(WhichStepsPage, studyOf(
+            peptides(60, PRAUSNITZII, EQUAL), peptides(60, HALLII, EQUAL),
+            peptides(3, PRAUSNITZII, MORE, SUGARS[0]), peptides(3, HALLII, MORE, SUGARS[0]),
+            peptides(5, PRAUSNITZII, EQUAL, SUGARS[1]), peptides(5, HALLII, EQUAL, SUGARS[2])
+        ));
+
+        const grown = page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.1"))!;
+        expect(text(grown)).toContain("all microbes");
+        expect(grown.classes("step-button--more")).toBe(true);
+        expect(grown.classes("step-button--unsure")).toBe(false);
+        expect(stepAnswer(page)).toBe("Yes, there is clearly more");
+        expect(makers(page)[0].at(-1)).toBe("too little to test");
+    });
+
+    it("gives a step that only seems to change an open mark", async () => {
+        // Chance goes the other way in the second enzyme, so only both together change clearly
+        const UNSURE = [[100, 300, 200, 300, 700, 510], [310, 100, 200, 710, 300, 500]];
+        const page = await openReport(WhichStepsPage, studyOf(
+            peptides(150, PRAUSNITZII, EQUAL),
+            ...UNSURE.map((amounts, i) => peptides(5, PRAUSNITZII, amounts, SUGARS[i])), peptides(5, PRAUSNITZII, EQUAL, SUGARS[2])
+        ));
+
+        const unsureSteps = page.findAll(".step-button--unsure");
+        expect(unsureSteps.map(step => step.text().slice(0, 7)).sort()).toEqual(["9.9.9.1", "9.9.9.2"]);
+        expect(unsureSteps[0].find(".step-badge--unsure").exists()).toBe(true);
+        expect(stepAnswer(page)).toBe("It seems more, but that can be chance");
+        expect(chosen(page).find(".step-card__answer .step-badge--unsure").exists()).toBe(true);
+        expect(answer(page)).toBe("No step changes clearly on its own, but together they do.");
+        expect(facts(page)[1]).toBe("Steps that change: 0 of 3");
+        expect(text(page.get(".card-legend"))).toContain("seems to change, but can be chance");
+
+        await click(page, "KEGG map");
+        await loadMap(page);
+        expect(page.findAll(".kegg-map svg g.cursor-events rect").map(box => box.attributes("fill")))
+            .toContain("var(--ui-more-unsure)");
     });
 
     it("shows the map of KEGG on request, and when a drawing would miss too much", async () => {
@@ -162,7 +238,8 @@ describe("WhichStepsPage", () => {
 
         await click(page, "Drawn");
         await choosePathway(page, "Vitamins");
-        expect(answer(page)).toMatch(/^Vitamins: .*, not clearly different\. None of its 1 steps? changes clearly\.$/);
+        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Vitamins: /), "Steps that change: 0 of 1"]);
+        expect(page.find(".study-facts .change-mark").exists()).toBe(false);
         expect(page.find(".pathway-picture").exists()).toBe(false);
         expect(footer(page)).toBe("Scroll to zoom, and drag to move the map. KEGG gives too few of these enzymes a place "
             + "between two substances, so this is its own map. Not in the picture, because KEGG gives them no place: "
@@ -209,10 +286,10 @@ describe("WhichStepsPage", () => {
             peptides(5, PRAUSNITZII, MORE, ENERGY[0]), peptides(5, PRAUSNITZII, EQUAL, ENERGY[1]),
             peptides(5, PRAUSNITZII, MORE, ENERGY[2])
         ));
-        expect(answer(page)).toMatch(/^Energy from food: .* clearly more\. 2 of its 2 steps change clearly\.$/);
+        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Energy from food: /), "Steps that change: 2 of 2"]);
 
         await choosePathway(page, "Sugar for later, more");
-        expect(answer(page)).toMatch(/ 1 of its 3 steps changes clearly\.$/);
+        expect(facts(page)[1]).toBe("Steps that change: 1 of 3");
     });
 
     it("shows all steps on request, and forgets that with the next pathway", async () => {
@@ -273,8 +350,10 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, studyOf(
             peptides(60, BACTEROIDACEAE, EQUAL), ...SUGARS.map(enzyme => peptides(5, BACTEROIDACEAE, MORE, enzyme))
         ));
-        expect(page.findAll(".report-card__actions button").map(text)).toEqual(["Sugar for later, more", "Drawn", "KEGG map"]);
-        expect(chosen(page).findAll(".share-list li").map(text)).toEqual([expect.stringMatching(/^Bacteroidaceae/)]);
+        expect(page.findAll(".report-card__actions button").map(text)).toEqual([
+            "Sugar for later, more", "Drawn", "KEGG map", "", "", expect.stringMatching(/, 9\.9\.9\.1$/), ""
+        ]);
+        expect(makers(page).map(([name]) => name)).toEqual(["Bacteroidaceae"]);
     });
 
     it("has nothing to draw when the groups are too small, or without pathways", async () => {

@@ -51,7 +51,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from "vue";
-import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
+import type { Direction, ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import PathwayImageOverlay from "@/components/pathway/PathwayImageOverlay.vue";
 import PathwayInteractiveImage from "@/components/pathway/PathwayInteractiveImage.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
@@ -78,17 +78,20 @@ const height = computed(() => map.imageLoaded.value
 interface Area {
     info?: { ecNumbers?: { id: string }[] };
 }
-/** The enzymes of a box that are seen, those that change clearly first. */
+/** The enzymes of a box that are seen, those that change clearly first, and then those that seem to change. */
 const seenIn = ({ info }: Area): ShownEnzyme[] => (info?.ecNumbers ?? [])
     .flatMap(({ id }) => props.enzymes.get(id) ?? [])
-    .sort((a, b) => Number(b.isClear) - Number(a.isClear) || b.amount - a.amount);
+    .sort((a, b) => certainty(b) - certainty(a) || b.amount - a.amount);
+const certainty = ({ isClear, seems }: ShownEnzyme) => isClear ? 2 : seems ? 1 : 0;
 
 const areas = computed(() => map.rawAreas.value.map((area: Area) => {
     const seen = seenIn(area);
-    const colors = [
-        ...seen.some(({ more }) => more.length > 0) ? ["var(--ui-more)"] : [],
-        ...seen.some(({ less }) => less.length > 0) ? ["var(--ui-less)"] : []
-    ];
+    const colorsOf = (directionsOf: (enzyme: ShownEnzyme) => Direction[], suffix = "") => (["more", "less"] as const)
+        .filter(direction => seen.some(enzyme => directionsOf(enzyme).includes(direction)))
+        .map(direction => `var(--ui-${direction}${suffix})`);
+    const clear = colorsOf(({ directions }) => directions);
+    const unsure = colorsOf(({ seems }) => seems ? [seems] : [], "-unsure");
+    const colors = clear.length > 0 ? clear : unsure;
     return { ...area, colors: seen.length > 0 && colors.length === 0 ? ["var(--ui-border-strong)"] : colors };
 }));
 
@@ -109,5 +112,18 @@ const choose = (area?: Area) => {
 .kegg-map__image img {
     display: block;
     max-width: none;
+}
+
+/* A download has the whole map, also when the user looks at a part of it. The picture has two pixels for each of these. */
+.is-whole-figure .kegg-map {
+    height: 0 !important;
+}
+
+.is-whole-figure .kegg-map :deep(.interactive-image-container) {
+    overflow: visible;
+}
+
+.is-whole-figure .kegg-map :deep(.interactive-image-container > div) {
+    transform: scale(0.5) !important;
 }
 </style>

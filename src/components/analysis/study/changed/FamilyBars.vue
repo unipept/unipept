@@ -68,7 +68,7 @@ const barWidth = (count: number) => `calc(${count / largest.value} * (100% - 44p
 }
 
 .family-bars th:first-child {
-    width: 34%;
+    width: 178px;
     padding-right: 8px;
     overflow-wrap: anywhere;
 }
@@ -118,7 +118,8 @@ const barWidth = (count: number) => `calc(${count / largest.value} * (100% - 44p
 
 @media (max-width: 600px) {
     .family-bars th:first-child {
-        width: 120px;
+        width: 148px;
+        font-size: 13px !important;
     }
 }
 </style>

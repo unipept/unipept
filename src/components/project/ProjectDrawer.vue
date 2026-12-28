@@ -77,16 +77,19 @@ import ProjectDrawerItem from "@/components/project/ProjectDrawerItem.vue";
  * enough for their names, unless the user makes it small or the screen is narrow.
  */
 
-/** The pages that compare two groups: first the microbes, then what they do, and at last one question of the user. */
+/**
+ * The pages that compare two groups: first the microbes, then what they do, how alike the samples are, and at last one
+ * question of the user.
+ */
 const STUDY_PAGES = [
     { title: "Choose what to compare", icon: "mdi-swap-horizontal", to: { name: "mpaStudy" } },
     { title: "Overview", icon: "mdi-view-dashboard-outline", to: { name: "mpaStudyOverview" } },
     { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } },
-    { title: "How alike are the samples?", icon: "mdi-chart-scatter-plot", to: { name: "mpaStudyAlike" } },
     { title: "What changed?", icon: "mdi-swap-vertical", to: { name: "mpaStudyChanged" } },
     { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } },
     { title: "Who does what?", icon: "mdi-dots-grid", to: { name: "mpaStudyMakers" } },
     { title: "Which steps change?", icon: "mdi-transit-connection-variant", to: { name: "mpaStudySteps" } },
+    { title: "How alike are the samples?", icon: "mdi-chart-scatter-plot", to: { name: "mpaStudyAlike" } },
     { title: "Your own question", icon: "mdi-message-question-outline", to: { name: "mpaStudyQuestion" } }
 ];
 

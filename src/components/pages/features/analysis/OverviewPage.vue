@@ -2,14 +2,10 @@
     <study-page
         :title="title"
         sure-title="What does “clear” mean?"
+        :facts="facts"
     >
         <template #answer>
             <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
-            <template v-else-if="!taxa.isLoading.value">
-                <strong v-if="tested > 0">{{ pathwaysText }}</strong>
-                <template v-if="largest">{{ " " }}<taxon-gain :taxon="largest" shares /> of all microbes.</template>
-                <template v-else>{{ " " }}No {{ species.length > 0 ? "species" : "family" }} changes clearly.</template>
-            </template>
         </template>
 
         <pathways-missing />
@@ -21,34 +17,18 @@
             >
                 <template #answer>
                     <template v-if="!taxa.isLoading.value">
-                        {{ taxa.countText.value }}
-                        <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
+                        <template v-if="growth"><taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
                         <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
+                        <template v-if="!growth && !loss">
+                            {{ study.canTest
+                                ? `No ${species.length > 0 ? "species" : "family"} changes clearly.`
+                                : `${plural(species.length, "species", "species")} and ${plural(families.length, "family", "families")}.` }}
+                        </template>
                     </template>
                 </template>
                 <group-species
                     v-if="species.length > 0 && !taxa.isLoading.value"
                     :species="species"
-                />
-            </overview-card>
-            <overview-card
-                title="How alike are the samples?"
-                icon="mdi-chart-scatter-plot"
-                page="mpaStudyAlike"
-            >
-                <template #answer>
-                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
-                    <template v-else-if="!pairs">We know too few of the microbes.</template>
-                    <template v-else>
-                        Samples of different groups differ {{ percentText(pairs.different.middle) }}, samples of the same
-                        group {{ percentText(pairs.same.middle) }}. That
-                        {{ pairs.isClear ? "is more than chance" : "can be chance" }}.
-                    </template>
-                </template>
-                <pair-lanes
-                    v-if="pairs"
-                    :pairs="pairs"
-                    small
                 />
             </overview-card>
             <overview-card
@@ -119,9 +99,24 @@
                     :colors="taxonColors(steps.kind.value === 'species' ? species : families)"
                 />
             </overview-card>
+            <overview-card
+                title="How alike are the samples?"
+                icon="mdi-chart-scatter-plot"
+                page="mpaStudyAlike"
+            >
+                <template #answer>
+                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
+                    <template v-else-if="!pairs">We know too few of the microbes.</template>
+                    <template v-else>{{ groupsText(pairs) }}</template>
+                </template>
+                <pair-lanes
+                    v-if="pairs"
+                    :pairs="pairs"
+                    small
+                />
+            </overview-card>
         </div>
         <question-invitation v-if="study.canTest" />
-        <p class="overview-page__matches">{{ matchesText }}</p>
 
         <template #sure>
             At least 1.5 times more or less, and too rare to be chance. Every page first says how large a change is. Open
@@ -143,6 +138,7 @@ import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue"
 import SmallPathway from "@/components/analysis/study/overview/SmallPathway.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import QuestionInvitation from "@/components/analysis/study/question/QuestionInvitation.vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import { taxonColors } from "@/components/analysis/study/taxonColors";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
@@ -150,9 +146,8 @@ import useStudyMakers from "@/composables/study/useStudyMakers";
 import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
-import { changesText, percentText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changesText, groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
-import { reasonsSummary } from "@/logic/processors/study/ReasonWords";
 import { pairsOfSamples } from "@/logic/processors/study/SampleDifferences";
 import { sampleShares } from "@/logic/processors/study/StudyParts";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
@@ -180,7 +175,6 @@ const STEPS_SIZE = { width: 1250, height: 420 };
 const stepsDrawing = computed(() => steps.graph.value && steps.places.value.isEnough
     ? drawPathway(steps.graph.value, steps.enzymes.value, STEPS_SIZE)
     : undefined);
-const largest = computed(() => growth.value ?? loss.value);
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
 const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFamily(proteins.value)
@@ -189,12 +183,6 @@ const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFam
 
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
 const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
-const pathwaysText = computed(() => {
-    const clear = reasons.value.length;
-    return `${clear === 0 ? "None" : formatNumber(clear)} of the ${plural(tested.value, "pathway", "pathways")} `
-        + `${clear < 2 ? "changes" : "change"} clearly.`;
-});
-
 const reasonsText = computed(() => {
     if (!study.canTest) {
         return SMALL_GROUPS;
@@ -202,7 +190,8 @@ const reasonsText = computed(() => {
     if (study.lacksPathways) {
         return "The pathways could not be loaded.";
     }
-    return reasons.value.length > 0 ? reasonsSummary(reasons.value) : "No pathway changes clearly.";
+    return `${reasons.value.length > 0 ? formatNumber(reasons.value.length) : "No"} `
+        + `${reasons.value.length < 2 ? "pathway changes" : "pathways change"} clearly.`;
 });
 
 const pairs = computed(() => {
@@ -210,16 +199,20 @@ const pairs = computed(() => {
     return differences && pairsOfSamples(differences, study.firstSamples.length);
 });
 
-const matchesText = computed(() => {
-    const { study: analysed, parts, places } = study;
+const facts = computed((): StudyFact[] => {
+    const { study: analysed, parts, places, canTest } = study;
     if (!analysed || !parts) {
-        return "";
+        return [];
     }
     const matched = d3.mean(sampleShares(analysed.totals, analysed.measured, places[0], places[1]).averages)!;
-    const [first, second] = parts.microbes.averages;
-    return `We found a match for ${shareText(matched)} of the peptides. Microbes make ${shareText(first)} of the protein `
-        + `in ${study.firstGroup!.name} and ${shareText(second)} in ${study.secondGroup!.name}.`
-        + (Math.min(first, second) < 1 ? " The rest comes from animals and plants." : "");
+    return [
+        ...canTest && tested.value > 0
+            ? [{ title: "Pathways that change", value: `${formatNumber(reasons.value.length)} of ${formatNumber(tested.value)}` }]
+            : [],
+        ...canTest ? [{ title: "Functions that change", value: formatNumber(proteins.value.length) }] : [],
+        { title: "Protein from microbes", value: parts.microbes.averages.map(shareText).join(" → ") },
+        { title: "Peptides with a match", value: shareText(matched) }
+    ];
 });
 </script>
 
@@ -228,11 +221,5 @@ const matchesText = computed(() => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
     gap: 20px;
-}
-
-.overview-page__matches {
-    margin: 0 !important;
-    font-size: 14px;
-    color: var(--ui-text-muted);
 }
 </style>

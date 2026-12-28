@@ -5,26 +5,34 @@
         result="Every dot is a pair of samples. 0% means the same, 100% means nothing in common"
         :view="by"
     >
-        <template
-            v-if="hasPathways"
-            #actions="{ compact }"
-        >
+        <template #actions="{ compact }">
             <control-segments
+                v-if="hasPathways"
                 key="by"
                 v-model="by"
                 :items="[{ value: 'species', title: 'By species' }, { value: 'pathways', title: 'By pathways' }]"
                 :collapsed="compact"
                 aria-label="Compare the samples"
             />
+            <figure-download
+                key="download"
+                :figure="() => figure"
+                :name="`sample_differences_${by}`"
+            />
         </template>
-        <div class="pairs-card__lanes">
+        <div
+            ref="figure"
+            class="pairs-card__lanes"
+        >
             <pair-lanes :pairs="pairs" />
         </div>
     </report-card>
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from "vue";
 import PairLanes from "@/components/analysis/study/alike/PairLanes.vue";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import type { PairsPerKind, StudyDifferences } from "@/logic/processors/study/SampleDifferences";
@@ -37,6 +45,8 @@ defineProps<{
 
 /** What the samples are compared by. */
 const by = defineModel<keyof StudyDifferences>("by", { required: true });
+
+const figure = useTemplateRef("figure");
 </script>
 
 <style scoped>

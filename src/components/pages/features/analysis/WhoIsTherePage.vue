@@ -1,17 +1,12 @@
 <template>
-    <study-page title="Who is there?">
+    <study-page
+        title="Who is there?"
+        :facts="facts"
+    >
         <template #answer>
-            <template v-if="!taxa.isLoading.value">
-                <strong>{{ taxa.countText.value }}</strong>
-                <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" shares /> of all microbes.</template>
-                <template v-if="loss">
-                    {{ " " }}<taxon-gain :taxon="loss" shares />{{ growth ? "." : " of all microbes." }}
-                </template>
-                <template v-if="!growth && !loss">
-                    {{ " " }}{{ study.canTest
-                        ? `No ${species.length > 0 ? "species" : "family"} changes clearly.`
-                        : "The groups are too small to tell which changes are clear." }}
-                </template>
+            <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
+            <template v-else-if="!taxa.isLoading.value && !growth && !loss">
+                No {{ species.length > 0 ? "species" : "family" }} changes clearly.
             </template>
         </template>
 
@@ -31,11 +26,18 @@
             Looking up the names…
         </p>
         <template v-else>
+            <all-organisms-card
+                v-if="tree && tree.children.length > 0"
+                :tree="tree"
+                @show="showInTable"
+            />
             <taxa-card
                 v-if="species.length + families.length > 0"
                 v-model:rank="rank"
+                v-model:search="search"
                 :taxa="ofRank.taxa.value"
                 :parts-of="taxa.partsOf"
+                :lineage-of="lineageOf"
                 :is-loading="ofRank.isLoading.value"
             />
             <animals-and-plants-card
@@ -53,16 +55,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import * as d3 from "d3";
+import { computed, nextTick, ref } from "vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
+import AllOrganismsCard from "@/components/analysis/study/who/AllOrganismsCard.vue";
 import AnimalsAndPlantsCard from "@/components/analysis/study/who/AnimalsAndPlantsCard.vue";
-import type { TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
 import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
-import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
+import useOrganismTree from "@/composables/study/useOrganismTree";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
+import { gainText, shareText, shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { TREE_RANKS } from "@/logic/processors/study/OrganismTree";
+import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** The microbes in the samples of both groups at the rank that the user chooses, and which of them there is more or less of. */
@@ -72,6 +80,18 @@ const study = useStudyStore();
 const taxa = useStudyTaxa();
 const { species, families, growth, loss } = taxa;
 
+const facts = computed((): StudyFact[] => taxa.isLoading.value ? [] : [
+    { title: "Species", value: formatNumber(species.value.length) },
+    { title: "Families", value: formatNumber(families.value.length) },
+    ...[growth.value, loss.value].flatMap(taxon => taxon ? [{
+        title: gainText(taxon.averages).replace(/^./, first => first.toUpperCase()),
+        value: shortName(taxon.name),
+        note: taxon.averages.map(shareText).join(" → "),
+        isMore: taxon === growth.value,
+        isSpecies: taxon.kind === "species"
+    }] : [])
+]);
+
 const chosenRank = ref<TaxonRank>();
 /** The species, or the families when no species is known, until the user chooses. */
 const rank = computed({
@@ -80,14 +100,28 @@ const rank = computed({
 });
 const ofRank = useTaxaOfRank(() => rank.value, taxa);
 
-/** The species, and the families of which no species is known. */
+const tree = useOrganismTree();
+/** What the user looks for in the table. */
+const search = ref("");
+const lineageOf = ({ id }: ShownTaxon) => [NcbiRank.Domain, ...TREE_RANKS]
+    .map(rank => taxa.taxonAt(id, rank as NcbiRank))
+    .filter(higher => higher !== 0 && higher !== id)
+    .map(taxa.nameOf);
+const showInTable = async (rankInTable: TaxonRank, name: string) => {
+    rank.value = rankInTable;
+    search.value = name;
+    await nextTick();
+    document.getElementById("microbes")?.scrollIntoView();
+};
+
+/** The species, and the families of which no species is known. The largest one comes first. */
 const animalsAndPlants = computed(() => {
     const { species = [], families = [] } = study.parts?.animalsAndPlants ?? {};
     const known = new Set(species.map(({ id }) => taxa.taxonAt(id, NcbiRank.Family)));
-    return [
+    return d3.sort([
         ...species.map(part => ({ ...part, isSpecies: true })),
         ...families.filter(({ id }) => !known.has(id)).map(part => ({ ...part, isSpecies: false }))
-    ].map(part => ({ ...part, name: taxa.nameOf(part.id) }));
+    ], ({ averages }) => -d3.sum(averages)).map(part => ({ ...part, name: taxa.nameOf(part.id) }));
 });
 
 const samplesWithoutMicrobes = computed(() => {

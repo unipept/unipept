@@ -4,9 +4,9 @@ import { createPinia, setActivePinia } from "pinia";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import { openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
+import { facts, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import {
-    BACTEROIDACEAE, click, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, studyOf, text
+    BACTEROIDACEAE, click, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, shareRows, studyOf, text
 } from "../../../../../tests/unit/studyReport";
 import WhoDoesWhatPage from "./WhoDoesWhatPage.vue";
 
@@ -37,7 +37,7 @@ const rows = (page: Page) => page.findAll(".study-table tbody tr").filter(row =>
 ]);
 const columns = (page: Page) => page.findAll(".study-table thead th").map(text);
 const details = (page: Page) => page.get(".detail-columns");
-const listed = (page: Page) => details(page).findAll(".share-list li").map(text);
+const listed = (page: Page) => shareRows(details(page));
 
 describe("WhoDoesWhatPage", () => {
     beforeEach(() => {
@@ -51,13 +51,15 @@ describe("WhoDoesWhatPage", () => {
     it("tells who is behind most of the changes, and how much each species makes", async () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
-        expect(answer(page)).toBe("F. prausnitzii makes 100% of what was added. A. hallii made 100% of what was lost.");
-        expect(page.findAll(".study-page__answer em")).toHaveLength(2);
+        expect(facts(page)).toEqual([
+            "Largest part of what was added: F. prausnitzii 100% of it", "Largest part of what was lost: A. hallii 100% of it"
+        ]);
+        expect(page.findAll(".study-facts em")).toHaveLength(2);
         expect(columns(page))
             .toEqual(["Pathway", "F. prausnitzii33% → 54%", "A. hallii54% → 33%", "All microbes together"]);
         expect(rows(page)).toEqual([
-            ["Sugar for later", "1.9% → 20%, clear", "0.19% → 0.20%, not clear", "2.1% → 20%9.7 times more, clear"],
-            ["Energy from food", "–", "28% → 6.0%, clear", "28% → 6.0%4.7 times less, clear"]
+            ["Energy from food", "–", "28% → 6.0%, clear", "28% → 6.0%4.7 times less, clear"],
+            ["Sugar for later", "1.9% → 20%, clear", "0.19% → 0.20%, not clear", "2.1% → 20%9.7 times more, clear"]
         ]);
         expect(text(page.get(".study-page__sure"))).toContain("We tested every species with every pathway: 3 pairs, "
             + "of which 2 change clearly.");
@@ -66,8 +68,8 @@ describe("WhoDoesWhatPage", () => {
     it("gives the largest circle of a row the same size, and a colour to clear changes only", async () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
-        const [first] = page.findAll(".study-table tbody tr");
-        const [grown, small] = first.findAll("svg.maker-discs");
+        const row = page.findAll(".study-table tbody tr").at(-1)!;
+        const [grown, small] = row.findAll("svg.maker-discs");
         expect(grown.classes()).toContain("maker-discs--more");
         expect(small.classes()).toEqual(["maker-discs"]);
         const radii = (svg: typeof grown) => svg.findAll("circle").map(circle => Number(circle.attributes("r")));
@@ -100,14 +102,14 @@ describe("WhoDoesWhatPage", () => {
 
         await toggleDetails(page, "Energy from food");
         expect(openedDetails(page)).toEqual(["Energy from food"]);
-        expect(text(details(page))).toContain("We tested 2 pathways at once.");
+        expect(text(details(page))).toContain("Corrected for 2 pathways");
         expect(listed(page)).toEqual(["A. hallii 28% → 6.0%"]);
         // The details are below the row of the pathway itself
-        expect(page.findAll(".study-table tbody tr").at(-1)!.find(".detail-columns").exists()).toBe(true);
+        expect(page.get(".study-table__open .study-table__name").text()).toBe("Energy from food");
 
         await toggleDetails(page, "Anaerobutyricum hallii");
         expect(openedDetails(page)).toEqual(["Anaerobutyricum hallii"]);
-        expect(text(details(page))).toContain("We tested 2 species at once.");
+        expect(text(details(page))).toContain("Corrected for 2 species");
         expect(listed(page)).toEqual(["Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"]);
         // The details are below the name in the head of the table
         expect(page.findAll(".study-table tbody tr")[0].find(".detail-columns").exists()).toBe(true);
@@ -117,7 +119,7 @@ describe("WhoDoesWhatPage", () => {
         await click(page, "Families");
         await vi.waitFor(() => expect(columns(page)[1]).toContain("ceae"));
         await toggleDetails(page, "Lachnospiraceae");
-        expect(text(details(page))).toContain("We tested 2 families at once.");
+        expect(text(details(page))).toContain("Corrected for 2 families");
         expect(listed(page))
             .toEqual(["A. hallii 54% → 33%", "Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"]);
         await toggleDetails(page, "Energy from food");
@@ -137,7 +139,6 @@ describe("WhoDoesWhatPage", () => {
         expect(rows(page).map(([pathway]) => pathway))
             .toEqual(["Sugar for later", "Vitaminsand 1 other pathway"]);
         await toggleDetails(page, "Sugar for later");
-        expect(details(page).text()).not.toContain("less than 1.5 times");
         expect(details(page).text()).not.toContain("Pathways with the same proteins");
         await toggleDetails(page, "Vitamins");
         expect(text(details(page))).toContain("Pathways with the same proteinsMore vitamins");
@@ -163,8 +164,8 @@ describe("WhoDoesWhatPage", () => {
             ...SUGARS.map(enzyme => peptides(5, BACTEROIDACEAE, [20, 21, 19, 200, 210, 190], enzyme))
         ));
 
-        expect(answer(page)).toBe("Bacteroidaceae makes 100% of what was added.");
-        expect(page.find(".study-page__answer em").exists()).toBe(false);
+        expect(facts(page)).toEqual(["Largest part of what was added: Bacteroidaceae 100% of it"]);
+        expect(page.find(".study-facts em").exists()).toBe(false);
         expect(page.findAll("button").map(button => button.text())).not.toContain("Species");
         expect(columns(page)[1]).toContain("Bacteroidaceae");
     });
@@ -176,8 +177,8 @@ describe("WhoDoesWhatPage", () => {
             ...ENERGY.map(enzyme => peptides(5, HALLII, EQUAL, enzyme))
         ));
 
-        expect(answer(page)).toBe("Unknown species of Bacteroidaceae make 100% of what was added.");
-        expect(page.find(".study-page__answer em").exists()).toBe(false);
+        expect(facts(page)).toEqual(["Largest part of what was added: Unknown species of Bacteroidaceae 100% of it"]);
+        expect(page.find(".study-facts em").exists()).toBe(false);
         expect(rows(page)).toEqual([["Sugar for later", "–", "2.2% → 18%", "2.2% → 18%8.4 times more, clear"]]);
         expect(text(page.get(".study-page__sure"))).toContain("We tested every species with every pathway: 1 pair, of which 0");
 

@@ -4,8 +4,7 @@
             <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
             <template v-else-if="familyCount === 0">We know too few of the microbes to test anything.</template>
             <template v-else>
-                One question is much easier to answer than thousands. If you ask one thing, a smaller change is enough to
-                prove it.
+                If you ask one thing, a smaller change is enough to prove it.
             </template>
         </template>
 

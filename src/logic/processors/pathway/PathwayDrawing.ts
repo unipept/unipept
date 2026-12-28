@@ -51,6 +51,9 @@ const PART_GAP = 40;
 const MAX_STEPS = 14;
 const MAX_TRIES = 27;
 
+/** How much wider everything can become to fill the width. */
+const MAX_STRETCH = 1.5;
+
 interface DrawingSize {
     width: number;
     height: number;
@@ -59,12 +62,13 @@ interface DrawingSize {
 /**
  * Draws a pathway with the enzymes that are seen.
  *
- * @param size the drawing is not wider, unless one part does not fit, and with the main steps it is not higher either
+ * @param size the drawing is not wider, unless one part does not fit, and with the main steps it is not higher either.
+ *     When it is filled, a drawing that is less wide becomes wider
  * @param all draws all steps that are seen. Without it, these are the most important ones that fit
  * @returns nothing when none of the enzymes of the pathway is seen
  */
 export function drawPathway(
-    graph: PathwayGraph, amounts: Map<string, EnzymeAmount>, size: DrawingSize, all = false
+    graph: PathwayGraph, amounts: Map<string, EnzymeAmount>, size: DrawingSize & { isFilled?: boolean }, all = false
 ): PathwayDrawing | undefined {
     const perEnzyme: StepsPerEnzyme = d3.group(seenSteps(graph, amounts), ({ enzyme }) => enzyme);
     if (perEnzyme.size === 0) {
@@ -76,9 +80,10 @@ export function drawPathway(
     const drafts = d3.range(connecting.length, -1, -1).map(count => [...steps, ...connecting.slice(0, count)]);
     const drawn = all ? drafts[0] : drafts.find(own => fits(arrange(graph, own, size, true), size)) ?? steps;
     const parts = arrange(graph, drawn, size);
+    // The last improvements can make it a bit wider
+    const best = all || fits(parts, size) ? parts : arrange(graph, drawn, size, true);
     return {
-        // The last improvements can make it a bit wider
-        ...toDrawing(all || fits(parts, size) ? parts : arrange(graph, drawn, size, true)),
+        ...toDrawing(size.isFilled ? widened(best, size.width) : best),
         shown: steps.length,
         seen: perEnzyme.size
     };
@@ -132,6 +137,21 @@ const sizeOf = (parts: PlacedPart[]): DrawingSize => ({
 function fits(parts: PlacedPart[], { width, height }: DrawingSize): boolean {
     const own = sizeOf(parts);
     return own.width <= width && own.height <= height;
+}
+
+/** Makes the boxes and the distances between them wider, until the drawing has this width. */
+function widened(parts: PlacedPart[], width: number): PlacedPart[] {
+    const stretch = Math.min(MAX_STRETCH, Math.max(1, width / sizeOf(parts).width));
+    return parts.map(({ part, x, y }) => ({
+        x: stretch * x,
+        y,
+        part: {
+            ...part,
+            width: stretch * part.width,
+            nodes: part.nodes.map(node => ({ ...node, x: stretch * node.x, width: stretch * node.width })),
+            wires: part.wires.map(wire => ({ ...wire, path: wire.path.map(node => ({ ...node, x: stretch * node.x })) }))
+        }
+    }));
 }
 
 function toDrawing(parts: PlacedPart[]) {

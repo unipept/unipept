@@ -7,6 +7,7 @@
                     v-for="{ id, name } of columns"
                     :key="id"
                     scope="col"
+                    :title="name"
                 >
                     <component :is="kind === 'species' ? 'em' : 'span'">{{ shortName(name) }}</component>
                 </th>
@@ -38,7 +39,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
-import { makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
+import { mainMakers, makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { shortName } from "@/logic/processors/study/ChangeWords";
@@ -52,9 +53,10 @@ const props = defineProps<{
 }>();
 
 const ROWS = 3;
-const COLUMNS = 4;
-const columns = computed(() => props.microbes.slice(0, COLUMNS));
-const table = computed(() => makerRows(props.pathways.slice(0, ROWS), props.kind, columns.value));
+const COLUMNS = 3;
+const rows = computed(() => props.pathways.slice(0, ROWS));
+const columns = computed(() => mainMakers(rows.value, props.kind, props.microbes).slice(0, COLUMNS));
+const table = computed(() => makerRows(rows.value, props.kind, columns.value));
 </script>
 
 <style scoped>
@@ -89,6 +91,7 @@ const table = computed(() => makerRows(props.pathways.slice(0, ROWS), props.kind
     font-size: 13px !important;
     font-weight: 400;
     vertical-align: bottom;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 </style>

@@ -1,26 +1,29 @@
 <template>
     <detail-columns>
-        <sample-details :shares="taxon">
-            <p>Part of all microbes.</p>
+        <sample-details
+            :shares="taxon"
+            :change="taxon.change"
+        >
+            Part of all microbes.
         </sample-details>
-        <div v-if="isSpecies(taxon)">
-            <h3>How do we know?</h3>
-            <p>
-                {{ plural(taxon.ownPeptides, "peptide matches", "peptides match") }} only this species. What it can be:
-                {{ identityText(taxon.ownPeptides).toLowerCase() }}.
-            </p>
-        </div>
-        <div v-else-if="members.length > 0">
-            <h3>Its {{ membersName }}</h3>
+        <detail-block
+            v-if="isSpecies(taxon)"
+            title="Is it really this species?"
+            :facts="[{ name: 'Peptides of this species only', value: formatNumber(taxon.ownPeptides) }]"
+        >
+            <template #answer>{{ identityText(taxon.ownPeptides) }}</template>
+            <template #note>The more peptides match no other species, the more certain it is.</template>
+        </detail-block>
+        <detail-block
+            v-else
+            :title="`Which ${membersName} are in it?`"
+        >
             <share-list
+                v-if="members.length > 0"
                 :items="members"
-                rest="smaller ones"
             />
-        </div>
-        <div v-else>
-            <h3>Its {{ membersName }}</h3>
-            <p>We see this {{ RANK_NAMES[taxon.kind].one }}, but not which of its {{ membersName }} there are.</p>
-        </div>
+            <p v-else>We see this {{ RANK_NAMES[taxon.kind].one }}, but not which of its {{ membersName }} there are.</p>
+        </detail-block>
         <slot />
         <chance-details
             :change="taxon.change"
@@ -32,13 +35,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
+import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
 import { isSpecies, RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { identityText, shortName } from "@/logic/processors/study/ChangeWords";
-import { plural } from "@/logic/utils/Formatting";
+import { formatNumber } from "@/logic/utils/Formatting";
 
 /** The details of a species, or of a taxon of another rank. A page can add blocks to them. */
 const props = defineProps<{

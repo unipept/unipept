@@ -1,5 +1,4 @@
 import * as d3 from "d3";
-import { plural } from "@/logic/utils/Formatting";
 import type { Contribution, PathwayReason, Reason } from "./PathwayReasons";
 
 /** A microbe is only named when it adds at least this share of the change. */
@@ -37,27 +36,17 @@ export function mainMicrobes({ averages, contributions }: PathwayReason): Partia
     return { number: largest("number"), making: largest("making") };
 }
 
-/** How often each reason is the larger one, for example "In 4 of them, the same microbes make more or less." */
-export function reasonsSummary(reasons: Pick<PathwayReason, "reason">[]): string {
-    const all = reasons.length;
-    const counts = [
-        { reason: "making", text: "the same microbes make more or less" },
-        { reason: "number", text: "there are more or fewer of the microbes" },
-        { reason: "both", text: "it is both at once" },
-        { reason: undefined, text: "we cannot tell which reason is larger" }
-    ].map(({ reason, text }) => ({ text, count: reasons.filter(one => one.reason === reason).length }))
-        .filter(({ count }) => count > 0);
-    const where = (count: number, place: number) => {
-        if (count === all) {
-            return all === 1 ? "There" : "In all of them";
-        }
-        if (place === 0) {
-            return `In ${count} of them`;
-        }
-        return place === counts.length - 1 ? `In the other ${count === 1 ? "one" : count}` : `In ${count}`;
-    };
-    return [
-        `${plural(all, "pathway changes", "pathways change")} clearly.`,
-        ...counts.map(({ text, count }, place) => `${where(count, place)}, ${text}.`)
-    ].join(" ");
-}
+/** The reasons, with what they mean. Without a reason, we do not know which one is larger. */
+const REASONS: { reason: PathwayReason["reason"], title: string }[] = [
+    { reason: "making", title: "The same microbes make more or less" },
+    { reason: "number", title: "More or fewer of the microbes" },
+    { reason: "both", title: "Both at once" },
+    { reason: undefined, title: "We cannot tell" }
+];
+
+/** For every reason the number of pathways that change because of it, and how many of these go up. */
+export const reasonCounts = (reasons: Pick<PathwayReason, "reason" | "change">[]) =>
+    REASONS.map(({ reason, title }) => {
+        const changes = reasons.filter(one => one.reason === reason);
+        return { title, all: changes.length, more: changes.filter(({ change }) => change > 0).length };
+    });

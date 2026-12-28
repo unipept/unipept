@@ -15,12 +15,22 @@ import { formatNumber, proteinCount } from "@/logic/utils/Formatting";
 const props = defineProps<{
     /** The taxonomic tree, where the count of a node is the number of matched proteins. */
     ncbiRoot: DataNodeLike;
+    /** Changes the settings, for example when the counts are something else than proteins. */
+    configure?: (settings: IcicleSettings) => void;
+}>();
+
+const emit = defineEmits<{
+    /** The taxon that the user zooms in or out to. */
+    zoom: [id: number];
 }>();
 
 const visualization = useTemplateRef<HTMLDivElement>("visualization");
 const icicle = shallowRef<UnipeptIcicle>();
 
 const svg = computed(() => icicle.value?.element.querySelector<SVGSVGElement>(":scope > svg") ?? undefined);
+
+/** The taxon that is the root now. */
+let root: number | undefined;
 
 const draw = () => {
     icicle.value?.destroy();
@@ -44,15 +54,36 @@ const draw = () => {
     settings.levelsName = "ranks";
     settings.getSecondaryLabel = secondaryLabel;
     settings.colorPalette = useDataColors();
+    settings.rerootCallback = (node, { kind }) => {
+        if (kind === "node") {
+            root = node.id;
+            emit("zoom", node.id);
+        }
+    };
+    props.configure?.(settings);
 
     icicle.value = new UnipeptIcicle(visualization.value, props.ncbiRoot, settings);
 };
 
-const reset = () => icicle.value?.reset();
+const reset = () => {
+    icicle.value?.reset();
+    root = props.ncbiRoot.id;
+    emit("zoom", props.ncbiRoot.id!);
+};
+
+/** With other settings, the user still sees the same taxon. */
+const redraw = () => {
+    const last = root;
+    draw();
+    if (last !== undefined) {
+        icicle.value?.reroot(last);
+    }
+};
 
 defineExpose({ image: svg, reset });
 
 watch(() => props.ncbiRoot, draw);
+watch(() => props.configure, redraw);
 onMounted(draw);
 onBeforeUnmount(() => icicle.value?.destroy());
 </script>

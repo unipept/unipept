@@ -23,8 +23,16 @@
                 :height="height"
                 rx="8"
                 :class="['small-pathway__step', {
-                    'small-pathway__step--clear': enzyme?.isClear, 'small-pathway__step--unseen': !isSeen
+                    'small-pathway__step--more': enzyme?.directions.includes('more') || enzyme?.seems === 'more',
+                    'small-pathway__step--less': enzyme?.directions.includes('less') || enzyme?.seems === 'less',
+                    'small-pathway__step--unsure': enzyme?.seems,
+                    'small-pathway__step--unseen': !isSeen
                 }]"
+            />
+            <path
+                v-if="enzyme?.directions.length === 2"
+                :d="`M${width} 8V${height - 8}a8 8 0 0 1 -8 8H8`"
+                class="small-pathway__other-side"
             />
             <template v-if="enzyme">
                 <rect
@@ -36,9 +44,14 @@
                     class="small-pathway__substance"
                 />
                 <path
-                    v-if="enzyme.isClear"
-                    :d="enzyme.more.length > 0 ? 'M156 10l12 20h-24Z' : 'M156 30l12 -20h-24Z'"
-                    :class="enzyme.more.length > 0 ? 'small-pathway__more' : 'small-pathway__less'"
+                    v-if="enzyme.directions.includes('more')"
+                    d="M156 10l12 20h-24Z"
+                    class="small-pathway__more"
+                />
+                <path
+                    v-if="enzyme.directions.includes('less')"
+                    :d="enzyme.directions.length === 2 ? 'M128 30l12 -20h-24Z' : 'M156 30l12 -20h-24Z'"
+                    class="small-pathway__less"
                 />
                 <rect
                     v-for="(part, j) of bars"
@@ -107,9 +120,28 @@ const steps = computed(() => {
     stroke-width: 2;
 }
 
-.small-pathway__step--clear {
-    stroke: var(--ui-text-muted);
-    stroke-width: 3;
+.small-pathway__step--more,
+.small-pathway__step--less,
+.small-pathway .small-pathway__other-side {
+    stroke-width: 6;
+}
+
+.small-pathway__step--less,
+.small-pathway .small-pathway__other-side {
+    stroke: var(--ui-less);
+}
+
+.small-pathway__step--more {
+    stroke: var(--ui-more);
+}
+
+.small-pathway .small-pathway__other-side {
+    fill: none;
+}
+
+.small-pathway__step--unsure {
+    stroke-width: 4;
+    stroke-dasharray: 10 7;
 }
 
 .small-pathway__step--unseen {

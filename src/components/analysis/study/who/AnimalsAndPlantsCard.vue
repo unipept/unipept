@@ -4,32 +4,62 @@
         title="Animals and plants"
         result="Part of the whole sample"
     >
-        <card-legend groups />
-        <sample-heatmap :rows="rows" />
+        <template #actions>
+            <figure-download
+                key="download"
+                :figure="() => figure"
+                name="animals_and_plants"
+            />
+            <table-download
+                key="table"
+                :table="() => taxaTable(animalsAndPlants, 'the whole sample', study)"
+                name="animals_and_plants"
+            />
+        </template>
+        <div ref="figure">
+            <card-legend groups />
+            <sample-heatmap :rows="rows" />
+        </div>
+        <list-pager
+            v-model="page"
+            :total="animalsAndPlants.length"
+            :size="ROWS"
+            rows="animals and plants"
+        />
         <template #footer>
-            These are no microbes, but for example the host and its food. All other cards leave them out. Everything else
+            These are no microbes, but for example the host and its food. The cards about microbes leave them out. Everything else
             counts as a microbe: bacteria, archaea, viruses, fungi, algae and other single cells.
         </template>
     </report-card>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
+import ListPager from "@/components/analysis/study/ListPager.vue";
 import SampleHeatmap from "@/components/analysis/study/who/SampleHeatmap.vue";
+import { taxaTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
+import { usePage } from "@/composables/useShownRows";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
 /** How much of every sample comes from microbes, and how much from each animal and plant. */
 const props = defineProps<{
+    /** The largest one first. */
     animalsAndPlants: (TaxonPart & { name: string, isSpecies: boolean })[];
 }>();
 
 const study = useStudyStore();
+const figure = useTemplateRef("figure");
 
+/** The number of animals and plants on a page, below the microbes. */
+const ROWS = 10;
+const { page, shown } = usePage(computed(() => props.animalsAndPlants), () => ROWS);
 const rows = computed(() => [
     { ...study.parts!.microbes, id: 0, name: "All microbes", isSpecies: false },
-    ...props.animalsAndPlants
+    ...shown.value
 ].map(({ id, name, isSpecies, first, second }) => ({ id, name, isSpecies, shares: [...first, ...second] })));
 </script>
