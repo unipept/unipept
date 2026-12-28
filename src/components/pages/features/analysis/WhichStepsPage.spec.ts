@@ -44,7 +44,7 @@ const study = () => studyOf(
 
 const answer = (page: Page) => text(page.get(".study-page__answer"));
 const steps = (page: Page) => page.findAll(".step-button").map(text).sort();
-const chosen = (page: Page) => page.get("[aria-label='Chosen step']");
+const chosen = (page: Page) => page.get("[aria-labelledby=step]");
 /** The name and the number of the chosen step. */
 const step = (page: Page) => chosen(page).get(".report-card__result").text();
 const footer = (page: Page) => text(page.get(".report-card__footer"));
@@ -84,8 +84,8 @@ describe("WhichStepsPage", () => {
         expect(page.findAll(".pathway-picture__substance").map(text).sort())
             .toEqual(["Caramel", "Paste", "Starch", "Sugar", "Syrup"]);
         expect(page.get(".pathway-picture__unseen").text()).toBe("5.5.5.5");
-        expect(text(page.get(".steps-card__legend"))).toContain("a step that we did not see");
-        expect(footer(page)).toBe("The longer the bar, the more protein. These are all 3 steps that we saw.");
+        expect(text(page.get(".card-legend"))).toContain("a step that we did not see");
+        expect(footer(page)).toBe("These are all 3 steps that we saw.");
     });
 
     it("gives a bar the colours of the species, and grey for what is unknown", async () => {
@@ -95,12 +95,12 @@ describe("WhichStepsPage", () => {
 
         expect(bars("9.9.9.2")).toEqual([["--ui-taxon-1", "--ui-taxon-2"], ["--ui-taxon-1", "--ui-taxon-2"]]);
         expect(bars("9.9.9.3")).toEqual([["--ui-taxon-other"], ["--ui-taxon-other"]]);
-        const legend = () => page.findAll(".steps-card__legend li").slice(0, 3).map(text);
+        const legend = () => page.findAll(".card-legend li").slice(0, 3).map(text);
         expect(legend()).toEqual(["A. hallii", "F. prausnitzii", "other or unknown"]);
 
         await click(page, "Families");
         expect(bars("9.9.9.3")).toEqual([["--ui-taxon-1"], ["--ui-taxon-1"]]);
-        expect(legend()).toEqual(["Lachnospiraceae", "Oscillospiraceae", "Upper bar: Healthy. Lower bar: Ill."]);
+        expect(legend()).toEqual(["Lachnospiraceae", "Oscillospiraceae", "clearly more or less in a family"]);
     });
 
     it("tells more about the largest clear step, and then about the one that the user chooses", async () => {
@@ -146,10 +146,10 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, study());
         expect(text(chosen(page))).not.toContain("Typical peptide");
 
-        await click(page, "Show p-values");
+        await page.get("[aria-label=p-values]").trigger("click");
         expect(text(chosen(page))).toMatch(/Typical peptide .* times more, p . 0\.\d+, corrected p . 0\.\d+/);
         expect(text(chosen(page))).toMatch(/We tested \d+ enzymes in the families at once/);
-        await click(page, "Hide p-values");
+        await page.get("[aria-label=p-values]").trigger("click");
         expect(text(chosen(page))).not.toContain("Typical peptide");
     });
 
@@ -190,8 +190,8 @@ describe("WhichStepsPage", () => {
         await choosePathway(page, "Energy from food");
 
         expect(steps(page)).toHaveLength(2);
-        expect(page.get(".steps-card__legend li").text()).toBe("A. hallii");
-        expect(page.findAll(".steps-card__legend li").map(text)).not.toContain("F. prausnitzii");
+        expect(page.get(".card-legend li").text()).toBe("A. hallii");
+        expect(page.findAll(".card-legend li").map(text)).not.toContain("F. prausnitzii");
         expect(step(page)).toContain("8.8.8.");
         expect(footer(page)).toContain("Not in the picture, because KEGG gives it no place: acid burner (8.8.8.2).");
     });
@@ -240,11 +240,11 @@ describe("WhichStepsPage", () => {
         vi.mocked(useOntologyStore().updateEcOntology).mockReturnValue(new Promise(resolve => open = resolve));
         const page = await openReport(WhichStepsPage, study());
         expect(page.find("[aria-label='Loading the steps']").exists()).toBe(true);
-        expect(page.find("[aria-label='Chosen step']").exists()).toBe(false);
+        expect(page.find("[aria-labelledby=step]").exists()).toBe(false);
 
         open();
         await flushPromises();
-        expect(page.find("[aria-label='Chosen step']").exists()).toBe(true);
+        expect(page.find("[aria-labelledby=step]").exists()).toBe(true);
     });
 
     it("lists the pathways that change clearly first", async () => {
@@ -262,7 +262,7 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, study());
 
         expect(page.get("[role=alert]").text()).toContain("The steps of this pathway could not be loaded.");
-        expect(page.find("[aria-label='Chosen step']").exists()).toBe(false);
+        expect(page.find("[aria-labelledby=step]").exists()).toBe(false);
         await click(page, "Try again");
         expect(page.find("[role=alert]").exists()).toBe(false);
         expect(steps(page)).toHaveLength(3);

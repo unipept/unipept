@@ -1,9 +1,9 @@
 <template>
     <report-card
         id="step"
-        title="The chosen step"
+        title="Chosen step"
         :result="name === enzyme.number ? name : `${name}, EC ${enzyme.number}`"
-        aria-label="Chosen step"
+        aria-labelledby="step"
         aria-live="polite"
     >
         <div class="step-card">

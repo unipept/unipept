@@ -54,6 +54,16 @@ export async function choose(page: Page, title: string) {
     await flushPromises();
 }
 
+/** Opens or closes details, with the arrow that has this name. */
+export async function toggleDetails(page: Page, name: string) {
+    await page.get(`button[aria-expanded][aria-label="Details of ${name}"]`).trigger("click");
+    await flushPromises();
+}
+
+/** The names of the rows and columns of the tables that have their details open. */
+export const openedDetails = (page: Page) => page.findAll("table button[aria-expanded=true]")
+    .map(button => button.attributes("aria-label")!.replace("Details of ", ""));
+
 /** Types in the field with the given label. */
 export async function type(page: Page, label: string, text: string) {
     await page.get(`input[aria-label="${label}"]`).setValue(text);

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { h, nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import { click, text } from "../../../../../tests/unit/studyReport";
-import mountComponent, { choose, type Page } from "../../../../../tests/unit/mountComponent";
+import mountComponent, { choose, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import { DEFAULT_ANALYSIS_CONFIG } from "@/store/AnalysisConfig";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import MakersCard from "./MakersCard.vue";
@@ -56,7 +56,7 @@ describe("MakersCard", () => {
     it("shows the six largest species, and tells that there are more", async () => {
         const { page } = await mount({});
 
-        expect(page.findAll("thead button").map(text))
+        expect(page.findAll("thead em").map(text))
             .toEqual(["Species 1", "Species 2", "Species 3", "Species 4", "Species 5", "Species 6"]);
         expect(text(page.get(".report-card__footer"))).toContain("These are the 6 largest of 7 species.");
     });
@@ -84,24 +84,23 @@ describe("MakersCard", () => {
 
         expect(rows(page)).toHaveLength(8);
         expect(buttons(page).filter(name => name.startsWith("Show"))).toEqual([]);
-        expect(page.get(".report-card__footer").text()).not.toContain("These are");
+        expect(page.find(".report-card__footer").exists()).toBe(false);
     });
 
     it("opens the details of one pathway or microbe at a time", async () => {
         const { page } = await mount({});
-        const opened = () => page.findAll("table [aria-expanded=true]").map(text);
         const details = () => page.findAll("tbody td[colspan]").map(text);
-        expect(opened()).toEqual(["Clear 1"]);
+        expect(openedDetails(page)).toEqual(["Clear 1"]);
         expect(details()).toEqual(["About Clear 1"]);
 
-        await click(page, "Species 2");
-        expect(opened()).toEqual(["Species 2"]);
+        await toggleDetails(page, "Species 2");
+        expect(openedDetails(page)).toEqual(["Species 2"]);
         expect(details()).toEqual(["About Species 2"]);
-        await click(page, "Clear 3");
-        expect(opened()).toEqual(["Clear 3"]);
+        await toggleDetails(page, "Clear 3");
+        expect(openedDetails(page)).toEqual(["Clear 3"]);
         expect(details()).toEqual(["About Clear 3"]);
-        await click(page, "Clear 3");
-        expect(opened()).toEqual([]);
+        await toggleDetails(page, "Clear 3");
+        expect(openedDetails(page)).toEqual([]);
         expect(details()).toEqual([]);
     });
 });

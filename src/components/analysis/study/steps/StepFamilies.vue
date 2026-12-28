@@ -2,15 +2,12 @@
     <div class="step-families">
         <div class="step-families__head">
             <h3>Within a family</h3>
-            <button
+            <details-toggle
                 v-if="families.length > 0"
-                type="button"
-                class="ui-link"
-                :aria-expanded="showsPValues"
+                :open="showsPValues"
+                label="p-values"
                 @click="showsPValues = !showsPValues"
-            >
-                {{ showsPValues ? "Hide" : "Show" }} p-values
-            </button>
+            />
         </div>
         <template v-if="families.length > 0">
             <ul>
@@ -54,6 +51,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { pValueText, shareText, sizeText, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
 import type { EnzymeOfFamily } from "@/logic/processors/study/EnzymeShares";
@@ -80,8 +78,12 @@ const showsPValues = ref(false);
     gap: 12px;
 }
 
-.step-families__head .ui-link {
-    font-size: 13px;
+.step-families__head {
+    align-items: center;
+}
+
+.step-families__head .details-toggle {
+    margin: -4px 0;
 }
 
 .step-families ul {

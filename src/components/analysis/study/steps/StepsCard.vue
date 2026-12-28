@@ -1,8 +1,8 @@
 <template>
     <report-card
         id="steps"
-        title="The steps"
-        result="Choose a step to see more"
+        title="Steps"
+        :result="view === 'drawing' ? 'The longer the bar, the more protein. Choose a step to see more' : 'Choose a step to see more'"
         :view="`${pathway.key} ${view}`"
     >
         <template #actions="{ compact }">
@@ -65,32 +65,13 @@
             color="primary"
             aria-label="Loading the steps"
         />
-        <div
-            v-else
-            class="steps-card__body"
-        >
-            <ul class="steps-card__legend">
+        <template v-else>
+            <card-legend
+                :colors="view === 'drawing' ? legend : []"
+                changes="clearly more or less in a family"
+            >
                 <template v-if="view === 'drawing'">
-                    <li
-                        v-for="{ color, name, isSpecies } of legend"
-                        :key="name"
-                    >
-                        <span
-                            class="steps-card__color"
-                            :style="{ background: color }"
-                        />
-                        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
-                    </li>
-                    <li class="steps-card__bars">
-                        Upper bar: {{ study.firstGroup!.name }}. Lower bar: {{ study.secondGroup!.name }}.
-                    </li>
-                </template>
-                <li>
-                    <change-mark more />
-                    <change-mark :more="false" />
-                    clearly more or less in a family
-                </li>
-                <template v-if="view === 'drawing'">
+                    <li>Upper bar: {{ study.firstGroup!.name }}. Lower bar: {{ study.secondGroup!.name }}.</li>
                     <li v-if="unseen.some(({ enzyme }) => enzyme)">
                         <span class="steps-card__unseen" /> a step that we did not see
                     </li>
@@ -100,9 +81,9 @@
                     </li>
                 </template>
                 <li v-else>
-                    <span class="steps-card__color steps-card__color--seen" /> seen, without a clear change
+                    <span class="steps-card__seen" /> seen, without a clear change
                 </li>
-            </ul>
+            </card-legend>
             <div
                 ref="room"
                 class="steps-card__picture"
@@ -125,14 +106,14 @@
                     :enzymes="enzymes"
                 />
             </div>
-        </div>
+        </template>
 
         <template
             v-if="graph"
             #footer
         >
             <template v-if="view === 'drawing' && drawing">
-                The longer the bar, the more protein. These are
+                These are
                 {{ drawing.shown === drawing.seen ? "all" : `${drawing.shown} of the` }} {{ drawing.seen }} steps that we
                 saw.
                 <template v-if="width > 0 && drawing.width > width">Scroll to the right to see the rest.</template>
@@ -155,7 +136,7 @@
 import { useElementSize } from "@vueuse/core";
 import * as d3 from "d3";
 import { computed, ref, useTemplateRef, watch } from "vue";
-import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import KeggMap from "@/components/analysis/study/steps/KeggMap.vue";
 import PathwayPicture from "@/components/analysis/study/steps/PathwayPicture.vue";
@@ -272,43 +253,13 @@ const missingText = computed(() => {
 
 <style scoped>
 .steps-card__body {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
     padding: 14px 16px 20px;
 }
 
-.steps-card__legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 18px;
-    margin: 0;
-    padding: 0 !important;
-    list-style: none;
-}
-
-.steps-card__legend li {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--ui-text-muted);
-}
-
-.steps-card__legend .steps-card__bars {
-    flex-basis: 100%;
-}
-
-.steps-card__color {
-    flex: none;
+.steps-card__seen {
     width: 12px;
     height: 12px;
     border-radius: 3px;
-}
-
-.steps-card__color--seen {
     background: var(--ui-border-strong);
     opacity: 0.5;
 }
@@ -327,6 +278,7 @@ const missingText = computed(() => {
 /* A pathway with many substances in one step can be wider than the card. */
 .steps-card__picture {
     overflow-x: auto;
+    margin: 12px 16px 20px;
     padding: 2px 2px 4px;
 }
 </style>

@@ -6,7 +6,7 @@ import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import mountComponent, { choose, chooseIn, type Page } from "../../../../../tests/unit/mountComponent";
+import mountComponent, { choose, chooseIn, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Study, StudyPeptide } from "@/logic/processors/study/StudyAnalysis";
@@ -96,9 +96,9 @@ const click = async (page: Page, name: string) => {
 /** For every change its name, how large it is, and who makes it. */
 const changes = (page: Page) => page.findAll(".changes-card__table tbody").map(body => {
     const [name, , size, makers] = body.get("tr").findAll("th, td");
-    return [text(name.get(".changes-card__name")), text(size), text(makers)];
+    return [text(name.get(".study-table__name")), text(size), text(makers)];
 });
-const details = (page: Page) => page.findAll(".change-details").map(text);
+const details = (page: Page) => page.findAll(".detail-columns").map(text);
 
 describe("WhatChangedPage", () => {
     beforeEach(() => {
@@ -130,10 +130,11 @@ describe("WhatChangedPage", () => {
             ["formate C-acetyltransferase", "17% → 2.0%8.5 times less, clear", "Lachnospiraceae mostly A. hallii"],
             ["9.9.9.9", "1.6% → 14%8.7 times more, clear", "Oscillospiraceae mostly F. prausnitzii"]
         ]);
-        expect(page.findAll(".change-mark").map(mark => mark.classes().at(-1))).toEqual(["change-mark--less", "change-mark--more"]);
+        expect(page.findAll("td .change-mark").map(mark => mark.classes().at(-1))).toEqual(["change-mark--less", "change-mark--more"]);
         expect(page.findAll(".family-balance tbody tr").map(row => row.findAll("th, td").map(text))).toEqual([
             ["Lachnospiraceae", "1", "0"], ["Oscillospiraceae", "0", "1"]
         ]);
+        expect(page.findAll(".card-legend li").map(text)).toEqual(["Healthy", "Ill", "clearly more or less"]);
     });
 
     it("shows the details of one change at a time, starting with the largest one", async () => {
@@ -142,18 +143,18 @@ describe("WhatChangedPage", () => {
         expect(details(page)[0]).toContain("17% → 2.0% of the protein of the family: 8.5 times less.");
         expect(details(page)[0]).toContain("The typical peptide is 9.8 times less.");
         expect(details(page)[0]).toContain("We tested 2 enzymes in the families at once.");
-        expect(page.findAll(".change-details li").map(text)).toEqual([
+        expect(page.findAll(".detail-columns li").map(text)).toEqual([
             "formate C-acetyltransferase activity GO term GO:0008861", "Glycyl radical domain InterPro IPR000001"
         ]);
 
-        await click(page, "Details");
+        await toggleDetails(page, "9.9.9.9");
         expect(details(page)).toHaveLength(1);
         expect(details(page)[0]).toContain("1.6% → 14%");
         expect(details(page)[0]).not.toContain("Other names");
-        expect(page.findAll(".changes-card__more").map(button => [button.text(), button.attributes("aria-expanded")]))
-            .toEqual([["Details, and 2 other names", "false"], ["Hide the details", "true"]]);
+        expect(openedDetails(page)).toEqual(["9.9.9.9"]);
+        expect(page.findAll("th .study-table__note").map(text)).toEqual(["Enzyme 2.3.1.54, 2 other names", "Enzyme 9.9.9.9"]);
 
-        await click(page, "Hide the details");
+        await toggleDetails(page, "9.9.9.9");
         expect(details(page)).toEqual([]);
     });
 
@@ -174,7 +175,8 @@ describe("WhatChangedPage", () => {
             peptides(1, OSCILLO, [PRAUSNITZII], [150, 151, 149, 160, 161, 159], "EC:9.9.9.9")
         ));
 
-        expect(changes(page)[0][1]).toBe("4.0% → 5.7%1.4 times more, clear (typical peptide: 2 times more)");
+        expect(changes(page)[0][1]).toBe("4.0% → 5.7%1.4 times more, clear");
+        expect(details(page)[0]).toContain("The typical peptide is 2 times more.");
     });
 
     it("warns when the whole family changes too", async () => {

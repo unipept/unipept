@@ -4,6 +4,7 @@
         title="Animals and plants"
         result="Part of the whole sample"
     >
+        <card-legend groups />
         <sample-heatmap :rows="rows" />
         <template #footer>
             These are no microbes, but for example the host and its food. All other cards leave them out. Everything else
@@ -14,6 +15,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import SampleHeatmap from "@/components/analysis/study/who/SampleHeatmap.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
