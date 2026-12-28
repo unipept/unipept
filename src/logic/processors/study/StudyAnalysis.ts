@@ -46,6 +46,8 @@ interface StudyData {
 export interface StudyPeptide extends PeptidePlacement {
     sequence: string;
     annotations: string[];
+    /** Whether it can come from animals and plants only, as far as is known. */
+    isAnimalOrPlant: boolean;
     /** The amount in each sample. */
     amounts: Float64Array;
 }
@@ -197,18 +199,24 @@ function calculateStudy(
     const recognised = new RecognisedTaxa(ranks, taxaOfMatches, nearMisses.map(nearMiss => nearMiss.taxa));
     const vote = new AnnotationVote(ranks, taxaOfMatches);
 
-    const peptides = matches.map(({ sequence, fa, taxa_fa }, i) => ({
-        sequence,
-        ...recognised.place(taxaOfMatches[i]),
-        annotations: vote.annotationsOf({ fa, taxa_fa: taxa_fa! }),
-        amounts: amounts.get(sequence)!
-    }));
-    const species = speciesAmounts(peptides);
-    const families = familyAmounts(ranks, species, peptides);
     const isMicrobe = (id: NcbiId) => !ranks.isAnimalOrPlant[id];
 
+    const peptides = matches.map(({ sequence, fa, taxa_fa }, i): StudyPeptide => {
+        const placement = recognised.place(taxaOfMatches[i]);
+        return {
+            sequence,
+            ...placement,
+            annotations: vote.annotationsOf({ fa, taxa_fa: taxa_fa! }),
+            isAnimalOrPlant: placement.species.length > 0
+                ? !placement.species.some(isMicrobe)
+                : recognised.fitsAnimalsAndPlantsOnly(taxaOfMatches[i]),
+            amounts: amounts.get(sequence)!
+        };
+    });
+    const species = speciesAmounts(peptides);
+    const families = familyAmounts(ranks, species, peptides);
+
     const samples = peptides[0]?.amounts.length ?? 0;
-    const withoutSpecies = peptides.filter(peptide => peptide.species.length === 0);
     const unnamed = matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
         ? []
         : [{ families: recognised.recognisedFamilies(taxaOfMatches[i]), amounts: amounts.get(sequence)! }]);
@@ -223,10 +231,10 @@ function calculateStudy(
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),
         measured: addUp(samples, [...amounts.values()]),
-        // A peptide without a species and a family can come from a microbe
         microbes: addUp(samples, [
             ...[...species].filter(([id]) => isMicrobe(id)).map(([, amounts]) => amounts),
-            ...withoutSpecies.filter(({ family }) => isMicrobe(family)).map(({ amounts }) => amounts)
+            ...peptides.filter(({ species, isAnimalOrPlant }) => species.length === 0 && !isAnimalOrPlant)
+                .map(({ amounts }) => amounts)
         ])
     };
 }

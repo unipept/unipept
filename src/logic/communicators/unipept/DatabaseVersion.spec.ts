@@ -39,8 +39,8 @@ describe("fetchDatabaseVersion", () => {
     });
 
     it("does not keep a failed request", async () => {
-        mockFetch([{ url: `${API}/private_api/metadata`, response: { error: "x" }, status: 500 }]);
-        await expect(fetchDatabaseVersion(API)).rejects.toThrow(/Request failed: 500/);
+        mockFetch([{ url: `${API}/private_api/metadata`, response: { error: "x" }, status: 400 }]);
+        await expect(fetchDatabaseVersion(API)).rejects.toThrow(/Request failed: 400/);
 
         mockFetch([metadataRoute(API, "2026.04")]);
         await expect(fetchDatabaseVersion(API)).resolves.toBe("2026.04");

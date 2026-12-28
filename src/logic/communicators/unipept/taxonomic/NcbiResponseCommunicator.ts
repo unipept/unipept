@@ -1,5 +1,6 @@
 import NcbiResponse from "./NcbiResponse";
 import NetworkUtils from "@/logic/communicators/NetworkUtils";
+import { patiently } from "@/logic/communicators/Patience";
 import {NcbiId} from "@/logic/ontology/taxonomic/Ncbi";
 import {createCacheIdb} from "lru-cache-idb";
 import {fetchDatabaseVersion} from "@/logic/communicators/unipept/DatabaseVersion";
@@ -124,10 +125,11 @@ export default class NcbiResponseCommunicator {
                 taxids: codesToProcess.slice(i, i + this.batchSize)
             });
 
-            const res = await NetworkUtils.postJSON(
+            const res = await patiently(signal => NetworkUtils.postJSON(
                 this.apiBaseUrl + NcbiResponseCommunicator.NCBI_ENDPOINT,
-                data
-            );
+                data,
+                signal
+            ));
 
             await NcbiResponseCommunicator.lruCache.setAll(new Map(res.map((r: NcbiResponse) => [cacheKey(r.id), r])));
             responses.push(...res);

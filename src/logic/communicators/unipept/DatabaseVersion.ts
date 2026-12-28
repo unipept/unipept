@@ -1,4 +1,5 @@
 import NetworkUtils from "@/logic/communicators/NetworkUtils";
+import { patiently } from "@/logic/communicators/Patience";
 import {DEFAULT_API_BASE_URL} from "@/logic/Constants";
 
 // The ontology lookups of one analysis all need the database version, so it is kept for a few minutes per API. After
@@ -13,7 +14,8 @@ export function fetchDatabaseVersion(baseUrl = DEFAULT_API_BASE_URL): Promise<st
         return cached.version;
     }
 
-    const version = NetworkUtils.getJSON(`${baseUrl}/private_api/metadata`).then(response => response.db_version as string);
+    const version = patiently(signal => NetworkUtils.getJSON(`${baseUrl}/private_api/metadata`, signal))
+        .then(response => response.db_version as string);
     cache.set(baseUrl, { version, time: Date.now() });
 
     // A failed request is not kept, so that the next call tries again

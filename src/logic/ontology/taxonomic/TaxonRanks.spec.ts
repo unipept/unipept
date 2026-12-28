@@ -67,13 +67,15 @@ describe("TaxonRanks", () => {
         const ranks = new TaxonRanks([
             { id: 9606, lineage: lineage({ [NcbiRank.Kingdom]: 33208, [NcbiRank.Family]: 9604, [NcbiRank.Species]: 9606 }) },
             { id: 4565, lineage: lineage({ [NcbiRank.Kingdom]: 33090, [NcbiRank.Phylum]: 35493, [NcbiRank.Species]: 4565 }) },
+            // A kind of wheat of which the species is not known
+            { id: 4569, lineage: lineage({ [NcbiRank.Kingdom]: 33090, [NcbiRank.Phylum]: 35493 }) },
             // A yeast and an alga
             { id: 4932, lineage: lineage({ [NcbiRank.Kingdom]: 4751, [NcbiRank.Family]: 4893, [NcbiRank.Species]: 4932 }) },
             { id: 3055, lineage: lineage({ [NcbiRank.Kingdom]: 33090, [NcbiRank.Phylum]: 3041, [NcbiRank.Species]: 3055 }) }
         ]);
 
         const isAnimalOrPlant = (taxon: number) => ranks.isAnimalOrPlant[taxon] === 1;
-        expect([9606, 9604, 4565].filter(isAnimalOrPlant)).toEqual([9606, 9604, 4565]);
+        expect([9606, 9604, 4565, 4569].filter(isAnimalOrPlant)).toEqual([9606, 9604, 4565, 4569]);
         // The wheat above has no family, which makes 0 no plant
         expect([4932, 4893, 3055, 0].filter(isAnimalOrPlant)).toEqual([]);
     });

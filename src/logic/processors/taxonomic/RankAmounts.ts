@@ -17,7 +17,8 @@ interface UnnamedPeptide {
 }
 
 /**
- * How much there is of every genus, order, class and phylum in every sample. It has the amounts of its species. Above the family, it also has the peptides without a recognised species of which all possible families are in
+ * How much there is of every genus, order, class and phylum in every sample. It has the amounts of its
+ * species. Above the family, it also has the peptides without a recognised species of which all possible families are in
  * it. So a peptide that two families share has no family, but it can have an order.
  *
  * @param taxa all taxa of the peptides
