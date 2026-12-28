@@ -124,6 +124,44 @@ describe("compareStudy", () => {
         expect(annotations.EC).not.toEqual([]);
     });
 
+    it("does not compare the annotations of a family that changes more than 5 times as a part of the microbes", () => {
+        const input = { first: [0, 1, 2], second: [3, 4, 5] };
+        const { annotations: { EC } } = compareStudy({ study, ...input });
+        const family = EC[0].family;
+        const withChange = (times: number) => ({
+            ...study,
+            families: new Map([
+                ...study.families, [family, study.microbes.map((all, i) => all * (i < 3 ? 0.05 : 0.05 * times))]
+            ])
+        });
+
+        const { annotations, familiesLeftOut } = compareStudy({ study: withChange(6), ...input });
+        expect(familiesLeftOut).toEqual([{ family, change: expect.closeTo(Math.log2(6), 5) }]);
+        expect(annotations.EC.map(change => change.family)).not.toContain(family);
+        expect(annotations.EC.length).toBeGreaterThan(0);
+        expect(compareStudy({ study: withChange(4.5), ...input }).familiesLeftOut).toEqual([]);
+        // More of the host is no change of the microbes
+        const tenth = (amounts: Float64Array) => amounts.map((all, i) => i < 3 ? all / 10 : all);
+        const families = new Map([...study.families].map(([id, amounts]) => [id, tenth(amounts)]));
+        const withHost = { ...study, families, microbes: tenth(study.microbes) };
+        expect(compareStudy({ study: withHost, ...input }).familiesLeftOut).toEqual([]);
+        // Without microbes in a sample, it is a part of the whole sample
+        const withoutMicrobes = { ...withChange(6), microbes: study.microbes.with(4, 0) };
+        expect(compareStudy({ study: withoutMicrobes, ...input }).familiesLeftOut).toHaveLength(1);
+    });
+
+    it("does not name a family with too few peptides to compare", () => {
+        const [{ family }] = study.peptides.filter(({ family }) => family !== 0);
+        const families = new Map([[family, study.microbes.map((all, i) => i < 3 ? 0.5 * all : 0)]]);
+        const own = study.peptides.filter(peptide => peptide.family === family);
+        const leftOutWith = (count: number) => compareStudy({
+            study: { ...study, families, peptides: Array.from({ length: count }, () => own[0]) }, first: [0, 1, 2], second: [3, 4, 5]
+        }).familiesLeftOut;
+
+        expect(leftOutWith(50)).toEqual([{ family, change: -Infinity }]);
+        expect(leftOutWith(49)).toEqual([]);
+    });
+
     it("gives the opposite changes when the groups are swapped", () => {
         const { families: [first] } = compareStudy({ study, first: [0, 1, 2], second: [3, 4, 5] });
         const { families: [swapped] } = compareStudy({ study, first: [3, 4, 5], second: [0, 1, 2] });

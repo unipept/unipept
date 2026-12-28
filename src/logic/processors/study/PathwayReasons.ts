@@ -64,6 +64,8 @@ interface PathwayReasonsInput {
     second: number[];
     /** Divides the amounts of a peptide over its species. */
     amountsPerSpecies: (peptide: StudyPeptide) => [NcbiId, Float64Array][];
+    /** The families that change too much themselves to say that they make more or less. */
+    leftOut: Set<NcbiId>;
 }
 
 /** One number per sample, for each group. */
@@ -82,7 +84,7 @@ interface SplitShare extends Record<Reason, GroupValues> {
  * A peptide that a microbe shares with an animal or a plant is left out, because it can come from the host.
  */
 export function pathwayReasons(
-    { study, pathways, first, second, amountsPerSpecies }: PathwayReasonsInput
+    { study, pathways, first, second, amountsPerSpecies, leftOut }: PathwayReasonsInput
 ): PathwayReasons {
     const peptides = withPathways(study.peptides.filter(isOfMicrobes(study.animalsAndPlants)), pathways, () => 0);
     const amountsOf = (rows: Float64Array[]) => addUp(study.totals.length, rows);
@@ -119,7 +121,7 @@ export function pathwayReasons(
     const allMicrobes = microbesOf(peptides);
     const beyondFamily = comparison
         .beyondFamily(peptides
-            .filter(({ family }) => family !== 0)
+            .filter(({ family }) => family !== 0 && !leftOut.has(family))
             .map(peptide => ({ ...peptide, annotations: pathwaysOf(peptide) })))
         .filter(({ isClear }) => isClear);
 
