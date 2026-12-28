@@ -3,8 +3,8 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import GroupComparison, { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { correctedPValues, welchTest } from "@/logic/processors/comparison/Statistics";
-import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
+import { microbePeptides } from "./MicrobePeptides";
 import { addUp } from "./SampleRows";
 import { groupSimilarSets } from "./SimilarSets";
 import type { Study, StudyPeptide } from "./StudyAnalysis";
@@ -86,7 +86,7 @@ interface SplitShare extends Record<Reason, GroupValues> {
 export function pathwayReasons(
     { study, pathways, first, second, amountsPerSpecies, leftOut }: PathwayReasonsInput
 ): PathwayReasons {
-    const peptides = withPathways(study.peptides.filter(isOfMicrobes(study.animalsAndPlants)), pathways, () => 0);
+    const peptides = microbePeptides(study, pathways);
     const amountsOf = (rows: Float64Array[]) => addUp(study.totals.length, rows);
     const totals = amountsOf(peptides.map(({ amounts }) => amounts));
     if (![...first, ...second].every(sample => totals[sample] > 0)) {
@@ -159,11 +159,6 @@ export function pathwayReasons(
         }))
     };
 }
-
-/** Whether a peptide can only come from microbes, as far as is known. */
-const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => (
-    { species, family, isAnimalOrPlant }: StudyPeptide
-): boolean => !isAnimalOrPlant && ![...species, family].some(id => animalsAndPlants.has(id));
 
 const pathwaysOf = ({ annotations }: StudyPeptide) =>
     annotations.filter(annotation => annotation.startsWith(PATHWAY_PREFIX));

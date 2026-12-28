@@ -4,11 +4,20 @@ import GroupComparison from "./GroupComparison";
 import type { FamilyPeptide } from "./GroupComparison";
 
 describe("GroupComparison", () => {
-    it("refuses a group with one sample, a sample that is used twice, and a sample without an amount", () => {
-        expect(() => new GroupComparison([9, 9, 9], [0], [1, 2])).toThrow("at least two samples");
-        expect(() => new GroupComparison([9, 9, 9], [0, 1], [2])).toThrow("at least two samples");
+    it("refuses that is used twice, and one without an amount", () => {
         expect(() => new GroupComparison([9, 9, 9], [0, 1], [1, 2])).toThrow("only once");
         expect(() => new GroupComparison([9, 9, 9, 0], [0, 1], [2, 3])).toThrow("needs an amount");
+    });
+
+    it("tests nothing when a group has fewer than three samples", () => {
+        const comparison = new GroupComparison(Array(5).fill(1000), [0, 1, 2], [3, 4]);
+        const rows: [string, number[]][] = [["more", [20, 21, 19, 80, 82]], ["same", [100, 100, 100, 100, 100]]];
+
+        expect(comparison.changes(rows)).toEqual([]);
+        expect(comparison.changesNextToMiddle(rows)).toEqual([]);
+        expect(comparison.changesOfMoreThan(2, rows)).toEqual([]);
+        expect(comparison.beyondFamily(Array.from({ length: 60 }, () =>
+            ({ family: 10, annotations: ["EC:1.1.1.1"], amounts: [10, 11, 9, 20, 21] })))).toEqual([]);
     });
 });
 
@@ -63,8 +72,8 @@ describe("GroupComparison.changes", () => {
 
     it("adds half a spectrum to every amount, in a sample of average size", () => {
         // 0 and 0.01 of a sample, with an average size of 2500
-        const [change] = new GroupComparison([1000, 1000, 4000, 4000], [0, 1], [2, 3])
-            .changes([["new", [0, 0, 40, 40]]]);
+        const [change] = new GroupComparison([1000, 1000, 1000, 4000, 4000, 4000], [0, 1, 2], [3, 4, 5])
+            .changes([["new", [0, 0, 0, 40, 40, 40]]]);
         expect(change.change).toBeCloseTo(Math.log2(25.5 / 0.5), 12);
     });
 
@@ -81,8 +90,8 @@ describe("GroupComparison.changes", () => {
     });
 
     it("compares the shares of the samples, not the amounts", () => {
-        const [change] = new GroupComparison([1000, 1000, 4000, 4000], [0, 1], [2, 3])
-            .changes([["same", [50, 52, 200, 208]]]);
+        const [change] = new GroupComparison([1000, 1000, 1000, 4000, 4000, 4000], [0, 1, 2], [3, 4, 5])
+            .changes([["same", [50, 52, 51, 200, 208, 204]]]);
         expect(change.change).toBeCloseTo(0, 12);
         expect(change.share).toBeCloseTo(0.051, 12);
     });
@@ -93,10 +102,10 @@ describe("GroupComparison.changes", () => {
     });
 
     it("compares only the samples of the groups", () => {
-        const [change] = new GroupComparison([0, 1000, 1000, 1000, 1000], [3, 1], [4, 2])
-            .changes([["more", [999, 20, 80, 21, 82]]]);
-        const [expected] = new GroupComparison(Array(4).fill(1000), [0, 1], [2, 3])
-            .changes([["more", [21, 20, 82, 80]]]);
+        const [change] = new GroupComparison([0, ...Array(6).fill(1000)], [3, 1, 5], [4, 2, 6])
+            .changes([["more", [999, 20, 80, 21, 82, 19, 81]]]);
+        const [expected] = new GroupComparison(Array(6).fill(1000), [0, 1, 2], [3, 4, 5])
+            .changes([["more", [21, 20, 19, 82, 80, 81]]]);
         expect(change).toEqual(expected);
     });
 });
