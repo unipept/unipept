@@ -137,8 +137,11 @@ describe("WhatChangedPage", () => {
         expect(page.findAll(".card-legend li").map(text)).toEqual(["Healthy", "Ill", "clearly more or less"]);
     });
 
-    it("shows the details of one change at a time, starting with the largest one", async () => {
+    it("shows the details of one change at a time, when the user asks for them", async () => {
         const page = await openReport(studyOf(down(), up()));
+        expect(details(page)).toEqual([]);
+
+        await toggleDetails(page, "formate C-acetyltransferase");
         expect(details(page)).toHaveLength(1);
         expect(details(page)[0]).toContain("17% → 2.0% of the protein of the family: 8.5 times less.");
         expect(details(page)[0]).toContain("The typical peptide is 9.8 times less.");
@@ -176,6 +179,7 @@ describe("WhatChangedPage", () => {
         ));
 
         expect(changes(page)[0][1]).toBe("4.0% → 5.7%1.4 times more, clear");
+        await toggleDetails(page, "9.9.9.9");
         expect(details(page)[0]).toContain("The typical peptide is 2 times more.");
     });
 
@@ -186,6 +190,7 @@ describe("WhatChangedPage", () => {
         growing.totals.forEach((total, sample) => growing.totals[sample] = sample < 3 ? total : 1.5 * total);
         const page = await openReport(growing);
 
+        await toggleDetails(page, "9.9.9.9");
         expect(details(page)[0]).toMatch(/The whole family is [\d.]+ times more too\./);
     });
 
@@ -213,6 +218,7 @@ describe("WhatChangedPage", () => {
         ));
 
         expect(changes(page).map(([name]) => name)).toEqual(["sugar store enzyme"]);
+        await toggleDetails(page, "sugar store enzyme");
         expect(details(page)[0]).toContain("Nearly all of the pathway Sugar for later is this one enzyme here.");
     });
 

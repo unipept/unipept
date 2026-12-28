@@ -222,7 +222,7 @@ const table = computed(() => makerRows(shown.value, kind.value, columns.value));
 const width = computed(() => columns.value.length + (table.value.hasRest ? 3 : 2));
 
 /** The pathway, or the species or family, with its details open. */
-const opened = ref<string | NcbiId | undefined>(all.value[0]?.key);
+const opened = ref<string | NcbiId>();
 const openedMicrobe = computed(() => columns.value.find(({ id }) => id === opened.value));
 
 interface LegendItem {
