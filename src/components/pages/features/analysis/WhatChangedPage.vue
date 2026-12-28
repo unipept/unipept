@@ -43,7 +43,6 @@
 </template>
 
 <script setup lang="ts">
-import * as d3 from "d3";
 import { computed } from "vue";
 import ChangesCard from "@/components/analysis/study/changed/ChangesCard.vue";
 import { changesTable } from "@/components/analysis/study/changed/changesTable";
@@ -59,7 +58,7 @@ import { functionName, mainFunction } from "@/logic/processors/study/FunctionNam
 import { changeSize } from "@/logic/processors/study/StudyParts";
 import { ANNOTATION_KINDS, changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind, Makers } from "@/logic/processors/study/ProteinChanges";
-import { formatNumber, plural } from "@/logic/utils/Formatting";
+import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** Which functions there is more or less of, compared with the family that has them. */
@@ -68,16 +67,6 @@ const study = useStudyStore();
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
 const annotations = computed(() => proteins.value.flatMap(({ functions }) => functions));
-
-const directionText = computed(() => {
-    const up = proteins.value.filter(({ isMore }) => isMore).length;
-    const down = proteins.value.length - up;
-    if (up === 0 || down === 0) {
-        return `${proteins.value.length === 1 ? "it goes" : "all go"} ${up > 0 ? "up" : "down"}`;
-    }
-    const goes = (count: number) => `${formatNumber(count)} ${count === 1 ? "goes" : "go"}`;
-    return `${goes(up)} up and ${goes(down)} down`;
-});
 
 const taxa = useTaxonNames(() => [...new Set([
     ...proteins.value.map(({ family }) => family),
