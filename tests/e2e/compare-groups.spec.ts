@@ -46,12 +46,16 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('link', {name: 'Who does what?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/makers/);
     await expect(answer('Who does what?')).toHaveText(/ (makes|made) \d+% of what was (added|lost)\./);
+    // The details of the first pathway are open at the start
+    const pathway = page.getByRole('row').nth(1).getByRole('button');
+    const makers = page.getByRole('row').nth(2).getByRole('heading', {name: 'Who makes it'});
+    await expect(makers).toBeVisible();
+    await pathway.click();
+    await expect(makers).toBeHidden();
+    await pathway.click();
+    await expect(makers).toBeVisible();
     await page.getByRole('button', {name: 'Largest pathways', exact: true}).click();
     await expect(page.getByRole('img', {name: /, (not )?clear$/}).first()).toBeVisible();
-    const pathway = page.getByRole('row').nth(1).getByRole('button');
-    await pathway.click();
-    await expect(pathway).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('row').nth(2).getByRole('heading', {name: 'Who makes it'})).toBeVisible();
 
     await page.getByRole('link', {name: 'Which steps change?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/steps/);
