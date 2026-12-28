@@ -69,6 +69,11 @@
     text-transform: none;
 }
 
+/* Links have a colour of their own on this site. */
+a.ui-submit {
+    color: rgb(var(--v-theme-on-secondary));
+}
+
 .ui-submit--large {
     height: var(--ui-control-height-large);
 }
