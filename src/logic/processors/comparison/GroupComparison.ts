@@ -8,7 +8,7 @@ const MIN_CHANGE = Math.log2(1.5);
 export const isLargeChange = (change: number): boolean => Math.abs(change) >= MIN_CHANGE;
 
 /** At most this share of the changes that pass the test is expected to be there by chance. */
-const ERROR_RATE = 0.05;
+export const ERROR_RATE = 0.05;
 /** Added to every amount, because nothing has no logarithm. */
 const SMALL_AMOUNT = 0.5;
 

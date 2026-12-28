@@ -120,6 +120,7 @@
                 />
             </overview-card>
         </div>
+        <question-invitation v-if="study.canTest" />
         <p class="overview-page__matches">{{ matchesText }}</p>
 
         <template #sure>
@@ -141,6 +142,7 @@ import PathwayMakers from "@/components/analysis/study/overview/PathwayMakers.vu
 import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue";
 import SmallPathway from "@/components/analysis/study/overview/SmallPathway.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
+import QuestionInvitation from "@/components/analysis/study/question/QuestionInvitation.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import { taxonColors } from "@/components/analysis/study/taxonColors";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";

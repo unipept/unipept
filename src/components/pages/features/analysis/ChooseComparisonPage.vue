@@ -103,6 +103,27 @@
                 </div>
             </report-card>
 
+            <report-card
+                id="own-question"
+                title="3. Your own question"
+                result="You can skip this"
+            >
+                <div class="choose-comparison__question">
+                    <p>
+                        Do you already know what you want to ask? Then ask it before you see the results. For one question,
+                        a smaller change is enough.
+                    </p>
+                    <v-btn
+                        class="ui-control choose-comparison__ask"
+                        variant="flat"
+                        prepend-icon="mdi-message-question-outline"
+                        :to="{ name: 'mpaStudyQuestion' }"
+                    >
+                        First ask one question
+                    </v-btn>
+                </div>
+            </report-card>
+
             <template #aside>
                 <report-panel />
             </template>
@@ -184,6 +205,30 @@ const keepDuplicates = () => {
     padding: 16px;
     font-size: 15px;
     outline: none;
+}
+
+.choose-comparison__question {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 16px;
+}
+
+.choose-comparison__question p {
+    flex: 1 1 320px;
+    margin: 0 !important;
+    font-size: 15px;
+    line-height: 23px;
+    text-wrap: pretty;
+}
+
+.choose-comparison__ask {
+    height: var(--ui-control-height);
+    border-radius: var(--ui-control-radius);
+    color: var(--ui-text);
+    letter-spacing: normal;
+    text-transform: none;
 }
 
 @container (max-width: 560px) {

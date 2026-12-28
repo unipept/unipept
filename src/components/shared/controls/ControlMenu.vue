@@ -37,7 +37,7 @@ import { nextTick, useTemplateRef, watch } from "vue";
  * with the classes ui-menu__item and ui-menu__item--current. The menu is at least as wide as the button, and at most as
  * wide as the window. It opens with the focus on the current item, or else on the first one; the arrow keys, Home and
  * End move through the items, and round in a menu of choices (the role "menu"). In a menu without items, those keys
- * scroll it.
+ * scroll it. In a list of values, typing the start of a name goes to that item.
  */
 const props = withDefaults(defineProps<{
     /** The element of the menu, such as nav for a menu of links. */
@@ -86,6 +86,11 @@ watch(open, async isOpen => {
     }
 });
 
+/** The letters that were typed shortly after each other, and when the last one was. */
+let typed = "";
+let typedAt = 0;
+const TYPING_PAUSE = 800;
+
 const move = (event: KeyboardEvent) => {
     const all = items();
     const index = all.indexOf(document.activeElement as HTMLElement);
@@ -95,6 +100,10 @@ const move = (event: KeyboardEvent) => {
         event.preventDefault();
         const place = props.menuRole === "menu" ? (next + all.length) % all.length : Math.min(Math.max(next, 0), last);
         all[place].focus();
+    } else if (props.menuRole === "listbox" && /^[^\s]$/.test(event.key) && !event.ctrlKey && !event.metaKey) {
+        typed = event.timeStamp - typedAt < TYPING_PAUSE ? typed + event.key.toLowerCase() : event.key.toLowerCase();
+        typedAt = event.timeStamp;
+        all.find(item => item.textContent!.trim().toLowerCase().startsWith(typed))?.focus();
     }
 };
 </script>

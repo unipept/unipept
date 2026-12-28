@@ -33,6 +33,16 @@ export function timesText(first: number, second: number, [firstGroup, secondGrou
     return sizeText(Math.log2(second / first));
 }
 
+/** The answer to the question whether there is more or less of something, when it is yes. */
+export function yesText([first, second]: [number, number], groups: [string, string]): string {
+    if (first === 0 || second === 0) {
+        return `Yes, it is ${timesText(first, second, groups)}`;
+    }
+    const isSmall = Math.max(first / second, second / first) < 1.05;
+    const size = isSmall ? "a little " + (second > first ? "more" : "less") : timesText(first, second, groups);
+    return `Yes, there is ${size} of it in ${groups[1]}`;
+}
+
 /** The size of a change, which is a logarithm: 1 is written as "2 times more". */
 export function sizeText(change: number): string {
     const times = 2 ** Math.abs(change);

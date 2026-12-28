@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     chanceText, correctionText, identityText, marginChanceText, partText, reasonChanceText, shareText, sizeText, timesText,
-    verdictText
+    verdictText, yesText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -29,6 +29,19 @@ describe("timesText", () => {
         [0, 0, "not seen"]
     ])("writes %d to %d as %s", (first, second, text) => {
         expect(timesText(first, second, ["Healthy", "Ill"])).toBe(text);
+    });
+});
+
+describe("yesText", () => {
+    it.each([
+        [0.1, 0.23, "there is 2.3 times more of it in Ill"],
+        [0.23, 0.1, "there is 2.3 times less of it in Ill"],
+        [0.1, 0.104, "there is a little more of it in Ill"],
+        [0.104, 0.1, "there is a little less of it in Ill"],
+        [0, 0.1, "it is only in Ill"],
+        [0.1, 0, "it is only in Healthy"]
+    ])("answers %d to %d with %s", (first, second, text) => {
+        expect(yesText([first, second], ["Healthy", "Ill"])).toBe(`Yes, ${text}`);
     });
 });
 

@@ -82,6 +82,18 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(page.getByRole('img', {name: /^Different groups: 9 pairs, middle value \d+%$/})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Can it be chance?'})).toBeVisible();
     await expect(page.getByRole('table').last().getByRole('row')).toHaveCount(7);
+
+    await page.getByRole('link', {name: 'Overview'}).click();
+    await page.getByRole('link', {name: 'Ask your question'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/question/);
+    const answerToQuestion = page.getByRole('region', {name: 'The answer'});
+    await expect(answerToQuestion).toHaveText('Your answer appears here.');
+    await page.getByRole('button', {name: /^What do you want to know\?/}).click();
+    await page.getByRole('option', {name: 'Is the family more or less common?'}).click();
+    await page.getByRole('button', {name: 'Ask this question'}).click();
+    await expect(answerToQuestion.getByText(/^Does the family \w+ differ\?$/)).toBeVisible();
+    await expect(answerToQuestion.getByRole('heading', {name: /^(Yes, |We cannot say)/})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Your questions'}).getByRole('listitem')).toHaveCount(1);
     await page.getByRole('link', {name: 'Change the groups'}).click();
 
     // A group that is too small gets no test

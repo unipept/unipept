@@ -63,4 +63,4 @@ export const functionCode = ({ kind, annotation }: Pick<FunctionChange, "kind" |
     `${KIND_NAMES[kind]} ${codeOf(annotation)}`;
 
 /** The code as its own database writes it. */
-const codeOf = (annotation: string) => annotation.replace(/^(EC|IPR|KEGG):/, "");
+export const codeOf = (annotation: string) => annotation.replace(/^(EC|IPR|KEGG):/, "");

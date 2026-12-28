@@ -69,6 +69,7 @@ describe("OverviewPage", () => {
         expect(text(page.get(".overview-page__matches"))).toBe("We found a match for 50% of the peptides. Microbes make "
             + "94% of the protein in Healthy and 95% in Ill. The rest comes from animals and plants.");
         expect(page.get(".study-page__sure strong").text()).toBe("What does “clear” mean?");
+        expect(page.get(".question-invitation a").attributes("href")).toBe("/mpa/result/study/question");
     });
 
     it("shows a small picture with every answer", async () => {
@@ -175,6 +176,7 @@ describe("OverviewPage", () => {
         expect(cardAnswer(page, "Why did it change?")).toBe("This needs at least three samples in each group.");
         expect(cardAnswer(page, "Who is there?")).toBe("2 species and 2 families.");
         expect(page.findAll("table")).toHaveLength(0);
+        expect(page.find(".question-invitation").exists()).toBe(false);
     });
 
     it("answers what it can when the pathways cannot be loaded, and can try again", async () => {
