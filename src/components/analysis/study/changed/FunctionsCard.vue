@@ -4,6 +4,7 @@
         title="All functions"
         result="Everything that we found in the microbes, also what does not change. The largest one first"
         :view="kind"
+        aria-labelledby="functions"
     >
         <template #actions="{ compact }">
             <control-segments
