@@ -69,7 +69,7 @@ const props = defineProps<{
 
 const study = useStudyStore();
 
-const showsDetails = ref(true);
+const showsDetails = ref(false);
 
 const parts = computed(() => {
     const between = Math.round(100 * props.differences.explained);
