@@ -1,11 +1,5 @@
 <template>
     <div class="group-species">
-        <sample-bars
-            :taxa="species"
-            rank="species"
-            :colored="COLORS"
-            per-group
-        />
         <ul>
             <li
                 v-for="{ id, name, color, averages } of species.slice(0, NAMED)"
@@ -16,6 +10,12 @@
                 <span>{{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}</span>
             </li>
         </ul>
+        <sample-bars
+            :taxa="species"
+            rank="species"
+            :colored="COLORS"
+            per-group
+        />
     </div>
 </template>
 
@@ -53,7 +53,7 @@ const NAMED = 6;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 4px 20px;
-    margin: 12px 0 0;
+    margin: 0 0 4px;
     padding: 0 !important;
     list-style: none;
 }
