@@ -1,15 +1,17 @@
 import {test, expect} from './fixtures';
+import {download, saveAsDownload} from './download';
 import {openProject} from './openProject';
 
 test('Metaproteomics Analysis / Compare groups makes a report of two groups', async ({page}) => {
     test.setTimeout(300000);
+    await saveAsDownload(page);
     await openProject(page, 'two_groups');
 
     await page.getByRole('link', {name: 'Compare groups'}).click();
 
     await expect(page).toHaveURL(/\/mpa\/result\/study/);
     await expect(page.getByRole('heading', {name: 'Choose what to compare'})).toBeVisible();
-    const report = page.getByRole('region', {name: 'Your report'});
+    const report = page.getByRole('region', {name: 'Groups'});
     await expect(report.getByText('Enough samples for a test.')).toBeVisible();
 
     await report.getByRole('button', {name: 'Make the report'}).click();
@@ -17,8 +19,8 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await report.getByRole('link', {name: 'See the report'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/overview/);
-    const answer = (title: string) => page.getByRole('heading', {name: title}).locator('+ p');
-    await expect(answer('Healthy compared with Ill')).toHaveText(/[1-9]\d* of the \d+ pathways changes? clearly\. .* of all microbes\./);
+    const result = (title: string) => page.getByRole('term').filter({hasText: title}).locator('+ dd');
+    await expect(result('Pathways that change')).toHaveText(/^[1-9]\d* of \d+$/);
     const bars = page.getByRole('img', {name: /^Healthy: /});
     await expect(bars).toBeVisible();
     // The whole card is a link, also its picture
@@ -28,7 +30,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('link', {name: 'Overview'}).click();
     await page.getByRole('link', {name: 'What changed?'}).last().click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
-    await expect(answer('What changed?')).toHaveText(/[1-9]\d* clear changes?: .* go(es)? (up|down)\..* names for the same proteins together\./);
+    await expect(result('Clear changes')).toHaveText(/^[1-9]\d*$/);
     const changes = page.getByRole('table').last();
     const size = changes.getByRole('heading', {name: 'How large is it?'});
     await expect(changes.getByRole('button', {name: /^Details of /}).first()).toBeVisible();
@@ -40,7 +42,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await page.getByRole('link', {name: 'Why did it change?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/why/);
-    await expect(answer('Why did it change?')).toHaveText(/[1-9]\d* pathways? changes? clearly\. (There|In )/);
+    await expect(result('Pathways that change')).toHaveText(/^[1-9]\d*$/);
     const reasons = page.getByRole('table').last();
     await expect(reasons.getByRole('img', {name: /^how many there are: .* of every 100 proteins/}).first()).toBeVisible();
     await reasons.getByRole('button', {name: /^Details of /}).first().click();
@@ -50,7 +52,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await page.getByRole('link', {name: 'Who does what?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/makers/);
-    await expect(answer('Who does what?')).toHaveText(/ (makes|made) \d+% of what was (added|lost)\./);
+    await expect(result('Largest part of what was').first()).toHaveText(/ \d+% of it$/);
     const pathway = page.getByRole('row').nth(1).getByRole('button');
     const makers = page.getByRole('row').nth(2).getByRole('heading', {name: 'Who makes it'});
     await pathway.click();
@@ -62,26 +64,49 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await page.getByRole('link', {name: 'Which steps change?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/steps/);
-    await expect(answer('Which steps change?')).toHaveText(/ of the protein of all microbes, .* of its \d+ steps changes? clearly\./);
+    await expect(result('Steps that change')).toHaveText(/^\d+ of \d+$/);
     const step = page.getByRole('button', {name: /^\d+\.\d+\.\d+\.\d+/, pressed: false}).first();
     const enzyme = (await step.innerText()).split('\n')[0];
     await step.click();
     const chosenStep = page.getByRole('region', {name: 'Chosen step'});
-    await expect(chosenStep.getByText(enzyme)).toBeVisible();
+    await expect(chosenStep.getByText(enzyme, {exact: true})).toBeVisible();
     await expect(chosenStep.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
+    // The file has shapes and texts that can be edited, and no part of the page itself
+    const figure = page.getByRole('button', {name: 'Download the figure'});
+    await figure.click();
+    const drawing = await download(page, /^SVG/);
+    expect(drawing.name).toMatch(/^unipept_map\d+_steps\.svg$/);
+    expect(drawing.content.toString()).toContain(`>${enzyme}</text>`);
+    expect(drawing.content.toString()).not.toContain('foreignObject');
+    await chosenStep.getByRole('button', {name: 'Download the table'}).click();
+    const table = await download(page, /^Tab separated/);
+    expect(table.name).toBe(`unipept_${enzyme}_makers.tsv`);
+    expect(table.content.toString().split('\n')[1].split('\t')[1]).toBe('family');
     await page.getByRole('button', {name: 'KEGG map', exact: true}).click();
-    await expect(page.locator('.kegg-map img')).toBeVisible();
+    await expect(page.locator('.kegg-map svg')).toBeVisible();
+    await figure.click();
+    const map = await download(page, /^PNG, \d/);
+    // The width of an image is in the header of the file
+    expect(map.content.readUInt32BE(16)).toBeGreaterThan(500);
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
-    await expect(answer('Who is there?')).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);
-    const microbes = page.getByRole('table').first();
-    await expect(microbes.getByRole('columnheader', {name: 'Species'})).toBeVisible();
+    await expect(result('Species')).toHaveText(/^[1-9]\d*$/);
+    await expect(result('Families')).toHaveText(/^[1-9]\d*$/);
+    const organisms = page.getByRole('region', {name: 'All organisms'});
+    await organisms.getByRole('button', {name: /^Bacteroidota, /}).click();
+    await organisms.getByRole('button', {name: /^Show its \d+ famil(y|ies) in the table$/}).click();
+    await expect(page.getByRole('heading', {name: 'Microbes', exact: true})).toBeInViewport();
+    await organisms.getByRole('button', {name: 'Sunburst', exact: true}).click();
+    await expect(organisms.locator('.sunburst').getByText('Bacteroidota')).toBeVisible();
+    const microbes = page.getByRole('region', {name: 'Microbes', exact: true}).getByRole('table').first();
+    // No species of this phylum is known
+    await expect(microbes.getByRole('columnheader', {name: 'Family', exact: true})).toBeVisible();
     await page.getByRole('button', {name: /^Rank/}).click();
     await page.getByRole('option', {name: 'Phylum'}).click();
     await microbes.getByRole('button', {name: 'Bacteroidota'}).click();
-    await expect(microbes.getByRole('heading', {name: 'Its families'})).toBeVisible();
-    await expect(microbes.getByRole('listitem').getByText('Bacteroidaceae')).toBeVisible();
+    await expect(microbes.getByRole('heading', {name: 'Which families are in it?'})).toBeVisible();
+    await expect(microbes.getByRole('rowheader', {name: 'Bacteroidaceae'})).toBeVisible();
     await page.getByRole('button', {name: 'On this page'}).click();
     await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: 'Animals and plants'}).click();
     await expect(page).toHaveURL(/\/who#animals-and-plants$/);
@@ -91,5 +116,4 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     // A group that is too small gets no test
     await page.getByRole('group', {name: 'First group'}).getByRole('checkbox', {name: 'Person 2'}).uncheck();
     await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
-    await expect(report.getByText('Clear changes')).toBeHidden();
 });

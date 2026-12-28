@@ -20,8 +20,8 @@ export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
 export interface ShownTaxon extends TaxonPart {
     kind: TaxonRank;
     name: string;
-    /** Its colour in all pictures of the page. */
-    color: string;
+    /** Its colour in all pictures. The smaller ones have none: a picture shows them together. */
+    color?: string;
     /** The result of the test. Not there when there is too little of it, or when the groups are too small. */
     change?: AmountChange<NcbiId>;
     /** How it changes next to the one in the middle, or next to the other one of two. Not there for a species. */

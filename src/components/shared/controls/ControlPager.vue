@@ -4,17 +4,17 @@
         class="control-pager"
     >
         <span class="control-pager__range">
-            {{ formatNumber(first) }}–{{ formatNumber(last) }} of {{ formatNumber(total) }}
+            {{ formatNumber(first) }}–{{ formatNumber(last) }} of {{ formatNumber(total) }}{{ rows ? ` ${rows}` : "" }}
         </span>
         <control-icon-button
             icon="mdi-chevron-left"
-            label="Previous page"
+            :label="`Previous ${rows ?? 'page'}`"
             :disabled="page <= 1"
             @click="turn(-1)"
         />
         <control-icon-button
             icon="mdi-chevron-right"
-            label="Next page"
+            :label="`Next ${rows ?? 'page'}`"
             :disabled="last >= total"
             @click="turn(1)"
         />
@@ -26,12 +26,14 @@ import { computed, nextTick, useTemplateRef } from "vue";
 import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
 import { formatNumber } from "@/logic/utils/Formatting";
 
-/** The range of the rows on the page, for example "1–5 of 12", and buttons to the previous and the next page. */
+/** The range of the rows on the page, for example "1–5 of 12 species", and buttons to the previous and the next page. */
 const props = defineProps<{
     /** The number of rows. */
     total: number;
     /** The number of rows on a page. */
     size: number;
+    /** What the rows are, for example "species". */
+    rows?: string;
 }>();
 
 /** The page, from 1. */

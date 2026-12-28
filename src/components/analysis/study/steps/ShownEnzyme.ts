@@ -2,30 +2,70 @@ import * as d3 from "d3";
 import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
 import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { ERROR_RATE, isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import type { EnzymeAmount } from "@/logic/processors/pathway/StepChoice";
 import type { EnzymeShare } from "@/logic/processors/study/EnzymeShares";
+import { plural } from "@/logic/utils/Formatting";
 
-/** An enzyme with all that a drawing needs. A step is clear when it changes clearly within a family. */
+export type Direction = "more" | "less";
+
+/** An enzyme with all that a drawing needs. It is clear when it changes clearly in all microbes or within a family. */
 export interface ShownEnzyme extends EnzymeShare, EnzymeAmount {
     /** Without the prefix, for example "2.4.1.1". */
     number: string;
+    /** Where the clear changes go. That can be both ways, because families differ. */
+    directions: Direction[];
+    /** Where it seems to go when no change is clear: the difference is large, but it can be chance. */
+    seems?: Direction;
     /** The families in which there is clearly more of it, or less. */
     more: NcbiId[];
     less: NcbiId[];
 }
 
+const directionOf = ({ change }: { change: number }): Direction => change > 0 ? "more" : "less";
+
 export function shownEnzyme(enzyme: EnzymeShare): ShownEnzyme {
+    const { change } = enzyme;
     const clear = enzyme.inFamilies.filter(({ isClear }) => isClear);
-    const familiesOf = (isMore: boolean) =>
-        clear.filter(({ change }) => change > 0 === isMore).map(({ family }) => family);
+    const familiesOf = (direction: Direction) =>
+        clear.filter(own => directionOf(own) === direction).map(({ family }) => family);
+    const found = new Set([...clear, ...change?.isClear ? [change] : []].map(directionOf));
+    const directions = (["more", "less"] as const).filter(direction => found.has(direction));
     return {
         ...enzyme,
         number: enzyme.key.replace("EC:", ""),
         amount: Math.max(...enzyme.averages),
-        isClear: clear.length > 0,
-        more: familiesOf(true),
-        less: familiesOf(false)
+        isClear: directions.length > 0,
+        directions,
+        seems: directions.length === 0 && change && isLargeChange(change.change) ? directionOf(change) : undefined,
+        more: familiesOf("more"),
+        less: familiesOf("less")
     };
+}
+
+/**
+ * Whether a step changes, in a few words. A change within a family can be clear when that of all microbes is not.
+ *
+ * @param canTest whether the groups are large enough for a test
+ */
+export function stepAnswer(
+    { change, directions, seems, more, less, averages: [first, second] }: ShownEnzyme, canTest: boolean
+): string {
+    if (change?.isClear) {
+        return `Yes, there is clearly ${directionOf(change)}`;
+    }
+    if (directions.length > 0) {
+        const within = [[more, "more"], [less, "less"]] as const;
+        return `Not in all microbes together, but clearly ${within.filter(([families]) => families.length > 0)
+            .map(([families, word]) => `${word} within ${plural(families.length, "family", "families")}`).join(" and ")}`;
+    }
+    if (seems) {
+        return `It seems ${seems}, but that can be chance`;
+    }
+    if (!change) {
+        return canTest ? "There is too little of it to test" : "The groups are too small to test";
+    }
+    return change.correctedPValue <= ERROR_RATE ? `Only a little ${second > first ? "more" : "less"}` : "Not clearly";
 }
 
 /** A part of a bar, as a share of the protein of all microbes. */

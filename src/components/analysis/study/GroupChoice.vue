@@ -13,7 +13,9 @@
                 :aria-label="label"
             />
         </div>
-        <div class="group-choice__label">Samples</div>
+        <div class="group-choice__label">
+            {{ taking }} of {{ plural(samples.length, "sample", "samples") }}
+        </div>
         <div class="group-choice__samples">
             <v-checkbox
                 v-for="{ id, name } of samples"
@@ -35,6 +37,7 @@
 import { computed } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
+import { plural } from "@/logic/utils/Formatting";
 import type { GroupAnalysisStore } from "@/store/GroupAnalysisStore";
 
 /** One of the two groups of a comparison, and which of its samples take part. */
@@ -49,6 +52,7 @@ const groupId = defineModel<string>("groupId", { required: true });
 const leftOut = defineModel<string[]>("leftOut", { required: true });
 
 const samples = computed(() => props.groups.find(({ id }) => id === groupId.value)!.analyses);
+const taking = computed(() => samples.value.filter(({ id }) => !leftOut.value.includes(id)).length);
 </script>
 
 <style scoped>
@@ -74,7 +78,10 @@ const samples = computed(() => props.groups.find(({ id }) => id === groupId.valu
     display: flex;
     flex-wrap: wrap;
     gap: 0 20px;
+    /* Five rows and a half, so that the button below stays on the screen, and that there is more is visible. */
+    max-height: 176px;
     margin-left: -7px;
+    overflow-y: auto;
 }
 
 .group-choice__samples > * {

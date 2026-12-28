@@ -84,6 +84,7 @@ const styleOf = ({ x, y, width, height }: { x: number, y: number, width: number,
 <style scoped>
 .pathway-picture {
     position: relative;
+    margin: 0 auto;
 }
 
 .pathway-picture > :not(svg) {

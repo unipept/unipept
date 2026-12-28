@@ -6,6 +6,7 @@
         :reset="reset"
         :fullscreen="toggleFullscreen"
         :hide-download="isFullscreen"
+        :hide-bar="externalControls"
         :settings="!isFullscreen"
     >
         <template #settings>
@@ -42,21 +43,25 @@
 </template>
 
 <script setup lang="ts">
-import { Sunburst as UnipeptSunburst, SunburstSettings } from 'unipept-visualizations';
+import { Sunburst as UnipeptSunburst, SunburstSettings, type DataNodeLike } from 'unipept-visualizations';
 import {computed, onMounted, ref, useTemplateRef, watch} from 'vue';
-import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 import VisualizationControls from "@/components/results/taxonomic/VisualizationControls.vue";
 import {useFullscreen} from "@vueuse/core";
 import DownloadImage from "@/components/image/DownloadImage.vue";
 import { nodeTooltip } from "@/logic/utils/NodeTooltip";
 
 const props = withDefaults(defineProps<{
-    ncbiRoot: NcbiTreeNode
+    ncbiRoot: DataNodeLike
     width?: number
     height?: number
+    /** Whether the page shows the buttons, through the exposed actions, instead of the bar over the sunburst. */
+    externalControls?: boolean
+    /** Changes the settings, for example the colours. */
+    configure?: (settings: SunburstSettings) => void
 }>(), {
     width: 800,
-    height: 500
+    height: 500,
+    configure: undefined
 });
 
 const filterId = defineModel<number>();
@@ -87,6 +92,7 @@ const createSunburst = (fullscreen = false): UnipeptSunburst | undefined => {
     settings.useFixedColors = useFixedColors.value;
     settings.rerootCallback = d => filterId.value = d.id;
     settings.getTooltipText = node => nodeTooltip(node);
+    props.configure?.(settings);
 
     const sunburst = new UnipeptSunburst(
         visualization.value,
@@ -97,7 +103,7 @@ const createSunburst = (fullscreen = false): UnipeptSunburst | undefined => {
     const svgEl = visualization.value?.querySelector("svg");
     if(svgEl) {
         svgEl.setAttribute("width", "100%");
-        if (fullscreen) {
+        if (fullscreen || props.externalControls) {
             svgEl.setAttribute("height", "100%");
         }
     }
@@ -132,7 +138,7 @@ watch(() => props.ncbiRoot, () => {
     redraw();
 });
 
-watch(useFixedColors, () => {
+watch([useFixedColors, () => props.configure], () => {
     redraw();
 });
 
@@ -144,6 +150,8 @@ watch(filterId, () => {
 
     visualizationObject.value?.reroot(filterId.value, false);
 });
+
+defineExpose({ image: svg, reset });
 
 onMounted(() => {
     redraw();
