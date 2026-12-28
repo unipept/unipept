@@ -124,6 +124,7 @@ describe("WhyChangedPage", () => {
         expect(answer(page)).toBe("A pathway can grow for two reasons: there are more of the microbes that do it, or the "
             + "same microbes make more of it. 1 pathway changes clearly. There, the same microbes make more or less.");
         expect(names(page)).toEqual(["Sugar for later"]);
+        await toggleDetails(page, "Sugar for later");
         // A pathway without a known name has its code
         expect(page.findAll(".detail-columns li").map(text)).toEqual(["Everything", "map99"]);
         expect(text(page.get("tbody th"))).toContain("and 2 other pathways");
@@ -168,6 +169,7 @@ describe("WhyChangedPage", () => {
         const page = await openReport({ reasons: [pathway({ reason, contributions: parts })] });
 
         expect(answers(page)).toEqual([texts]);
+        await toggleDetails(page, names(page)[0]);
         expect(explained(page).textContent!.trim()).toBe(more);
     });
 
@@ -182,6 +184,7 @@ describe("WhyChangedPage", () => {
             ["Each makes less", "mostly F. prausnitzii"],
             ["We cannot tell"]
         ]);
+        await toggleDetails(page, names(page)[0]);
         expect(explained(page).textContent!.trim()).toBe("Most of all: F. prausnitzii makes less of it.");
         await toggleDetails(page, names(page)[1]);
         expect(explained(page).textContent!.trim()).toBe("Less A. hallii, and each one makes less of it.");
@@ -238,7 +241,7 @@ describe("WhyChangedPage", () => {
         expect(page.findAll("button").map(button => button.text())).not.toContain("Families");
     });
 
-    it("shows the details of one pathway at a time, starting with the largest change", async () => {
+    it("shows the details of one pathway at a time, when the user asks for them", async () => {
         const page = await openReport({ reasons: [
             pathway({ key: "KEGG:map8", averages: [0.1, 0.11] }),
             pathway({ reason: "both", unknown: 0.03, contributions: [part(PRAUSNITZII, OSCILLO, 0.03, 0.04)] })
@@ -246,6 +249,9 @@ describe("WhyChangedPage", () => {
         const details = () => page.findAll(".detail-columns").map(text);
 
         expect(names(page)).toEqual(["Sugar for later", "Everything"]);
+        expect(details()).toEqual([]);
+
+        await toggleDetails(page, "Sugar for later");
         expect(details()).toHaveLength(1);
         expect(details()[0]).toContain("in about 1 of 1 000 studies (p = 0.0010).");
         expect(details()[0]).toContain("We tested 40 pathways at once. Corrected for that, p = 0.010.");
