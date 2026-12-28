@@ -28,6 +28,7 @@
                 <td
                     v-for="(part, i) of parts"
                     :key="i"
+                    :title="partText(part, study.canTest)"
                 >
                     <maker-discs v-bind="part" />
                 </td>
@@ -39,10 +40,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
-import { mainMakers, makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
+import { mainMakers, makerRows, partText, REST } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { shortName } from "@/logic/processors/study/ChangeWords";
+import useStudyStore from "@/store/StudyStore";
 
 /** Who makes the first few pathways, for the largest species or families. */
 const props = defineProps<{
@@ -51,6 +53,8 @@ const props = defineProps<{
     /** The species or families, the largest one first. */
     microbes: ShownTaxon[];
 }>();
+
+const study = useStudyStore();
 
 const ROWS = 3;
 const COLUMNS = 3;

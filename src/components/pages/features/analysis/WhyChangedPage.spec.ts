@@ -29,7 +29,10 @@ vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => i
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/study", name: "mpaStudy", component: {} }]
+    routes: [
+        { path: "/", component: {} }, { path: "/study", name: "mpaStudy", component: {} },
+        { path: "/changed", name: "mpaStudyChanged", component: {} }
+    ]
 });
 
 const PRAUSNITZII = 853, HALLII = 39488, OSCILLO = 216572, LACHNO = 186803, BACTEROIDACEAE = 815;
@@ -290,10 +293,11 @@ describe("WhyChangedPage", () => {
     it.each([
         { tested: 40, text: "Here, no pathway changes clearly. That does not mean that nothing changes." },
         { tested: 0, text: "Here, there are too few enzymes to tell anything about a pathway." }
-    ])("tells why there is nothing to explain with $tested pathways", async ({ tested, text }) => {
+    ])("tells why there is nothing to explain with $tested pathways, and leads to all pathways", async ({ tested, text }) => {
         const page = await openReport({ tested, reasons: [] });
 
         expect(answer(page)).toContain(text);
+        expect(page.findAll("a").find(link => link.text() === "All functions")!.attributes("href")).toBe("/changed#functions");
         expect(page.find(".report-card").exists()).toBe(false);
     });
 
@@ -303,6 +307,7 @@ describe("WhyChangedPage", () => {
         const page = await openReport({ tested: 0, reasons: [] });
         expect(answer(page)).toMatch(/the same microbes make more of it\.$/);
         expect(page.get(".ui-callout").text()).toContain("The pathways could not be loaded");
+        expect(page.text()).not.toContain("All functions");
         warn.mockRestore();
 
         pathwayPilot.failing = false;
