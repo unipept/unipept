@@ -34,6 +34,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(answer('Why did it change?')).toHaveText(/[1-9]\d* pathways? changes? clearly\. (There|In )/);
     const reasons = page.getByRole('table').last();
     await expect(reasons.getByRole('img', {name: /^how many there are: .* of every 100 proteins/}).first()).toBeVisible();
+    await reasons.getByRole('button', {name: /^Details of /}).first().click();
     await expect(reasons.getByRole('heading', {name: 'Which reason is larger?'})).toBeVisible();
     await page.getByRole('button', {name: 'Families', exact: true}).click();
     await expect(reasons.getByRole('img', {name: /Bacteroidaceae: \+/}).first()).toBeVisible();
