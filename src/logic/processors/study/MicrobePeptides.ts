@@ -12,6 +12,5 @@ export const microbePeptides = (
 ): StudyPeptide[] => withPathways(peptides.filter(isOfMicrobes(animalsAndPlants)), pathways, () => 0);
 
 /** Whether a peptide can only come from microbes, as far as is known. */
-const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => (
-    { species, family, isAnimalOrPlant }: StudyPeptide
-): boolean => !isAnimalOrPlant && ![...species, family].some(id => animalsAndPlants.has(id));
+const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => ({ species, isAnimalOrPlant }: StudyPeptide): boolean =>
+    !isAnimalOrPlant && !species.some(id => animalsAndPlants.has(id));
