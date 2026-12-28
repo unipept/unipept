@@ -1,23 +1,23 @@
 <template>
-    <div class="sample-bars">
+    <div
+        class="sample-bars"
+        :style="{ '--name': nameWidth }"
+    >
         <card-legend
             :groups="!perGroup"
             :colors="legend"
             :colors-title="RANK_NAMES[rank].many.replace(/^./, first => first.toUpperCase())"
         />
         <div
-            v-for="{ id, name, second, segments } of bars"
-            :key="id"
+            v-for="{ segments, ...sample } of bars"
+            :key="sample.id"
             class="sample-bars__row"
         >
-            <span class="sample-bars__name">
-                <group-mark :second="second" />
-                <span :title="name">{{ name }}</span>
-            </span>
+            <sample-name :sample="sample" />
             <div
                 class="sample-bars__bar"
                 role="img"
-                :aria-label="`${name}: ${segments.map(({ text }) => text).join(', ')}`"
+                :aria-label="`${sample.name}: ${segments.map(({ text }) => text).join(', ')}`"
             >
                 <span
                     v-for="segment of segments"
@@ -44,10 +44,11 @@
 import * as d3 from "d3";
 import { computed, ref } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
-import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import SampleName from "@/components/analysis/study/SampleName.vue";
 import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import useComparedSamples from "@/composables/study/useComparedSamples";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
 import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
@@ -67,11 +68,11 @@ const props = defineProps<{
 }>();
 
 const study = useStudyStore();
+const samples = useComparedSamples();
 
 const rows = computed(() => props.perGroup
-    ? [study.firstGroup!, study.secondGroup!].map(({ id, name }, i) => ({ id, name, second: i === 1 }))
-    : [...study.firstSamples, ...study.secondSamples].map(({ id, name }, i) =>
-        ({ id, name, second: i >= study.firstSamples.length })));
+    ? [study.firstGroup!, study.secondGroup!].map(({ id, name }, i) => ({ id, name, shortName: name, second: i === 1 }))
+    : samples.value);
 
 /** The parts of the bars, from left to right, with the share in each bar. */
 const layers = computed(() => {
@@ -108,6 +109,9 @@ const legend = computed(() => layers.value
     .map(({ name, color, isRest }) =>
         ({ name: isRest ? name : shortName(name), color, isSpecies: props.rank === "species" && !isRest })));
 
+/** Room for the longest name. */
+const nameWidth = computed(() => `${Math.max(...bars.value.map(({ shortName }) => shortName.length))}ch`);
+
 const hovered = ref<{ element: HTMLElement, text: string }>();
 </script>
 
@@ -121,30 +125,11 @@ const hovered = ref<{ element: HTMLElement, text: string }>();
 
 .sample-bars__row {
     display: grid;
-    grid-template-columns: 132px minmax(0, 1fr);
+    grid-template-columns: clamp(132px, 24px + var(--name), 220px) minmax(0, 1fr);
     align-items: center;
     gap: 12px;
     min-height: 32px;
-}
-
-.sample-bars__name {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
     font-size: 14px;
-}
-
-.sample-bars__name > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sample-bars__name :deep(.group-mark) {
-    width: 12px;
-    height: 12px;
-    border-width: 2px;
 }
 
 .sample-bars__bar {
