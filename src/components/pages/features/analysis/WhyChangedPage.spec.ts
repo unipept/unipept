@@ -80,7 +80,7 @@ const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pi
 };
 const answerComparison = async (pathways: PathwayReasons) => {
     const comparison: StudyComparison = {
-        species: [], families: [], familiesNextToMiddle: [], otherRanks: noOtherChanges(),
+        species: [], families: [], familiesNextToMiddle: [], familiesLeftOut: [], otherRanks: noOtherChanges(),
         organisms: { species: [], family: [], genus: [], order: [], class: [], phylum: [] },
         annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
         proteins: [], pathways

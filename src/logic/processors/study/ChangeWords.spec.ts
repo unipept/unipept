@@ -74,8 +74,19 @@ describe("sizeText", () => {
 
 describe("verdictText", () => {
     it("tells a change that is not clear from one that is not tested", () => {
-        expect([{ isClear: true }, { isClear: false }, undefined].map(verdictText))
+        expect([{ change: 1, isClear: true }, { change: 1, isClear: false }, undefined].map(result => verdictText(result)))
             .toEqual(["clear", "not clear", "too little to test"]);
+    });
+
+    it.each([
+        { change: 1, averages: [0.2, 0.1], text: "not clear: the samples do not agree" },
+        { change: -1, averages: [0.1, 0.2], text: "not clear: the samples do not agree" },
+        { change: 1, averages: [0.1, 0.2], text: "not clear" },
+        // About the same is no direction
+        { change: 0.05, averages: [0.2, 0.1], text: "not clear" },
+        { change: 1, averages: [0.2, 0.195], text: "not clear" }
+    ])("tells when the typical sample changes by $change and the averages go the other way: $averages", ({ change, averages, text }) => {
+        expect(verdictText({ change, isClear: false }, averages as [number, number])).toBe(text);
     });
 });
 

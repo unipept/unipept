@@ -76,17 +76,19 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     };
 
     /**
-     * Needs an analysed study. Give the places of the samples of each group in the list of samples.
+     * Give the places of the samples of each group in the study.
      *
+     * @param analysed the study, in which samples can be combined
      * @param loadPathways gives nothing when there are no pathways to compare
      */
     const compare = async (
+        analysed: Study,
         first: number[],
         second: number[],
         loadPathways: () => Promise<EnzymePathways | undefined> = async () => undefined
     ) => {
         await performLastComparison(
-            async () => postComparison({ study: study.value!, first, second, pathways: await loadPathways() }),
+            async () => postComparison({ study: analysed, first, second, pathways: await loadPathways() }),
             result => {
                 comparison.value = markRaw(result);
             }
