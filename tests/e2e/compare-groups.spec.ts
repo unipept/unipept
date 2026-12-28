@@ -91,7 +91,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
-    await expect(result('Species')).toHaveText(/^[1-9]\d*$/);
+    await expect(result('Species').first()).toHaveText(/^[1-9]\d*$/);
     await expect(result('Families')).toHaveText(/^[1-9]\d*$/);
     const organisms = page.getByRole('region', {name: 'All organisms'});
     await organisms.getByRole('button', {name: /^Bacteroidota, /}).click();
@@ -123,7 +123,8 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     for (const person of ['Person 1', 'Person 2']) {
         await page.getByRole('group', {name: 'First group'})
             .getByRole('button', {name: `Person or culture of ${person}`}).click();
-        await page.getByRole('option', {name: 'Person or culture 1'}).click();
+        await page.getByRole('listbox', {name: `Person or culture of ${person}`})
+            .getByRole('option', {name: 'Person or culture 1'}).click();
     }
     await expect(page.getByText('3 of 3 samples, counted as 2')).toBeVisible();
     await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
