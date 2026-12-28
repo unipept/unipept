@@ -160,8 +160,8 @@ const showsAll = ref(false);
 const shown = computed(() => showsAll.value ? ofDirection.value : ofDirection.value.slice(0, ROWS));
 
 const keyOf = ({ family, main }: ShownChange) => `${family} ${main.annotation}`;
-/** The change with its details open. At first, that is the largest one. */
-const opened = ref(props.changes.length > 0 ? keyOf(props.changes[0]) : undefined);
+/** The change with its details open. */
+const opened = ref<string>();
 
 const TESTED: Record<AnnotationKind, [string, string]> = {
     EC: ["enzyme", "enzymes"],
