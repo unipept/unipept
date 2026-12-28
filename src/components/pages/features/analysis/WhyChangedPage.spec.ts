@@ -42,7 +42,7 @@ const TAXA: Record<NcbiId, string> = {
 const study = (): Study => {
     const amounts = (amount: number) => new Float64Array(6).fill(amount);
     return {
-        peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], amounts: amounts(100) }],
+        peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: amounts(100) }],
         nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([[PRAUSNITZII, amounts(50)], [HALLII, amounts(30)]]),
         families: new Map([[OSCILLO, amounts(50)], [LACHNO, amounts(30)], [BACTEROIDACEAE, amounts(20)]]),
