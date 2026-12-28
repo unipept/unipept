@@ -7,7 +7,7 @@ import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
 import mountComponent, {
-    choose, chooseIn, facts, openedDetails, type Page, toggleDetails, type
+    choose, facts, openedDetails, type Page, toggleDetails, type
 } from "../../../../../tests/unit/mountComponent";
 import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
