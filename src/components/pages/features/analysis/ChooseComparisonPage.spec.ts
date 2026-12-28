@@ -87,6 +87,31 @@ describe("ChooseComparisonPage", () => {
         expect(button(page, "Make the report")).toBeUndefined();
     });
 
+    it("says that it waits for the server when there is no answer for a while", async () => {
+        const { page } = await openPage({ Healthy: 3, Ill: 3 });
+        const text = "The server is slow";
+        await click(page, "Make the report");
+        vi.useFakeTimers();
+        const progressOf = (done: number) =>
+            FakeWorker.started.at(-1)!.answer({ progress: { step: "matches", number: 1, steps: 4, count: { done, total: 9 } } });
+
+        progressOf(1);
+        await vi.advanceTimersByTimeAsync(14_999);
+        expect(report(page).text()).not.toContain(text);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(report(page).text()).toContain(text);
+
+        progressOf(2);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(report(page).text()).not.toContain(text);
+
+        // The calculation does not ask the server anything
+        FakeWorker.started.at(-1)!.answer({ progress: { step: "calculation", number: 4, steps: 4 } });
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(report(page).text()).not.toContain(text);
+        vi.useRealTimers();
+    });
+
     it("shows how far the analysis is, without reading out every count", async () => {
         const { page } = await openPage({ Healthy: 3, Ill: 3 });
         const bar = () => page.get("[role=progressbar]");
