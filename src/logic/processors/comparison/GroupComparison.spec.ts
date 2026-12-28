@@ -101,6 +101,28 @@ describe("GroupComparison.changes", () => {
     });
 });
 
+describe("GroupComparison.changesOfMoreThan", () => {
+    const comparison = new GroupComparison(Array(6).fill(1000), [0, 1, 2], [3, 4, 5]);
+
+    it("finds what changes more than this many times, the largest one first", () => {
+        const changes = comparison.changesOfMoreThan(5, [
+            ["up", [10, 10, 10, 54, 54, 54]], ["not up", [10, 10, 10, 47, 47, 47]],
+            ["gone", [300, 310, 290, 0, 0, 0]], ["not down", [47, 47, 47, 10, 10, 10]], ["rare", [4, 4, 4, 0, 0, 0]]
+        ]);
+        expect(changes).toEqual([
+            { key: "gone", change: -Infinity }, { key: "up", change: expect.closeTo(Math.log2(5.4), 10) }
+        ]);
+    });
+
+    it("needs the average and the typical sample to change as much, in the same direction", () => {
+        const rows: [string, number[]][] = [
+            ["not in one sample", [0, 100, 100, 100, 100, 100]], ["most in one sample", [10, 10, 10, 10, 10, 400]]
+        ];
+        expect(comparison.changesOfMoreThan(5, rows)).toEqual([]);
+        expect(comparison.changesOfMoreThan(1.4, rows).map(({ key }) => key)).toEqual(["most in one sample", "not in one sample"]);
+    });
+});
+
 describe("GroupComparison.changesNextToMiddle", () => {
     const comparison = new GroupComparison(Array(6).fill(1000), [0, 1, 2], [3, 4, 5]);
     const grows: [string, number[]] = ["grows", [100, 110, 90, 805, 795, 800]];
@@ -146,8 +168,8 @@ describe("GroupComparison.beyondFamily", () => {
         });
         return { family: FAMILY, annotations, amounts };
     });
-    const comparison = new GroupComparison(Array(8).fill(10_000), [0, 1, 2, 3], [4, 5, 6, 7]);
-    const compare = (peptides: FamilyPeptide[]) => comparison.beyondFamily(peptides);
+    const compare = (peptides: FamilyPeptide[]) =>
+        new GroupComparison(Array(8).fill(10_000), [0, 1, 2, 3], [4, 5, 6, 7]).beyondFamily(peptides);
 
     it.each([0.5, 1, 5])("does not report an enzyme that follows its family, with %f times as much", family => {
         const [change, ...others] = compare(familyWith({ family }));
@@ -166,7 +188,7 @@ describe("GroupComparison.beyondFamily", () => {
 
     it("does not let one large peptide decide", () => {
         const peptides = familyWith({});
-        peptides[0].amounts = [20, 21, 20, 21, 4000, 4100, 4000, 4100];
+        peptides[0].amounts = [20, 21, 20, 21, 10_000, 10_100, 10_000, 10_100];
         expect(compare(peptides)[0].isClear).toBe(false);
     });
 
@@ -244,39 +266,15 @@ describe("GroupComparison.beyondFamily", () => {
     it.each([
         { inGroup: "first", samples: [0, 1, 2, 3] }, { inGroup: "second", samples: [4, 5, 6, 7] }
     ])("leaves out a family that is almost absent in the $inGroup group", ({ samples }) => {
-        // There are 20 of the family in the other group, so that it does not change more than 5 times
         const compareWith = (average: number) => compare(familyWith({}).map((peptide, i) => ({
             ...peptide,
-            // Only the last peptide is there
-            amounts: Array.from(peptide.amounts, (_, sample) =>
-                !samples.includes(sample) ? i < 10 ? 2 : 0.01 : i === 69 ? average : 0)
+            // Only the last peptide is there, in one of the samples
+            amounts: Array.from(peptide.amounts, (amount, sample) =>
+                !samples.includes(sample) ? amount : i === 69 && sample === samples[0] ? 4 * average : 0)
         })));
         expect(compareWith(0)).toEqual([]);
         expect(compareWith(4.9)).toEqual([]);
         expect(compareWith(5)).toHaveLength(1);
-    });
-
-    it("leaves out a family that itself changes more than 5 times, and names it", () => {
-        const compareWith = (family: number) => {
-            const peptides = [...familyWith({ enzyme: 3 }).map(peptide => ({ ...peptide, family: 541000 })), ...familyWith({ family })];
-            return {
-                compared: new Set(compare(peptides).map(change => change.family)),
-                leftOut: comparison.familiesThatChangeMost(peptides).map(({ family, change }) => [family, change.toFixed(1)])
-            };
-        };
-        expect(compareWith(4.9)).toEqual({ compared: new Set([541000, FAMILY]), leftOut: [] });
-        expect(compareWith(5.2)).toEqual({ compared: new Set([541000]), leftOut: [[FAMILY, "2.4"]] });
-        expect(compareWith(0.19)).toEqual({ compared: new Set([541000]), leftOut: [[FAMILY, "-2.4"]] });
-    });
-
-    it("names the left out families with enough peptides, also when they are only in one group, the largest first", () => {
-        const small = familyWith({ family: 0 }), large = familyWith({ family: 100 }).map(peptide => ({ ...peptide, family: 541000 }));
-        const unseen = { family: FAMILY, annotations: [], amounts: Array(8).fill(0) };
-
-        expect(comparison.familiesThatChangeMost([...small.slice(0, 50), ...large]).map(({ family }) => family))
-            .toEqual([541000, FAMILY]);
-        expect(comparison.familiesThatChangeMost([...small.slice(0, 49), unseen, ...large]).map(({ family }) => family))
-            .toEqual([541000]);
     });
 
     it("measures the change without the peptides that are hardly seen", () => {
