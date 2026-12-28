@@ -51,7 +51,7 @@ describe("OverviewPage", () => {
 
         expect(page.get("h1").text()).toBe("Healthy compared with Ill");
         expect(facts(page)).toEqual([
-            "Pathways that change: 2 of 2", "Functions that change: 4", "Protein from microbes: 94% → 95%",
+            "Pathways that change: 2", "Functions that change: 4", "Protein from microbes: 94% → 95%",
             "Peptides with a match: 50%"
         ]);
         expect(page.findAll(".overview-card").map(one =>
@@ -102,7 +102,7 @@ describe("OverviewPage", () => {
         open();
         await flushPromises();
         expect(cardAnswer(page, "Why did it change?")).toBe("1 pathway changes clearly.");
-        expect(facts(page)[0]).toBe("Pathways that change: 1 of 2");
+        expect(facts(page)[0]).toBe("Pathways that change: 1");
     });
 
     it("says so when nothing changes clearly", async () => {
@@ -110,7 +110,7 @@ describe("OverviewPage", () => {
         const page = await openReport(OverviewPage, studyOf(peptides(60, HALLII, EQUAL), ...enzymes));
 
         expect(facts(page)).toEqual([
-            "Pathways that change: 0 of 1", "Functions that change: 0", "Protein from microbes: 100% → 100%",
+            "Pathways that change: 0", "Functions that change: 0", "Protein from microbes: 100% → 100%",
             "Peptides with a match: 100%"
         ]);
         expect(cardAnswer(page, "What changed?")).toBe("No clear changes.");
