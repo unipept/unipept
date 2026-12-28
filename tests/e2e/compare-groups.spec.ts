@@ -30,7 +30,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
-    await expect(result('Species')).toHaveText(/^[1-9]\d*$/);
+    await expect(result('Species').first()).toHaveText(/^[1-9]\d*$/);
     await expect(result('Families')).toHaveText(/^[1-9]\d*$/);
     const organisms = page.getByRole('region', {name: 'All organisms'});
     await organisms.getByRole('button', {name: /^Bacteroidota, /}).click();
