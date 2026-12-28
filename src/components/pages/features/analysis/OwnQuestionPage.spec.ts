@@ -109,7 +109,7 @@ describe("OwnQuestionPage", () => {
         expect(text(card(page))).toContain("It also stands out if we test everything at once.");
         expect(text(card(page))).toMatch(/→ .*% 4 times more \(of all protein of the family, 5 peptides\)/);
         expect(text(card(page))).toContain("The typical peptide is 4 times more.");
-        expect(text(card(page))).toContain("A sample of Healthy A sample of Ill");
+        expect(text(card(page))).toContain("Healthy Ill");
         expect(listed(page)).toEqual([["sugar maker in Oscillospiraceae more", "true"]]);
         expect(limits(page)[0]).toEqual(["1 question (you now)", "1 in 20 studies"]);
     });

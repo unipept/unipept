@@ -1,7 +1,7 @@
 <template>
     <report-card
         id="ask"
-        title="Ask one question"
+        title="Ask a question"
         result="Choose it before you look at the other pages"
     >
         <form

@@ -23,19 +23,11 @@
                     {{ timesText(...answer.shares.averages, groups) }}
                     <span>({{ whole }}, {{ plural(answer.shares.peptides, "peptide", "peptides") }})</span>
                 </p>
+                <card-legend groups />
                 <share-strip
                     :first="answer.shares.first"
                     :second="answer.shares.second"
                 />
-                <div class="answer-card__groups">
-                    <span
-                        v-for="(name, i) of groups"
-                        :key="i"
-                    >
-                        <group-mark :second="i === 1" />
-                        A sample of {{ name }}
-                    </span>
-                </div>
             </div>
             <p v-if="answer.question.kind !== 'family'">
                 The test looks at the typical peptide, so that one large peptide cannot decide alone. The typical peptide
@@ -50,8 +42,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
-import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
 import type { StudyAnswer } from "@/composables/study/useStudyQuestions";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
@@ -145,24 +137,7 @@ const comparedWithList = computed(() => {
     color: var(--ui-text-muted);
 }
 
-.answer-card__groups {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    font-size: 13px;
-    line-height: 20px;
-    color: var(--ui-text-muted);
-}
-
-.answer-card__groups > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.answer-card__groups .group-mark {
-    width: 12px;
-    height: 12px;
-    border-width: 2px;
+.answer-card .card-legend {
+    padding: 0;
 }
 </style>

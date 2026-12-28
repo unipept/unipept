@@ -1,8 +1,8 @@
 <template>
     <report-card
         id="pairs"
-        title="Every dot is a pair of samples"
-        result="0% means the same, 100% means nothing in common"
+        title="Differences"
+        result="Every dot is a pair of samples. 0% means the same, 100% means nothing in common"
         :view="by"
     >
         <template

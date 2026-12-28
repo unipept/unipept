@@ -1,8 +1,8 @@
 <template>
     <report-card
         id="stricter"
-        title="Every question makes it stricter"
-        result="So rare must a difference be by chance, before we say yes"
+        title="Limits"
+        result="So rare must a difference be by chance, before we say yes. Every question makes it stricter"
     >
         <dl class="question-limits">
             <div

@@ -1,8 +1,8 @@
 <template>
     <report-card
         id="makers"
-        title="Pathways and microbes"
-        result="Choose a name to see more"
+        title="Pathways"
+        result="The larger the disc, the more protein"
         :view="view"
     >
         <template #actions="{ compact }">
@@ -24,7 +24,23 @@
             />
         </template>
 
-        <study-table :min-width="400 + 92 * (columns.length + (table.hasRest ? 1 : 0))">
+        <card-legend>
+            <li
+                v-for="{ text, averages, change } of legend"
+                :key="text"
+                class="makers-card__legend"
+            >
+                <maker-discs
+                    :averages="averages"
+                    :change="change"
+                    :largest="1"
+                    aria-hidden="true"
+                />
+                {{ text }}
+            </li>
+            <li>Compare the discs within one row.</li>
+        </card-legend>
+        <study-table :min-width="402 + 92 * (columns.length + (table.hasRest ? 1 : 0))">
             <thead>
                 <tr>
                     <th
@@ -39,15 +55,15 @@
                         scope="col"
                         class="makers-card__microbe"
                     >
-                        <button
-                            type="button"
-                            :class="['ui-link', { 'makers-card__species': kind === 'species' }]"
-                            :aria-expanded="opened === id"
-                            @click="toggle(id)"
-                        >
-                            {{ shortName(name) }}
-                        </button>
-                        <span>{{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}</span>
+                        <component :is="kind === 'species' ? 'em' : 'span'">{{ shortName(name) }}</component>
+                        <span class="makers-card__shares">
+                            {{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}
+                        </span>
+                        <details-toggle
+                            :open="opened === id"
+                            :label="`Details of ${name}`"
+                            @click="opened = opened === id ? undefined : id"
+                        />
                     </th>
                     <th
                         v-if="table.hasRest"
@@ -62,11 +78,15 @@
                     >
                         All microbes together
                     </th>
+                    <td />
                 </tr>
             </thead>
-            <tbody v-if="openedMicrobe">
+            <tbody
+                v-if="openedMicrobe"
+                class="study-table__open"
+            >
                 <tr>
-                    <td :colspan="width">
+                    <td :colspan="width + 1">
                         <slot
                             name="microbe"
                             :microbe="openedMicrobe"
@@ -74,69 +94,50 @@
                     </td>
                 </tr>
             </tbody>
-            <tbody
+            <details-row
                 v-for="{ pathway, parts } of table.rows"
                 :key="pathway.key"
+                :open="opened === pathway.key"
+                :name="pathway.name"
+                :columns="width"
+                @update:open="opened = $event ? pathway.key : undefined"
             >
-                <tr>
-                    <th scope="row">
-                        <button
-                            type="button"
-                            class="ui-link"
-                            :aria-expanded="opened === pathway.key"
-                            @click="toggle(pathway.key)"
-                        >
-                            {{ pathway.name }}
-                        </button>
-                        <span
-                            v-if="pathway.otherNames.length > 0"
-                            class="makers-card__others"
-                        >
-                            also {{ pathway.otherNames.join(", ") }}: the same proteins
-                        </span>
-                    </th>
-                    <td
-                        v-for="(part, i) of parts"
-                        :key="i"
-                        class="makers-card__microbe"
+                <th scope="row">
+                    <span class="study-table__name">{{ pathway.name }}</span>
+                    <span
+                        v-if="pathway.otherNames.length > 0"
+                        class="study-table__note"
                     >
-                        <maker-discs v-bind="part" />
-                    </td>
-                    <td>
-                        <share-change
-                            :averages="pathway.averages"
-                            :change="pathway.change"
-                        />
-                    </td>
-                </tr>
-                <tr v-if="opened === pathway.key">
-                    <td :colspan="width">
-                        <slot
-                            name="pathway"
-                            :pathway="pathway"
-                            :kind="kind"
-                        />
-                    </td>
-                </tr>
-            </tbody>
+                        {{ otherPathwaysText(pathway.otherNames.length) }}
+                    </span>
+                </th>
+                <td
+                    v-for="(part, i) of parts"
+                    :key="i"
+                    class="makers-card__microbe"
+                >
+                    <maker-discs v-bind="part" />
+                </td>
+                <td>
+                    <share-change
+                        :averages="pathway.averages"
+                        :change="pathway.change"
+                    />
+                </td>
+                <template #details>
+                    <slot
+                        name="pathway"
+                        :pathway="pathway"
+                        :kind="kind"
+                    />
+                </template>
+            </details-row>
         </study-table>
 
-        <template #footer>
-            <ul class="makers-card__legend">
-                <li
-                    v-for="{ text, averages, change } of legend"
-                    :key="text"
-                >
-                    <maker-discs
-                        :averages="averages"
-                        :change="change"
-                        :largest="1"
-                        aria-hidden="true"
-                    />
-                    {{ text }}
-                </li>
-            </ul>
-            The larger the disc, the more protein. Compare the sizes within one row.
+        <template
+            v-if="microbes.length > COLUMNS || all.length > FIRST_ROWS"
+            #footer
+        >
             <template v-if="microbes.length > COLUMNS">
                 These are the {{ COLUMNS }} largest of {{ formatNumber(microbes.length) }}
                 {{ kind === "species" ? "species" : "families" }}.
@@ -155,6 +156,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
+import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
 import { makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
@@ -164,7 +168,7 @@ import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/
 import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
+import { otherPathwaysText, shareText, shortName } from "@/logic/processors/study/ChangeWords";
 import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -220,7 +224,6 @@ const width = computed(() => columns.value.length + (table.value.hasRest ? 3 : 2
 /** The pathway, or the species or family, with its details open. */
 const opened = ref<string | NcbiId | undefined>(all.value[0]?.key);
 const openedMicrobe = computed(() => columns.value.find(({ id }) => id === opened.value));
-const toggle = (name: string | NcbiId) => opened.value = opened.value === name ? undefined : name;
 
 interface LegendItem {
     text: string;
@@ -238,7 +241,7 @@ const legend = computed((): LegendItem[] => [
 
 <style scoped>
 .makers-card__pathway {
-    width: 210px;
+    width: 200px;
     overflow-wrap: anywhere;
 }
 
@@ -253,54 +256,21 @@ thead .makers-card__microbe {
     vertical-align: bottom;
 }
 
-.makers-card__microbe > span {
+.makers-card__shares {
     display: block;
     font-weight: 400;
     white-space: nowrap;
 }
 
 .makers-card__all {
-    width: 190px;
-}
-
-.makers-card__species {
-    font-style: italic;
-}
-
-.study-table .ui-link {
-    font-weight: 500;
-    text-align: inherit;
+    width: 158px;
 }
 
 tbody :is(th, td) {
     vertical-align: middle;
 }
 
-.makers-card__others {
-    display: block;
-    margin-top: 2px;
-    font-size: 13px;
-    line-height: 17px;
-    color: var(--ui-text-muted);
-}
-
-.makers-card__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin: 0 0 4px;
-    padding: 0 !important;
-    list-style: none;
-}
-
-.makers-card__legend li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-}
-
-.makers-card__legend .maker-discs {
+.makers-card__legend > .maker-discs {
     width: 18px;
     height: 18px;
 }
