@@ -18,7 +18,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await report.getByRole('link', {name: 'See the report'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/overview/);
     const result = (title: string) => page.getByRole('term').filter({hasText: title}).locator('+ dd');
-    await expect(result('Pathways that change')).toHaveText(/^[1-9]\d* of \d+$/);
+    await expect(result('Pathways that change')).toHaveText(/^[1-9]\d*$/);
     const bars = page.getByRole('img', {name: /^Healthy: /});
     await expect(bars).toBeVisible();
     // The whole card is a link, also its picture
