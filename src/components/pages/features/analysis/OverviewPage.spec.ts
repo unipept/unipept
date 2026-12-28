@@ -62,7 +62,9 @@ describe("OverviewPage", () => {
                 "/mpa/result/study/makers"],
             ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"],
             ["Who is there?", "2 species and 2 families. F. prausnitzii gains most, A. hallii loses most.",
-                "/mpa/result/study/who"]
+                "/mpa/result/study/who"],
+            ["How alike are the samples?", "Samples of different groups differ 58%, samples of the same group 0%. That is "
+                + "more than chance.", "/mpa/result/study/alike"]
         ]);
         expect(text(page.get(".overview-page__matches"))).toBe("We found a match for 50% of the peptides. Microbes make "
             + "94% of the protein in Healthy and 95% in Ill. The rest comes from animals and plants.");
@@ -102,6 +104,8 @@ describe("OverviewPage", () => {
         expect(card(page, "Who is there?").findAll(".group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, true]);
         expect(card(page, "Who is there?").findAll("li").map(text)).toEqual(["F. prausnitzii22% → 79%", "A. hallii78% → 21%"]);
+        expect(card(page, "How alike are the samples?").findAll("[role=img]").map(lane => lane.attributes("aria-label")))
+            .toEqual(["Same group: 6 pairs, middle value 0%", "Different groups: 9 pairs, middle value 58%"]);
     });
 
     it("counts one pathway, and waits for the names", async () => {
@@ -129,6 +133,8 @@ describe("OverviewPage", () => {
         expect(cardAnswer(page, "What changed?")).toBe("No clear changes.");
         expect(cardAnswer(page, "Why did it change?")).toBe("No pathway changes clearly.");
         expect(cardAnswer(page, "Who is there?")).toBe("1 species and 1 family.");
+        expect(cardAnswer(page, "How alike are the samples?"))
+            .toBe("Samples of different groups differ 0%, samples of the same group 0%. That can be chance.");
         expect(text(page.get(".overview-page__matches"))).toBe("We found a match for 100% of the peptides. Microbes make "
             + "100% of the protein in Healthy and 100% in Ill.");
     });
@@ -139,6 +145,12 @@ describe("OverviewPage", () => {
 
         expect(cardAnswer(page, "Which steps change?")).toBe("Vitamins: None of its 1 steps changes clearly.");
         expect(card(page, "Which steps change?").find("svg").exists()).toBe(false);
+    });
+
+    it("says so when no microbe is known", async () => {
+        const page = await openReport(OverviewPage, studyOf(peptides(20, HUMAN, EQUAL)));
+
+        expect(cardAnswer(page, "How alike are the samples?")).toBe("We know too few of the microbes.");
     });
 
     it("tells which family gains most when no species is known", async () => {

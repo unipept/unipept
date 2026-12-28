@@ -82,12 +82,12 @@ const emptyPages = routes.map(route => ({
 }) as RouteRecordRaw);
 
 /** The page of a project with the groups "Healthy" and "Ill" of this many samples, after the report is made. */
-export async function openReport(component: Component, study: Study, samples = 3): Promise<Page> {
+export async function openReport(component: Component, study: Study, samples = 3, samplesOfIll = samples): Promise<Page> {
     const project = useProjectAnalysisStore();
     project.setName("Gut");
-    for (const name of ["Healthy", "Ill"]) {
+    for (const [name, size] of [["Healthy", samples], ["Ill", samplesOfIll]] as const) {
         const group = project.addGroup(name);
-        for (let i = 1; i <= samples; i++) {
+        for (let i = 1; i <= size; i++) {
             project.addAnalysis(group, `${name} ${i}`, "AALTER", { ...DEFAULT_ANALYSIS_CONFIG });
         }
     }

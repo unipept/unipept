@@ -113,6 +113,12 @@ export const routes: RouteRecordRaw[] = [
                 component: () => import("@/components/pages/features/analysis/WhoIsTherePage.vue"),
                 meta: { ...mpaMeta, docsFrame: true }
             },
+            {
+                path: "study/alike",
+                name: "mpaStudyAlike",
+                component: () => import("@/components/pages/features/analysis/HowAlikePage.vue"),
+                meta: { ...mpaMeta, docsFrame: true }
+            },
             { path: "export", name: "mpaExport", component: () => import("@/components/pages/features/analysis/MetaproteomeExportPage.vue"), meta: mpaMeta },
             { path: "database", name: "mpaDatabase", component: () => import("@/components/pages/features/analysis/MetaproteomeDatabasePage.vue"), meta: mpaMeta },
         ],

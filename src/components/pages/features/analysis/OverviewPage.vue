@@ -99,6 +99,26 @@
                     :species="species"
                 />
             </overview-card>
+            <overview-card
+                title="How alike are the samples?"
+                icon="mdi-chart-scatter-plot"
+                page="mpaStudyAlike"
+            >
+                <template #answer>
+                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
+                    <template v-else-if="!pairs">We know too few of the microbes.</template>
+                    <template v-else>
+                        Samples of different groups differ {{ percentText(pairs.different.middle) }}, samples of the same
+                        group {{ percentText(pairs.same.middle) }}. That
+                        {{ pairs.isClear ? "is more than chance" : "can be chance" }}.
+                    </template>
+                </template>
+                <pair-lanes
+                    v-if="pairs"
+                    :pairs="pairs"
+                    small
+                />
+            </overview-card>
         </div>
         <p class="overview-page__matches">{{ matchesText }}</p>
 
@@ -112,6 +132,7 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed } from "vue";
+import PairLanes from "@/components/analysis/study/alike/PairLanes.vue";
 import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
 import MakersAnswer from "@/components/analysis/study/makers/MakersAnswer.vue";
 import GroupSpecies from "@/components/analysis/study/overview/GroupSpecies.vue";
@@ -127,9 +148,10 @@ import useStudyMakers from "@/composables/study/useStudyMakers";
 import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
-import { changesText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changesText, percentText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import { reasonsSummary } from "@/logic/processors/study/ReasonWords";
+import { pairsOfSamples } from "@/logic/processors/study/SampleDifferences";
 import { sampleShares } from "@/logic/processors/study/StudyParts";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -179,6 +201,11 @@ const reasonsText = computed(() => {
         return "The pathways could not be loaded.";
     }
     return reasons.value.length > 0 ? reasonsSummary(reasons.value) : "No pathway changes clearly.";
+});
+
+const pairs = computed(() => {
+    const differences = study.comparison?.differences.species;
+    return differences && pairsOfSamples(differences, study.firstSamples.length);
 });
 
 const matchesText = computed(() => {

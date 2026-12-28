@@ -105,6 +105,11 @@ export function marginChanceText(pValue: number): string {
         + `${studiesText(pValue)} (${pValueText(pValue)}).`;
 }
 
+/** How often the groups would explain at least this much of the differences when they do not matter. */
+export function groupsChanceText(pValue: number): string {
+    return `If the groups did not matter, a result like this would come up ${studiesText(pValue)} (${pValueText(pValue)}).`;
+}
+
 /** A part of a change of the share, for example "+1.8 of every 100 proteins". */
 export function partText(part: number): string {
     if (Math.abs(part) < SMALLEST_SHARE) {

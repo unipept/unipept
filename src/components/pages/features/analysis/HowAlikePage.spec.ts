@@ -1,0 +1,172 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import FakeWorker from "../../../../../tests/unit/FakeWorker";
+import { resetFakes } from "../../../../../tests/unit/analysisFakes";
+import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
+import type { Page } from "../../../../../tests/unit/mountComponent";
+import {
+    click, fakeNames, HALLII, HUMAN, openReport, peptides, PRAUSNITZII, studyOf, text
+} from "../../../../../tests/unit/studyReport";
+import HowAlikePage from "./HowAlikePage.vue";
+
+vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
+vi.mock("@/store/SingleAnalysisStore", async () =>
+    (await import("../../../../../tests/unit/analysisFakes")).fakeSingleAnalysisStoreModule);
+vi.mock("@/logic/communicators/PathwayPilotCommunicator", () => import("../../../../../tests/unit/fakePathwayPilot"));
+vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
+vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
+
+const EQUAL = [50, 50, 50, 50, 50, 50];
+const SUGARS = ["EC:9.9.9.1", "EC:9.9.9.2", "EC:9.9.9.3"], ENERGY = ["EC:8.8.8.1", "EC:8.8.8.2", "EC:8.8.8.3"];
+/** The species change from half and half to one and three. All samples have as much of both pathways. */
+const study = () => studyOf(
+    peptides(1, PRAUSNITZII, [35, 40, 45, 10, 15, 20]), peptides(1, HALLII, [65, 60, 55, 90, 85, 80]),
+    ...SUGARS.map(enzyme => peptides(1, PRAUSNITZII, [10, 10, 10, 10, 10, 10], enzyme)),
+    ...ENERGY.map(enzyme => peptides(1, PRAUSNITZII, [10, 10, 10, 10, 10, 10], enzyme))
+);
+
+const answer = (page: Page) => text(page.get(".study-page__answer"));
+const lanes = (page: Page) => page.findAll(".pair-lanes [role=img]").map(lane => lane.attributes("aria-label"));
+const cells = (page: Page) => page.findAll("tbody tr").map(row => row.findAll("td").map(text));
+
+describe("HowAlikePage", () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+        FakeWorker.started.length = 0;
+        pathwayPilot.failing = false;
+        resetFakes();
+        fakeNames();
+    });
+
+    it("compares the samples of the same group with those of different groups", async () => {
+        const page = await openReport(HowAlikePage, study());
+
+        expect(answer(page)).toBe("Samples of different groups differ 16% in species, samples of the same group 3%. "
+            + "The groups differ more than the samples within a group.");
+        expect(lanes(page))
+            .toEqual(["Same group: 6 pairs, middle value 3%", "Different groups: 9 pairs, middle value 16%"]);
+        expect(page.findAll(".pair-lanes__axis span").map(text)).toEqual(["0%", "25%", "50%"]);
+        expect(text(page.get(".study-page__sure"))).toContain("whether the groups differ, not how");
+    });
+
+    it("places a dot for every pair, and moves those that would cover each other", async () => {
+        const page = await openReport(HowAlikePage, study());
+
+        const dots = page.get(".pair-lanes [role=img]").findAll(".pair-lanes__dot");
+        expect(dots.map(dot => dot.attributes("title"))).toContain("Healthy 1 (Healthy) and Healthy 3 (Healthy): 6% different");
+        // Four pairs differ as much, and two pairs differ twice as much
+        const places = dots.map(dot => (dot.element as HTMLElement).style).map(({ left, marginTop }) => [left, marginTop]);
+        expect(new Set(places.map(([left]) => Math.round(parseFloat(left)))).size).toBe(2);
+        expect(new Set(places.map(String)).size).toBe(6);
+        // At 6% of a scale that ends at 50%
+        expect(Math.max(...places.map(([left]) => parseFloat(left)))).toBeCloseTo(100 * 0.0625 / 0.5, 5);
+        expect(places.map(([, top]) => parseFloat(top)).sort((a, b) => a - b)).toEqual([-18, -9, -9, 0, 0, 9]);
+    });
+
+    it("keeps all dots within their lane", async () => {
+        const page = await openReport(HowAlikePage, studyOf(peptides(5, HALLII, EQUAL)));
+
+        const heights = page.findAll(".pair-lanes [role=img]")[1].findAll(".pair-lanes__dot")
+            .map(dot => parseFloat((dot.element as HTMLElement).style.marginTop));
+        expect(new Set(heights).size).toBe(9);
+        expect([Math.min(...heights), Math.max(...heights)]).toEqual([-20, 20]);
+    });
+
+    it("explains the part that is between the groups", async () => {
+        const page = await openReport(HowAlikePage, study());
+
+        const card = page.get("#explained").element.closest("section")!;
+        const parts = () => [...card.querySelectorAll("li")].map(part => part.textContent!.trim());
+        expect(parts()).toEqual(["90% between the groups", "10% between samples of the same group"]);
+        expect(text(page.get(".detail-columns"))).toContain("If the groups did not matter, a result like this would come up "
+            + "in about 1 of 280 studies (p = 0.0036).");
+        expect(card.textContent).toContain("With three samples in each group there are only 10 ways");
+
+        await click(page, "Hide the details");
+        expect(card.textContent).not.toContain("Can it be chance?");
+        await click(page, "Details");
+        expect(card.textContent).toContain("Can it be chance?");
+    });
+
+    it("shows every pair, darker when it is more different", async () => {
+        const page = await openReport(HowAlikePage, study());
+
+        expect(page.findAll("thead th").map(text))
+            .toEqual(["Healthy 1", "Healthy 2", "Healthy 3", "Ill 1", "Ill 2", "Ill 3"]);
+        expect(page.findAll("thead .group-mark").map(mark => mark.classes("group-mark--second")))
+            .toEqual([false, false, false, true, true, true]);
+        expect(cells(page)[0]).toEqual(["", "3%", "6%", "16%", "13%", "9%"]);
+        // The same in both directions
+        const all = cells(page);
+        expect(all[0].map((_, i) => all.map(row => row[i]))).toEqual(all);
+        const partOf = (title: string) => page.get<HTMLElement>(`[title="${title}"]`).element.style.getPropertyValue("--part");
+        expect(partOf("Healthy 3 (Healthy) and Ill 1 (Ill)")).toBe("80%");
+        expect(parseInt(partOf("Healthy 1 (Healthy) and Healthy 2 (Healthy)"))).toBeLessThan(20);
+    });
+
+    it("compares by pathways too, on the whole page", async () => {
+        const page = await openReport(HowAlikePage, study());
+
+        await click(page, "By pathways");
+        await vi.waitFor(() => expect(cells(page)[0]).toEqual(["", "0%", "0%", "0%", "0%", "0%"]));
+        expect(answer(page)).toBe("Samples of different groups differ 0% in pathways, samples of the same group 0%. "
+            + "That can be chance: we cannot tell whether the groups differ.");
+        expect(page.text()).toContain("We compare the pathways of all 6 samples.");
+        expect(page.text()).toContain("0% between the groups");
+        expect(page.get<HTMLElement>(".pair-table__cell").element.style.getPropertyValue("--part")).toBe("0%");
+    });
+
+    it("compares by pathways when no species or family is known", async () => {
+        const page = await openReport(HowAlikePage, studyOf(
+            SUGARS.flatMap(enzyme => peptides(1, HALLII, EQUAL, enzyme)).map(peptide => ({ ...peptide, species: [], family: 0 }))
+        ));
+
+        expect(answer(page)).toContain("differ 0% in pathways");
+        expect(page.findAll("button").map(text)).not.toContain("By species");
+    });
+
+    it("has no choice without the pathways", async () => {
+        pathwayPilot.failing = true;
+        const page = await openReport(HowAlikePage, study());
+
+        expect(page.text()).toContain("The pathways could not be loaded");
+        expect(answer(page)).toContain("16% in species");
+        expect(page.findAll("button").map(text)).not.toContain("By pathways");
+    });
+
+    it("counts the ways when there are enough samples", async () => {
+        const page = await openReport(HowAlikePage, studyOf(
+            peptides(1, PRAUSNITZII, [35, 40, 45, 50, 10, 15, 20, 25]), peptides(1, HALLII, [65, 60, 55, 50, 90, 85, 80, 75])
+        ), 4);
+
+        expect(text(page.get(".detail-columns"))).toContain("Then we divide the samples in two groups in all 35 possible "
+            + "ways, and count how often these groups explain as much as the real ones.");
+        expect(text(page.get(".detail-columns"))).not.toContain("not equally large");
+        expect(text(page.get(".detail-columns"))).toContain("(p = 0.029)");
+    });
+
+    it("warns when the groups are not equally large", async () => {
+        const page = await openReport(HowAlikePage, studyOf(
+            peptides(1, PRAUSNITZII, [35, 40, 45, 10, 15, 20, 25]), peptides(1, HALLII, [65, 60, 55, 90, 85, 80, 75])
+        ), 3, 4);
+
+        expect(text(page.get(".detail-columns")))
+            .toContain("Your groups are not equally large. Then a group with more variation can also give a low p-value.");
+    });
+
+    it("needs three samples in each group", async () => {
+        const page = await openReport(HowAlikePage, study(), 2);
+
+        expect(answer(page)).toContain("three samples");
+        expect(page.find(".report-card").exists()).toBe(false);
+    });
+
+    it("says so when there are no microbes", async () => {
+        const page = await openReport(HowAlikePage, studyOf(peptides(5, HUMAN, EQUAL)));
+
+        expect(answer(page)).toBe("We know too few of the microbes to compare the samples.");
+        expect(page.find(".report-card").exists()).toBe(false);
+        expect(page.text()).not.toContain("How sure is this?");
+    });
+});

@@ -85,7 +85,8 @@ const STUDY_PAGES = [
     { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } },
     { title: "Who does what?", icon: "mdi-dots-grid", to: { name: "mpaStudyMakers" } },
     { title: "Which steps change?", icon: "mdi-transit-connection-variant", to: { name: "mpaStudySteps" } },
-    { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } }
+    { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } },
+    { title: "How alike are the samples?", icon: "mdi-chart-scatter-plot", to: { name: "mpaStudyAlike" } }
 ];
 
 const route = useRoute();
