@@ -64,5 +64,6 @@ const study = useStudyStore();
 const asked = useStudyQuestionStore();
 
 const { isLoading, families, annotationsOf, canAsk, isLeftOut, answers } = useStudyQuestions();
-const familyCount = computed(() => families.value.length);
+/** Without a test there is nothing to ask. */
+const familyCount = computed(() => study.canTest ? families.value.length : 0);
 </script>

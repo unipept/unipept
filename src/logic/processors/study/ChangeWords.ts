@@ -1,3 +1,4 @@
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 
 /** The answer of a page that needs a test. */
@@ -133,6 +134,23 @@ export function isOpposite(change: number, [first, second]: [number, number]): b
 /** How often chance alone gives a difference that is at least this large. */
 export function chanceText(pValue: number): string {
     return `By chance alone, a difference like this comes up in ${studiesText(pValue)} (p\u00a0${pValueText(pValue).replace(/^(?!<)/, "=\u00a0")}).`;
+}
+
+/**
+ * In which families a function changes, for example "Clear in Lachnospiraceae" or "Not clear in 3 families".
+ *
+ * @param changes one for every family in which it was tested
+ */
+export function insideFamiliesText(
+    changes: { family: NcbiId, isClear: boolean }[], nameOf: (family: NcbiId) => string
+): string {
+    if (changes.length === 0) {
+        return "Too little to test";
+    }
+    const clear = changes.filter(({ isClear }) => isClear);
+    const families = clear.length > 0 ? clear : changes;
+    const where = families.length === 1 ? nameOf(families[0].family) : `${families.length} families`;
+    return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
 }
 
 /** A part of a change of the share, for example "+1.8 of every 100 proteins". */

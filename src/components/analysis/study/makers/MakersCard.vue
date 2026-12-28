@@ -160,6 +160,10 @@
                         v-for="(part, i) of parts"
                         :key="i"
                         class="makers-card__microbe"
+                        @mouseenter="pointed = {
+                            cell: $event.currentTarget as HTMLElement, part, pathway: pathway.name, microbe: columns[i]?.name ?? REST
+                        }"
+                        @mouseleave="pointed = undefined"
                     >
                         <template v-if="isPage && part.isRest">{{ part.averages.map(shareText).join(" → ") }}</template>
                         <maker-discs
@@ -183,6 +187,20 @@
                 </details-row>
             </study-table>
         </div>
+        <v-tooltip
+            v-if="pointed"
+            :key="`${pointed.pathway} ${pointed.microbe}`"
+            :model-value="true"
+            :target="pointed.cell"
+            :open-on-hover="false"
+            location="top"
+        >
+            <div class="makers-card__tooltip">
+                <b>{{ pointed.microbe }}</b>
+                <span>{{ pointed.pathway }}</span>
+                <span>{{ partText(pointed.part, study.canTest) }}</span>
+            </div>
+        </v-tooltip>
 
         <div
             v-if="!isEmpty && (foundMicrobes.length > size || foundPathways.length > ROWS_ON_PAGE)"
@@ -224,8 +242,8 @@ import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
-import { mainMakers, makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
-import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import { mainMakers, makerRows, partText, REST } from "@/components/analysis/study/makers/ShownPathway";
+import type { MicrobeKind, RowPart, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
@@ -323,6 +341,9 @@ const width = computed(() => columns.value.length + (table.value.hasRest ? 3 : 2
 const opened = ref<string | NcbiId>();
 const openedMicrobe = computed(() => columns.value.find(({ id }) => id === opened.value));
 
+/** The cell that the mouse is on. Its disc has no numbers of its own. */
+const pointed = ref<{ cell: HTMLElement, part: RowPart, pathway: string, microbe: string }>();
+
 interface LegendItem {
     text: string;
     averages: [number, number];
@@ -402,6 +423,11 @@ thead .makers-card__microbe {
     display: block;
     font-weight: 400;
     white-space: nowrap;
+}
+
+.makers-card__tooltip {
+    display: flex;
+    flex-direction: column;
 }
 
 .makers-card__all {

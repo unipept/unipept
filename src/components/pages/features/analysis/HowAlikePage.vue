@@ -19,6 +19,7 @@
                 :has-pathways="all.species !== undefined && all.pathways !== undefined"
             />
             <explained-card
+                v-if="study.canTest"
                 :differences="differences"
                 :by="by"
             />
@@ -29,7 +30,7 @@
         </template>
 
         <template
-            v-if="pairs"
+            v-if="pairs && study.canTest"
             #sure
         >
             This is one test of all samples together for the species, and one for the pathways. A test says whether the groups

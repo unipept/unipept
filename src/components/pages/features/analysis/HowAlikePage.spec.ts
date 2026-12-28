@@ -165,8 +165,16 @@ describe("HowAlikePage", () => {
             .toContain("Your groups are not equally large. Then a group with more variation can also give a low p-value.");
     });
 
-    it("needs three samples in each group", async () => {
+    it("shows the pairs without a test when a group has fewer than three samples", async () => {
         const page = await openReport(HowAlikePage, study(), 2);
+
+        expect(answer(page)).toContain("three samples");
+        expect(page.findAll(".report-card h2").map(text)).toEqual(["Differences", "All pairs"]);
+        expect(page.find(".study-page__sure").exists()).toBe(false);
+    });
+
+    it("has no pairs within a group when each has one sample", async () => {
+        const page = await openReport(HowAlikePage, study(), 1);
 
         expect(answer(page)).toContain("three samples");
         expect(page.find(".report-card").exists()).toBe(false);

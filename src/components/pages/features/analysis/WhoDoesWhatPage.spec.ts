@@ -186,11 +186,16 @@ describe("WhoDoesWhatPage", () => {
         expect(listed(page)).toEqual(["Unknown species 2.2% → 18%"]);
     });
 
-    it("has no table when the groups are too small", async () => {
+    it("shows the largest pathways without a verdict when the groups are too small", async () => {
         const page = await openReport(WhoDoesWhatPage, study(), 2);
 
         expect(answer(page)).toContain("The groups are too small to tell which changes are clear.");
-        expect(page.find("table").exists()).toBe(false);
+        expect(rows(page)).toEqual([
+            ["Energy from food", "29% → 17%", "–", "29% → 17%1.7 times less"],
+            ["Sugar for later", "0.20% → 0.19%", "1.9% → 11%", "2.1% → 11%5.3 times more"]
+        ]);
+        await toggleDetails(page, "Energy from food");
+        expect(text(details(page))).toContain("A test needs at least three samples in each group.");
         expect(page.find(".study-page__sure").exists()).toBe(false);
     });
 

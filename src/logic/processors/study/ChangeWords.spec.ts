@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, chanceText, changesText, correctedFact, groupsText, identityText, partText, shareText, sizeText, timesText,
-    verdictText, yesText
+    chanceFacts, chanceText, changesText, correctedFact, groupsText, identityText, insideFamiliesText, partText,
+    shareText, sizeText, timesText, verdictText, yesText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -110,6 +110,19 @@ describe("sizeText", () => {
     it("writes a logarithm as a number of times", () => {
         expect([1, -1, 0.01, -5].map(sizeText))
             .toEqual(["2 times more", "2 times less", "about the same", "more than 10 times less"]);
+    });
+});
+
+describe("insideFamiliesText", () => {
+    const [clear, other] = [{ family: 1, isClear: true }, { family: 2, isClear: false }];
+    it.each([
+        { changes: [], text: "Too little to test" },
+        { changes: [other], text: "Not clear in Family 2" },
+        { changes: [other, other], text: "Not clear in 2 families" },
+        { changes: [other, clear], text: "Clear in Family 1" },
+        { changes: [clear, clear, other], text: "Clear in 2 families" }
+    ])("says $text", ({ changes, text }) => {
+        expect(insideFamiliesText(changes, family => `Family ${family}`)).toBe(text);
     });
 });
 
