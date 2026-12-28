@@ -5,7 +5,6 @@
                 v-for="{ reason, title, less, more } of lanes"
                 :key="reason"
             >
-                <span class="reason-bars__title">{{ title }}</span>
                 <div
                     class="reason-bars__lane"
                     role="img"
@@ -35,13 +34,13 @@
                 location="top"
             />
         </template>
-        <template v-else>
-            <span />
-            <div class="reason-bars__sides">
-                <span>less</span>
-                <span>more</span>
-            </div>
-        </template>
+        <div
+            v-else
+            class="reason-bars__sides"
+        >
+            <span>less</span>
+            <span>more</span>
+        </div>
     </div>
 </template>
 
@@ -85,20 +84,6 @@ const hovered = ref<{ element: HTMLElement, text: string }>();
 </script>
 
 <style scoped>
-.reason-bars {
-    display: grid;
-    grid-template-columns: 124px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 12px;
-}
-
-.reason-bars__title {
-    font-size: 13px;
-    line-height: 24px;
-    text-align: right;
-    color: var(--ui-text-muted);
-}
-
 .reason-bars__lane,
 .reason-bars__sides {
     display: flex;

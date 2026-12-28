@@ -1,4 +1,4 @@
-import { formatNumber } from "@/logic/utils/Formatting";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
 
 /** The answer of a page that needs a test. */
 export const TOO_SMALL_TEXT =
@@ -65,6 +65,9 @@ export function identityText(ownPeptides: number): string {
         ? "Probably this species, or a close relative"
         : "Cannot be told apart from a close relative";
 }
+
+/** That a row stands for more than one pathway, for example "and 2 other pathways". */
+export const otherPathwaysText = (count: number): string => `and ${plural(count, "other pathway", "other pathways")}`;
 
 /** Whether a change is clear. There is no result when there is too little to test. */
 export function verdictText(result?: { isClear: boolean }): string {
