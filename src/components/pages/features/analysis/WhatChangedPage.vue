@@ -9,12 +9,12 @@
             </template>
             <template v-else-if="proteins.length === 0">
                 <strong>No clear changes.</strong> That does not mean that nothing changes. With few samples, or samples
-                that differ a lot, most changes stay hidden.
+                that differ a lot, most changes stay hidden. Below is everything that we found.
             </template>
         </template>
 
         <ui-callout
-            v-if="study.canTest && study.lacksPathways"
+            v-if="study.lacksPathways"
             type="warning"
         >
             <p>
@@ -50,6 +50,12 @@
             </template>
         </template>
 
+        <functions-card
+            v-if="hasFunctions && !isLoading"
+            :functions="allFunctions!"
+            :name-of="taxa.nameOf"
+        />
+
         <template
             v-if="proteins.length > 0"
             #sure
@@ -65,6 +71,7 @@ import { computed } from "vue";
 import ChangesCard from "@/components/analysis/study/changed/ChangesCard.vue";
 import { changesTable } from "@/components/analysis/study/changed/changesTable";
 import FamilyBalance from "@/components/analysis/study/changed/FamilyBalance.vue";
+import FunctionsCard from "@/components/analysis/study/changed/FunctionsCard.vue";
 import LeftOutFamilies from "@/components/analysis/study/changed/LeftOutFamilies.vue";
 import type { ShownChange, ShownMakers } from "@/components/analysis/study/changed/ShownChange";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
@@ -72,6 +79,7 @@ import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
+import useStudyFunctions from "@/composables/study/useStudyFunctions";
 import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
 import { changeSize } from "@/logic/processors/study/StudyParts";
@@ -89,6 +97,7 @@ const annotations = computed(() => proteins.value.flatMap(({ functions }) => fun
 
 const taxa = useTaxonNames(() => [...new Set([
     ...[...proteins.value, ...study.comparison?.familiesLeftOut ?? []].map(({ family }) => family),
+    ...(study.parts?.families ?? []).map(({ id }) => id),
     ...annotations.value.flatMap(({ makers: { first, second } }) => [first, second])
 ])].filter(id => id !== undefined));
 const functions = useFunctionNames(() => [...new Set(
@@ -147,6 +156,10 @@ const families = computed(() =>
 
 const leftOut = computed(() => study.comparison?.familiesLeftOut.map(({ family, change }) =>
     ({ name: taxa.nameOf(family), change })) ?? []);
+
+const allFunctions = useStudyFunctions();
+const hasFunctions = computed(() =>
+    Object.values(allFunctions.value?.perKind ?? {}).some(functions => functions.length > 0));
 
 const tests = computed(() => Object.fromEntries(
     ANNOTATION_KINDS.map(kind => [kind, study.comparison!.annotations[kind].length])

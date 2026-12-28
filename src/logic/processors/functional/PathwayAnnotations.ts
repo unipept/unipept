@@ -26,12 +26,15 @@ export function enzymePathways(enzymes: Map<string, EcInfo>, pathways: Map<strin
 /**
  * Adds the pathways of its enzymes to the annotations of every peptide, for example "KEGG:map00010". A family has a
  * pathway when its peptides have at least three of the enzymes.
+ *
+ * @param groupOf gives another group than the family, for example the same one for all peptides
  */
 export function withPathways<T extends { family: NcbiId, annotations: string[] }>(
     peptides: T[],
-    pathways: EnzymePathways
+    pathways: EnzymePathways,
+    groupOf: (peptide: T) => NcbiId = ({ family }) => family
 ): T[] {
-    return [...d3.group(peptides, ({ family }) => family).values()].flatMap(members => {
+    return [...d3.group(peptides, groupOf).values()].flatMap(members => {
         const enzymes = new Map<string, Set<string>>();
         for (const enzyme of new Set(members.flatMap(enzymesOf))) {
             for (const pathway of pathways.get(enzyme) ?? []) {

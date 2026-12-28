@@ -1,3 +1,4 @@
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { formatNumber } from "@/logic/utils/Formatting";
 
 /** The answer of a page that needs a test. */
@@ -84,6 +85,23 @@ export function verdictText(result?: { change: number, isClear: boolean }, avera
     return averages && isOpposite(result.change, Math.log2(averages[1] / averages[0]))
         ? "not clear: the samples do not agree"
         : "not clear";
+}
+
+/**
+ * In which families a function changes, for example "Clear in Lachnospiraceae" or "Not clear in 3 families".
+ *
+ * @param changes one for every family in which it was tested
+ */
+export function insideFamiliesText(
+    changes: { family: NcbiId, isClear: boolean }[], nameOf: (family: NcbiId) => string
+): string {
+    if (changes.length === 0) {
+        return "Too little to test";
+    }
+    const clear = changes.filter(({ isClear }) => isClear);
+    const families = clear.length > 0 ? clear : changes;
+    const where = families.length === 1 ? nameOf(families[0].family) : `${families.length} families`;
+    return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
 }
 
 /** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */

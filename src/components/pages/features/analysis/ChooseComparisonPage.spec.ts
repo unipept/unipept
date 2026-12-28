@@ -181,6 +181,7 @@ describe("ChooseComparisonPage", () => {
         expect(counts(page)).toEqual(["3 of 3 samples", "2 of 3 samples"]);
         await click(page, "Make the report");
         await answer(study);
+        await answer(comparison);
         expect(report(page).text()).toContain("What we found");
         expect(report(page).text()).toContain("A group of 2 samples is too small for a test.");
 
@@ -191,7 +192,7 @@ describe("ChooseComparisonPage", () => {
         expect(report(page).text()).toContain("Enough samples for a test.");
         await click(page, "Make the report");
         await answer(comparison);
-        expect(FakeWorker.started).toHaveLength(2);
+        expect(FakeWorker.started).toHaveLength(3);
         expect(report(page).text()).toContain("What we found");
 
         for (const box of boxes.slice(0, 3)) {
@@ -252,6 +253,7 @@ describe("ChooseComparisonPage", () => {
         await click(page, "Make the report");
         expect(button(page, "Keep duplicates").attributes()).toHaveProperty("disabled");
         await answer(study);
+        await answer(comparison);
         await click(page, "Keep duplicates");
 
         expect(document.activeElement?.className).toBe("choose-comparison__groups");

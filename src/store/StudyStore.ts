@@ -1,8 +1,9 @@
 import * as d3 from "d3";
 import { defineStore } from "pinia";
-import { computed, ref, toRaw, watch } from "vue";
+import { computed, ref, shallowRef, toRaw, watch } from "vue";
 import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
+import { MIN_TESTED_SAMPLES } from "@/logic/processors/comparison/GroupComparison";
 import { enzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { combineSamples } from "@/logic/processors/study/CombinedSamples";
@@ -13,9 +14,6 @@ import useCustomFilterStore from "@/store/CustomFilterStore";
 import type { GroupAnalysisStore } from "@/store/GroupAnalysisStore";
 import usePathwayPilotMappingStore from "@/store/PathwayPilotMappingStore";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
-
-/** The number of samples that a group needs, to tell a real difference from chance. */
-export const MIN_TESTED_SAMPLES = 3;
 
 /** A sample that takes part in the comparison, or several that count as one. */
 export interface ComparedSample {
@@ -134,7 +132,7 @@ const useStudyStore = defineStore("studyStore", () => {
 
     /** Whether everything that can be known about the chosen groups is there. */
     const isReady = computed(() => status.value === AnalysisStatus.Finished && canCompare.value
-        && (!canTest.value || comparison.value !== undefined));
+        && comparison.value !== undefined);
 
     const keepError = async (work: () => Promise<void>) => {
         analysisError.value = "";
@@ -157,24 +155,28 @@ const useStudyStore = defineStore("studyStore", () => {
 
     /** Whether the last comparison is without pathways, because they could not be loaded. */
     const lacksPathways = ref(false);
+    /** The pathways of every enzyme, when they could be loaded for the last comparison. */
+    const pathways = shallowRef<EnzymePathways>();
     const loadPathways = async (): Promise<EnzymePathways | undefined> => {
         try {
             await pathwayStore.fetchMappings();
             lacksPathways.value = false;
             // A worker cannot receive the proxies of Vue
-            return enzymePathways(toRaw(pathwayStore.ecMapping!), toRaw(pathwayStore.pathwayMapping!));
+            pathways.value = enzymePathways(toRaw(pathwayStore.ecMapping!), toRaw(pathwayStore.pathwayMapping!));
         } catch (error) {
             console.warn("The pathways could not be loaded", error);
             lacksPathways.value = true;
+            pathways.value = undefined;
         }
+        return pathways.value;
     };
 
-    /** Compares the chosen groups, after the analysis of the study. Groups with too few samples get no comparison. */
+    /** Compares the chosen groups, after the analysis of the study. Nothing is tested when they have too few samples. */
     const compare = async () => {
         if (!study.value) {
             await analyse();
         }
-        if (study.value && canTest.value) {
+        if (study.value && canCompare.value) {
             await keepError(() => processComparison(study.value!, places.value[0], places.value[1], loadPathways));
         }
     };
@@ -221,6 +223,8 @@ const useStudyStore = defineStore("studyStore", () => {
         study,
         comparison,
         lacksPathways,
+        pathways,
+        places,
         parts,
         progress,
         status,
