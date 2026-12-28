@@ -22,7 +22,7 @@ export default class TaxonRanks {
     public readonly genus: Int32Array;
     /** The phylum of every family. Without a phylum it is the nearest rank above the family. */
     public readonly phylum: Int32Array;
-    /** Whether a species or family is an animal or a plant, such as the host or its food. Algae are microbes. */
+    /** Whether a taxon, a species or a family is an animal or a plant, such as the host or its food. Algae are microbes. */
     public readonly isAnimalOrPlant: Uint8Array;
 
     /**
@@ -50,7 +50,7 @@ export default class TaxonRanks {
                 this.phylum[family] = atRank(lineage, NcbiRank.Phylum) || nearestAbove(lineage, FAMILY);
             }
             if (atRank(lineage, NcbiRank.Kingdom) === ANIMALS || atRank(lineage, NcbiRank.Phylum) === LAND_PLANTS) {
-                [species, family].filter(taxon => taxon !== 0).forEach(taxon => this.isAnimalOrPlant[taxon] = 1);
+                [id, species, family].filter(taxon => taxon !== 0).forEach(taxon => this.isAnimalOrPlant[taxon] = 1);
             }
         }
     }

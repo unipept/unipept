@@ -56,6 +56,14 @@ export function sampleShares(
     return { first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
 }
 
+/** What is left of the samples next to these parts. It can be a bit below 0 by rounding, and is then 0. */
+export function restOf(parts: SampleShares[]): SampleShares {
+    const without = (sharesOf: (part: SampleShares) => number[]) =>
+        sharesOf(parts[0]).map((_, i) => Math.max(0, 1 - d3.sum(parts, part => sharesOf(part)[i])));
+    const [first, second] = [without(part => part.first), without(part => part.second)];
+    return { first, second, averages: [d3.mean(first) ?? 0, d3.mean(second) ?? 0] };
+}
+
 /**
  * How large a part every species and family is of the compared samples. What is in none of them is left out.
  *
