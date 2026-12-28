@@ -1,5 +1,5 @@
 <template>
-    <div class="ui-frame choose-comparison">
+    <study-layout class="choose-comparison">
         <h1 class="ui-title">Choose what to compare</h1>
         <div
             v-if="!project.empty"
@@ -30,93 +30,92 @@
 
         <div
             v-else
-            class="choose-comparison__grid"
+            class="choose-comparison__cards"
         >
-            <div class="choose-comparison__main">
-                <report-card
-                    id="groups"
-                    title="1. Groups"
-                    result="Each group needs at least three samples for a test"
-                >
-                    <div class="choose-comparison__groups">
-                        <group-choice
-                            v-model:group-id="firstId"
-                            v-model:left-out="study.leftOut"
-                            label="First group"
-                            :groups="study.groups"
-                        />
-                        <control-icon-button
-                            class="choose-comparison__swap"
-                            icon="mdi-swap-horizontal"
-                            label="Swap the two groups"
-                            @click="study.choose(secondId, firstId)"
-                        />
-                        <group-choice
-                            v-model:group-id="secondId"
-                            v-model:left-out="study.leftOut"
-                            label="Second group"
-                            :groups="study.groups"
-                            second
-                        />
-                    </div>
-                    <template #footer>
-                        Several measurements of the same person or culture count as one sample. Choose only one of them.
-                    </template>
-                </report-card>
+            <report-card
+                id="groups"
+                title="1. Groups"
+                result="Each group needs at least three samples for a test"
+            >
+                <div class="choose-comparison__groups">
+                    <group-choice
+                        v-model:group-id="firstId"
+                        v-model:left-out="study.leftOut"
+                        label="First group"
+                        :groups="study.groups"
+                    />
+                    <control-icon-button
+                        class="choose-comparison__swap"
+                        icon="mdi-swap-horizontal"
+                        label="Swap the two groups"
+                        @click="study.choose(secondId, firstId)"
+                    />
+                    <group-choice
+                        v-model:group-id="secondId"
+                        v-model:left-out="study.leftOut"
+                        label="Second group"
+                        :groups="study.groups"
+                        second
+                    />
+                </div>
+                <template #footer>
+                    Several measurements of the same person or culture count as one sample. Choose only one of them.
+                </template>
+            </report-card>
 
-                <report-card
-                    id="amounts"
-                    title="2. Amounts"
-                    :result="study.config!.filter
-                        ? 'Every peptide counts once'
-                        : 'A peptide counts as often as it was measured'"
+            <report-card
+                id="amounts"
+                title="2. Amounts"
+                :result="study.config!.filter
+                    ? 'Every peptide counts once'
+                    : 'A peptide counts as often as it was measured'"
+            >
+                <div
+                    ref="amounts"
+                    class="choose-comparison__amounts"
+                    tabindex="-1"
                 >
-                    <div
-                        ref="amounts"
-                        class="choose-comparison__amounts"
-                        tabindex="-1"
+                    <ui-callout
+                        v-if="study.config!.filter"
+                        type="warning"
                     >
-                        <ui-callout
-                            v-if="study.config!.filter"
-                            type="warning"
-                        >
-                            <p>
-                                This project filters duplicate peptides. The report then cannot see how much there is
-                                of a peptide, and it finds far fewer changes.
-                            </p>
-                            <template #actions>
-                                <v-btn
-                                    variant="outlined"
-                                    :disabled="study.status === AnalysisStatus.Running"
-                                    @click="keepDuplicates"
-                                >
-                                    Keep duplicates
-                                </v-btn>
-                            </template>
-                        </ui-callout>
-                        <span v-else>Every line of your list is one measurement of a peptide.</span>
-                        <ui-callout
-                            v-if="study.settingsDiffer"
-                            type="info"
-                        >
-                            <p>
-                                The samples of this project have different settings. To compare them, the report uses
-                                the settings of {{ study.samples[0].name }} for all samples.
-                            </p>
-                        </ui-callout>
-                    </div>
-                </report-card>
-            </div>
+                        <p>
+                            This project filters duplicate peptides. The report then cannot see how much there is
+                            of a peptide, and it finds far fewer changes.
+                        </p>
+                        <template #actions>
+                            <v-btn
+                                variant="outlined"
+                                :disabled="study.status === AnalysisStatus.Running"
+                                @click="keepDuplicates"
+                            >
+                                Keep duplicates
+                            </v-btn>
+                        </template>
+                    </ui-callout>
+                    <span v-else>Every line of your list is one measurement of a peptide.</span>
+                    <ui-callout
+                        v-if="study.settingsDiffer"
+                        type="info"
+                    >
+                        <p>
+                            The samples of this project have different settings. To compare them, the report uses
+                            the settings of {{ study.samples[0].name }} for all samples.
+                        </p>
+                    </ui-callout>
+                </div>
+            </report-card>
 
-            <report-panel class="choose-comparison__report ui-sticky-column" />
+            <report-panel title="3. Your report" />
         </div>
-    </div>
+    </study-layout>
 </template>
 
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import GroupChoice from "@/components/analysis/study/GroupChoice.vue";
 import ReportPanel from "@/components/analysis/study/ReportPanel.vue";
+import StudyLayout from "@/components/analysis/study/StudyLayout.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import ControlIconButton from "@/components/shared/controls/ControlIconButton.vue";
@@ -148,11 +147,6 @@ const keepDuplicates = () => {
 </script>
 
 <style scoped>
-.choose-comparison {
-    container-type: inline-size;
-    color: var(--ui-text);
-}
-
 .choose-comparison h1 {
     margin-bottom: 8px;
 }
@@ -163,22 +157,15 @@ const keepDuplicates = () => {
     line-height: 1.5;
 }
 
-.choose-comparison > .ui-callout {
-    max-width: 720px;
-}
-
-.choose-comparison__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    align-items: start;
-    gap: 24px;
-}
-
-.choose-comparison__main {
+.choose-comparison__cards {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    min-width: 0;
+    container-type: inline-size;
+}
+
+.choose-comparison .ui-callout {
+    max-width: 720px;
 }
 
 .choose-comparison__groups {
@@ -200,17 +187,6 @@ const keepDuplicates = () => {
     padding: 16px;
     font-size: 15px;
     outline: none;
-}
-
-@container (max-width: 860px) {
-    .choose-comparison__grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .choose-comparison__report {
-        position: static;
-        max-height: none;
-    }
 }
 
 @container (max-width: 560px) {
