@@ -1,7 +1,10 @@
+import * as d3 from "d3";
 import { defineStore } from "pinia";
 import { computed, ref, toRaw, watch } from "vue";
 import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
+import { combineSamples } from "@/logic/processors/study/CombinedSamples";
+import { plural } from "@/logic/utils/Formatting";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import useCustomFilterStore from "@/store/CustomFilterStore";
 import type { GroupAnalysisStore } from "@/store/GroupAnalysisStore";
@@ -9,6 +12,15 @@ import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 
 /** The number of samples that a group needs, to tell a real difference from chance. */
 export const MIN_TESTED_SAMPLES = 3;
+
+/** A sample that takes part in the comparison, or several that count as one. */
+export interface ComparedSample {
+    /** The id of the first one. */
+    id: string;
+    name: string;
+    /** The ids of all samples that it is made of. */
+    members: string[];
+}
 
 /**
  * The analysis of all samples of the open project together, and the comparison of the two chosen groups. Both are
@@ -19,7 +31,7 @@ const useStudyStore = defineStore("studyStore", () => {
     const customFilterStore = useCustomFilterStore();
 
     const {
-        study, comparison, progress, isAnalysing, isComparing,
+        study: analysed, comparison, progress, isAnalysing, isComparing,
         analyse: processStudy, compare: processComparison, clear, clearComparison
     } = useStudyProcessor();
     const analysisError = ref("");
@@ -57,16 +69,36 @@ const useStudyStore = defineStore("studyStore", () => {
 
     /** The ids of the samples that do not take part in the comparison. */
     const leftOut = ref<string[]>([]);
-    const takingPart = (group?: GroupAnalysisStore) =>
-        group?.analyses.filter(({ id }) => !leftOut.value.includes(id)) ?? [];
+    /**
+     * For every sample that is one of several measurements of a person or culture, the number of that person or culture
+     * in its group.
+     */
+    const sources = ref<Record<string, number>>({});
+    /** The samples of a group that take part. Those of the same person or culture are one sample. */
+    const takingPart = (group?: GroupAnalysisStore): ComparedSample[] => d3.groups(
+        group?.analyses.filter(({ id }) => !leftOut.value.includes(id)) ?? [], ({ id }) => sources.value[id] ?? id
+    ).map(([, [{ id, name }, ...others]]) => ({
+        id,
+        name: others.length > 0 ? `${name} + ${plural(others.length, "other", "others")}` : name,
+        members: [id, ...others.map(other => other.id)]
+    }));
     const firstSamples = computed(() => takingPart(firstGroup.value));
     const secondSamples = computed(() => takingPart(secondGroup.value));
+
+    const placeOf = (sample: string) => samples.value.findIndex(({ id }) => id === sample);
+    /** What the analysis found, with the samples of the same person or culture added up. */
+    const study = computed(() => {
+        const sets = [...firstSamples.value, ...secondSamples.value]
+            .filter(({ members }) => members.length > 1)
+            .map(({ members }) => members.map(placeOf));
+        return analysed.value && sets.length > 0 ? combineSamples(analysed.value, sets) : analysed.value;
+    });
 
     /** The samples that take part, but have no peptide with a match. They are known after the analysis. */
     const samplesWithoutMatch = computed(() => {
         const peptides = study.value?.peptides;
         return peptides ? [...firstSamples.value, ...secondSamples.value].filter(sample => {
-            const place = samples.value.findIndex(({ id }) => id === sample.id);
+            const place = placeOf(sample.id);
             return !peptides.some(({ amounts }) => amounts[place] > 0);
         }) : [];
     });
@@ -113,9 +145,8 @@ const useStudyStore = defineStore("studyStore", () => {
             await analyse();
         }
         if (study.value && canTest.value) {
-            const ids = samples.value.map(({ id }) => id);
-            const places = [firstSamples, secondSamples].map(group => group.value.map(({ id }) => ids.indexOf(id)));
-            await keepError(() => processComparison(places[0], places[1]));
+            const places = [firstSamples, secondSamples].map(group => group.value.map(({ id }) => placeOf(id)));
+            await keepError(() => processComparison(study.value!, places[0], places[1]));
         }
     };
 
@@ -139,7 +170,7 @@ const useStudyStore = defineStore("studyStore", () => {
         analysisError.value = "";
     }, { flush: "sync" });
 
-    watch([firstSamples, secondSamples].map(group => () => group.value.map(({ id }) => id).join()), () => {
+    watch([firstSamples, secondSamples].map(group => () => group.value.map(({ members }) => members.join("+")).join()), () => {
         clearComparison();
         analysisError.value = "";
     }, { flush: "sync" });
@@ -154,6 +185,7 @@ const useStudyStore = defineStore("studyStore", () => {
         firstSamples,
         secondSamples,
         leftOut,
+        sources,
         samplesWithoutMatch,
         canCompare,
         canTest,

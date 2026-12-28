@@ -151,6 +151,34 @@ describe("StudyStore", () => {
             expect(lastWorker().received).toMatchObject({ first: [4, 5, 6, 7], second: [0, 2, 3] });
         });
 
+        it("compares the samples of the same person or culture as one", async () => {
+            const project = openProject(2);
+            const store = await analysedStudy();
+            const [first, second, third] = project.groups[0].analyses;
+            store.sources = { [first.id]: 1, [third.id]: 1, [second.id]: 2 };
+            expect(store.firstSamples).toEqual([
+                { id: first.id, name: "Healthy 1 + 1 other", members: [first.id, third.id] },
+                { id: second.id, name: "Healthy 2", members: [second.id] },
+                expect.objectContaining({ name: "Healthy 4" })
+            ]);
+
+            store.compare();
+
+            expect(lastWorker().received).toMatchObject({ first: [0, 1, 3], second: [4, 5, 6, 7] });
+            expect((lastWorker().received as { study: typeof study }).study.peptides[0].amounts.slice(0, 4)).toEqual([2, 1, 1, 1]);
+        });
+
+        it("needs three persons or cultures in each group for a test", () => {
+            const project = openProject(1);
+            const store = useStudyStore();
+            expect(store.canTest).toBe(true);
+
+            const [first, second] = project.groups[0].analyses;
+            store.sources = { [first.id]: 1, [second.id]: 1 };
+
+            expect([store.canCompare, store.canTest]).toEqual([true, false]);
+        });
+
         it("starts with the first two groups that have samples", () => {
             const project = useProjectAnalysisStore();
             project.addGroup("Empty");
@@ -242,6 +270,15 @@ describe("StudyStore", () => {
 
             expect(store.comparison).toBeUndefined();
             expect(store.study).toEqual(study);
+        });
+
+        it("forgets the comparison when samples are combined", async () => {
+            const { store } = await comparedStudy();
+            const [first, second] = store.firstSamples;
+
+            store.sources = { [first.id]: 1, [second.id]: 1 };
+
+            expect(store.comparison).toBeUndefined();
         });
 
         it("keeps the error of a comparison that failed, until the choice changes", async () => {
