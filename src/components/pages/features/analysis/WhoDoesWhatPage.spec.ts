@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import type { Page } from "../../../../../tests/unit/mountComponent";
+import { openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import {
     BACTEROIDACEAE, click, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, studyOf, text
 } from "../../../../../tests/unit/studyReport";
@@ -31,14 +31,13 @@ const study = () => studyOf(
 const answer = (page: Page) => text(page.get(".study-page__answer"));
 const rows = (page: Page) => page.findAll(".study-table tbody tr").filter(row => row.find("th").exists()).map(row => [
     text(row.get("th")),
-    ...row.findAll("td").map(cell => cell.find("svg.maker-discs").exists()
+    ...row.findAll("td:not(.details-row__toggle)").map(cell => cell.find("svg.maker-discs").exists()
         ? cell.get("svg").attributes("aria-label")
         : text(cell))
 ]);
 const columns = (page: Page) => page.findAll(".study-table thead th").map(text);
-const opened = (page: Page) => page.findAll(".study-table [aria-expanded=true]").map(button => button.text());
 const details = (page: Page) => page.get(".detail-columns");
-const listed = (page: Page) => details(page).findAll("li").map(text);
+const listed = (page: Page) => details(page).findAll(".share-list li").map(text);
 
 describe("WhoDoesWhatPage", () => {
     beforeEach(() => {
@@ -95,32 +94,32 @@ describe("WhoDoesWhatPage", () => {
     it("tells more about the pathway or the microbe that the user chooses", async () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
-        expect(opened(page)).toEqual(["Sugar for later"]);
+        expect(openedDetails(page)).toEqual(["Sugar for later"]);
         expect(listed(page)).toEqual(["F. prausnitzii 1.9% → 20%", "A. hallii 0.19% → 0.20%"]);
 
-        await click(page, "Energy from food");
-        expect(opened(page)).toEqual(["Energy from food"]);
+        await toggleDetails(page, "Energy from food");
+        expect(openedDetails(page)).toEqual(["Energy from food"]);
         expect(text(details(page))).toContain("We tested 2 pathways at once.");
         expect(listed(page)).toEqual(["A. hallii 28% → 6.0%"]);
         // The details are below the row of the pathway itself
         expect(page.findAll(".study-table tbody tr").at(-1)!.find(".detail-columns").exists()).toBe(true);
 
-        await click(page, "A. hallii");
-        expect(opened(page)).toEqual(["A. hallii"]);
+        await toggleDetails(page, "Anaerobutyricum hallii");
+        expect(openedDetails(page)).toEqual(["Anaerobutyricum hallii"]);
         expect(text(details(page))).toContain("We tested 2 species at once.");
         expect(listed(page)).toEqual(["Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"]);
         // The details are below the name in the head of the table
         expect(page.findAll(".study-table tbody tr")[0].find(".detail-columns").exists()).toBe(true);
-        await click(page, "A. hallii");
+        await toggleDetails(page, "Anaerobutyricum hallii");
         expect(page.find(".detail-columns").exists()).toBe(false);
 
         await click(page, "Families");
         await vi.waitFor(() => expect(columns(page)[1]).toContain("ceae"));
-        await click(page, "Lachnospiraceae");
+        await toggleDetails(page, "Lachnospiraceae");
         expect(text(details(page))).toContain("We tested 2 families at once.");
         expect(listed(page))
             .toEqual(["A. hallii 54% → 33%", "Energy from food 28% → 6.0%", "Sugar for later 0.19% → 0.20%"]);
-        await click(page, "Energy from food");
+        await toggleDetails(page, "Energy from food");
         expect(listed(page)).toEqual(["Lachnospiraceae 28% → 6.0%"]);
     });
 
@@ -135,9 +134,12 @@ describe("WhoDoesWhatPage", () => {
         ));
 
         expect(rows(page).map(([pathway]) => pathway))
-            .toEqual(["Sugar for later", "Vitamins also More vitamins: the same proteins"]);
+            .toEqual(["Sugar for later", "Vitaminsand 1 other pathway"]);
         expect(details(page).text()).not.toContain("less than 1.5 times");
-        await click(page, "F. prausnitzii");
+        expect(details(page).text()).not.toContain("Pathways with the same proteins");
+        await toggleDetails(page, "Vitamins");
+        expect(text(details(page))).toContain("Pathways with the same proteinsMore vitamins");
+        await toggleDetails(page, "Faecalibacterium prausnitzii");
         expect(listed(page).map(row => row.replace(/ [\d.]+%.*/, "")))
             .toEqual(["Sugar for later", "Vitamins", "More vitamins", "Energy from food"]);
     });

@@ -10,7 +10,10 @@
             {{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}
         </span>
         <span class="share-change__words">
-            <slot name="before" />{{ words }}<slot name="after" />
+            {{ times }}<span
+                v-if="study.canTest"
+                :class="{ 'd-sr-only': change?.isClear }"
+            >, {{ verdictText(change) }}</span>
         </span>
     </span>
 </template>
@@ -22,7 +25,10 @@ import type { AmountChange } from "@/logic/processors/comparison/GroupComparison
 import { shareText, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
 import useStudyStore from "@/store/StudyStore";
 
-/** How the share of something changes between the two groups, in numbers and in words. */
+/**
+ * How the share of something changes between the two groups, in numbers and in words. A clear change has a triangle, so
+ * that it is not a clear one needs a word, and that it is one only for a screen reader.
+ */
 const props = defineProps<{
     /** The average share in each group. */
     averages: [number, number];
@@ -32,10 +38,7 @@ const props = defineProps<{
 
 const study = useStudyStore();
 
-const words = computed(() => {
-    const times = timesText(...props.averages, [study.firstGroup!.name, study.secondGroup!.name]);
-    return study.canTest ? `${times}, ${verdictText(props.change)}` : times;
-});
+const times = computed(() => timesText(...props.averages, [study.firstGroup!.name, study.secondGroup!.name]));
 </script>
 
 <style scoped>

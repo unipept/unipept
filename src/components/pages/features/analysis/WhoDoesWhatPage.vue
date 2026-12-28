@@ -38,6 +38,11 @@
                         :change="pathway.change"
                         :tests="plural(tested, 'pathway', 'pathways')"
                     />
+                    <other-names
+                        v-if="pathway.otherNames.length > 0"
+                        title="Pathways with the same proteins"
+                        :names="pathway.otherNames.map(name => ({ name }))"
+                    />
                 </detail-columns>
             </template>
             <template #microbe="{ microbe }">
@@ -77,6 +82,7 @@ import MakersAnswer from "@/components/analysis/study/makers/MakersAnswer.vue";
 import MakersCard from "@/components/analysis/study/makers/MakersCard.vue";
 import { makerRows } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import OtherNames from "@/components/analysis/study/OtherNames.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
