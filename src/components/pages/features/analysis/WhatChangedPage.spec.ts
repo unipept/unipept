@@ -6,7 +6,9 @@ import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import mountComponent, { choose, chooseIn, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
+import mountComponent, {
+    choose, chooseIn, facts, openedDetails, type Page, toggleDetails, type
+} from "../../../../../tests/unit/mountComponent";
 import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { Study, StudyPeptide } from "@/logic/processors/study/StudyAnalysis";
@@ -57,7 +59,7 @@ const studyOf = (...all: StudyPeptide[][]): Study => {
         Float64Array.from({ length: 6 }, (_, i) => own.reduce((sum, { amounts }) => sum + amounts[i], 0));
     const totals = sumOf(rows);
     return {
-        peptides: rows, nearMisses: new Map(), otherRanks: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
+        peptides: rows, nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([PRAUSNITZII, HALLII].map(id => [id, sumOf(rows.filter(({ species }) => species[0] === id))])),
         families: new Map([OSCILLO, LACHNO].map(id => [id, sumOf(rows.filter(({ family }) => family === id))])),
         totals, microbes: totals
@@ -123,8 +125,9 @@ describe("WhatChangedPage", () => {
     it("answers how many proteins change, and shows each on one line", async () => {
         const page = await openReport(studyOf(down(), up()));
 
-        expect(answer(page)).toBe("2 clear changes: 1 goes up and 1 goes down. All of them are 2 times or more. "
-            + "One protein often has several names. We put the 4 names for the same proteins together.");
+        expect(facts(page)).toEqual(["Clear changes: 2", "Go up: 1", "Go down: 1", "2 times or more: 2"]);
+        expect(page.findAll(".study-facts .change-mark").map(mark => mark.classes().at(-1)))
+            .toEqual(["change-mark--more", "change-mark--less"]);
         // An enzyme without a known name has its code
         expect(changes(page)).toEqual([
             ["formate C-acetyltransferase", "17% → 2.0%8.5 times less, clear", "Lachnospiraceae mostly A. hallii"],
@@ -134,7 +137,7 @@ describe("WhatChangedPage", () => {
         expect(page.findAll(".family-balance tbody tr").map(row => row.findAll("th, td").map(text))).toEqual([
             ["Lachnospiraceae", "1", "0"], ["Oscillospiraceae", "0", "1"]
         ]);
-        expect(page.findAll(".card-legend li").map(text)).toEqual(["Healthy", "Ill", "clearly more or less"]);
+        expect(page.findAll(".card-legend li").map(text)).toEqual(["Healthy", "Ill", "clearly more", "clearly less"]);
     });
 
     it("shows the details of one change at a time, when the user asks for them", async () => {
@@ -143,16 +146,17 @@ describe("WhatChangedPage", () => {
 
         await toggleDetails(page, "formate C-acetyltransferase");
         expect(details(page)).toHaveLength(1);
-        expect(details(page)[0]).toContain("17% → 2.0% of the protein of the family: 8.5 times less.");
-        expect(details(page)[0]).toContain("The typical peptide is 9.8 times less.");
-        expect(details(page)[0]).toContain("We tested 2 enzymes in the families at once.");
+        expect(details(page)[0]).toContain("How large is it? 8.5 times less");
+        expect(details(page)[0]).toContain("Part of Lachnospiraceae in Healthy17%Part of Lachnospiraceae in Ill2.0%");
+        expect(details(page)[0]).toContain("The typical peptide9.8 times less");
+        expect(details(page)[0]).toContain("Corrected for 2 enzymes in the families");
         expect(page.findAll(".detail-columns li").map(text)).toEqual([
             "formate C-acetyltransferase activity GO term GO:0008861", "Glycyl radical domain InterPro IPR000001"
         ]);
 
         await toggleDetails(page, "9.9.9.9");
         expect(details(page)).toHaveLength(1);
-        expect(details(page)[0]).toContain("1.6% → 14%");
+        expect(details(page)[0]).toContain("8.7 times more");
         expect(details(page)[0]).not.toContain("Other names");
         expect(openedDetails(page)).toEqual(["9.9.9.9"]);
         expect(page.findAll("th .study-table__note").map(text)).toEqual(["Enzyme 2.3.1.54, 2 other names", "Enzyme 9.9.9.9"]);
@@ -162,14 +166,14 @@ describe("WhatChangedPage", () => {
     });
 
     it.each([
-        { answer: "1 clear change: it goes up.", all: () => [up()] },
-        { answer: "2 clear changes: all go down. 1 of them is 2 times or more.", all: () => [
+        { counts: [1, 1, 0, 1], all: () => [up()] },
+        { counts: [2, 0, 2, 1], all: () => [
             peptides(5, LACHNO, [HALLII], [100, 101, 99, 10, 11, 9], "EC:1.1.1.1"),
             peptides(5, LACHNO, [HALLII], [100, 101, 99, 60, 61, 59], "EC:1.1.1.2")
         ] }
-    ])("answers in few words: $answer", async ({ answer: expected, all }) => {
-        // Every change has one name, so there is nothing to put together
-        expect(answer(await openReport(studyOf(...all())))).toBe(expected);
+    ])("counts the changes: $counts", async ({ counts, all }) => {
+        const page = await openReport(studyOf(...all()));
+        expect(facts(page).map(fact => Number(fact.split(": ")[1]))).toEqual(counts);
     });
 
     it("tells how much the typical peptide changes when one large peptide hides it", async () => {
@@ -180,7 +184,7 @@ describe("WhatChangedPage", () => {
 
         expect(changes(page)[0][1]).toBe("4.0% → 5.7%1.4 times more, clear");
         await toggleDetails(page, "9.9.9.9");
-        expect(details(page)[0]).toContain("The typical peptide is 2 times more.");
+        expect(details(page)[0]).toContain("The typical peptide2 times more");
     });
 
     it("warns when the whole family changes too", async () => {
@@ -234,10 +238,8 @@ describe("WhatChangedPage", () => {
             const page = await openReport(many());
             expect(changes(page).map(([name]) => name)).toEqual([12, 11, 10, 9, 8, 7, 6, 5].map(i => `9.9.8.${i}`));
 
-            await click(page, "Show all 12 changes");
-            expect(changes(page)).toHaveLength(12);
-            await click(page, "Show the 8 largest changes");
-            expect(changes(page)).toHaveLength(8);
+            await page.get("[aria-label='Next changes']").trigger("click");
+            expect(changes(page).map(([name]) => name)).toEqual([4, 3, 2, 1].map(i => `9.9.8.${i}`));
         });
 
         it("can show one direction", async () => {
@@ -248,6 +250,15 @@ describe("WhatChangedPage", () => {
             expect(changes(page).every(([, size]) => size.includes("less"))).toBe(true);
             await choose(page, "More");
             expect(changes(page).every(([, size]) => size.includes("more"))).toBe(true);
+        });
+
+        it.each([["enzyme 9.9.8.12", 1], ["oscillo", 8], ["f. praus", 8], ["nothing", 0]])("finds changes with %j", async (query, count) => {
+            const page = await openReport(many());
+
+            await type(page, "Find a change by a function, family or species", query);
+
+            expect(changes(page)).toHaveLength(count);
+            expect(page.find(".changes-card__none").exists()).toBe(count === 0);
         });
     });
 
@@ -263,10 +274,12 @@ describe("WhatChangedPage", () => {
     it("saves every name of every change, with a number for the names of the same proteins", async () => {
         const page = await openReport(studyOf(down(), up()));
 
-        await chooseIn(page, "Download the changes", "Tab separated");
+        await page.findAll("button[aria-label='Download the table']").at(-1)!.trigger("click");
+        await page.findAll("[role=menuitem]").find(item => item.text().includes("Tab separated"))!.trigger("click");
+        await flushPromises();
 
         const [blob, filename] = saveBlobAs.mock.calls[0];
-        expect(filename).toBe("unipept_changes_table.tsv");
+        expect(filename).toBe("unipept_changes.tsv");
         const [header, ...rows] = (await blob.text()).split("\n").map((row: string) => row.split("\t"));
         expect(header.slice(0, 7)).toEqual(["Change", "Name", "Code", "Family", "Mostly made by",
             "Part of the family in Healthy", "Part of the family in Ill"]);

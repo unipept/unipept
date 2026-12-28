@@ -1,4 +1,4 @@
-import type { FunctionChange, ProteinChange } from "@/logic/processors/study/ProteinChanges";
+import type { FamilyChanges, FunctionChange, ProteinChange } from "@/logic/processors/study/ProteinChanges";
 
 /** A clear change with the names that the page shows. */
 export interface ShownChange extends ProteinChange {
@@ -10,6 +10,10 @@ export interface ShownChange extends ProteinChange {
     familyName: string;
     others: (FunctionChange & { name: string })[];
     makers: ShownMakers;
+}
+
+export interface ShownFamilyChanges extends FamilyChanges {
+    name: string;
 }
 
 /** The species that makes most of it: one name, or one for each group when they differ. */

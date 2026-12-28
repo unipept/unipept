@@ -77,50 +77,57 @@ export function verdictText(result?: { isClear: boolean }): string {
     return result.isClear ? "clear" : "not clear";
 }
 
-/** How often chance alone gives a difference that is at least this large. */
-export function chanceText(pValue: number): string {
-    return `By chance alone, a difference like this comes up ${studiesText(pValue)} (${pValueText(pValue)}).`;
-}
-
-/** How often two reasons that are equally large would seem to differ at least this much. */
-export function reasonChanceText(pValue: number): string {
-    return "If both reasons were equally large, a difference like this would come up "
-        + `${studiesText(pValue)} (${pValueText(pValue)}).`;
-}
-
 /** A part of a change of the share, for example "+1.8 of every 100 proteins". */
-export function partText(part: number): string {
+export const partText = (part: number): string => `${partNumber(part)} of every 100 proteins`;
+
+/** The same without the unit, for example "+1.8". */
+export function partNumber(part: number): string {
     if (Math.abs(part) < SMALLEST_SHARE) {
-        return `${part === 0 ? "0" : "less than 0.01"} of every 100 proteins`;
+        return part === 0 ? "0" : "less than 0.01";
     }
-    return `${part > 0 ? "+" : "−"}${twoDigits(100 * Math.abs(part))} of every 100 proteins`;
+    return `${part > 0 ? "+" : "−"}${twoDigits(100 * Math.abs(part))}`;
 }
 
-/** The p-value after the correction for the number of tests, with the limit that a clear change must pass. */
-export function correctionText(tests: string, correctedPValue: number): string {
-    return `We tested ${tests} at once. Corrected for that, ${pValueText(correctedPValue)}. Clear means at most 0.05.`;
+/** A number with its name, for a list. */
+export interface Fact {
+    name: string;
+    value: string;
 }
 
+/**
+ * The numbers behind the answer to the question whether something can be chance.
+ *
+ * @param cause what gives a difference that is at least this large, in so many studies
+ */
+export const chanceFacts = (pValue: number, cause = "Chance alone gives this in"): Fact[] =>
+    [{ name: cause, value: studiesText(pValue) }, { name: "p-value", value: pValueText(pValue) }];
+
+/** The p-value after the correction for everything that was tested together, for example "4 species". */
+export const correctedFact = (correctedPValue: number, tests: string): Fact =>
+    ({ name: `Corrected for ${tests}`, value: pValueText(correctedPValue) });
+
+
+/** In how many studies something happens that has this chance. */
 function studiesText(pValue: number): string {
     if (pValue < SMALLEST_P_VALUE) {
-        return `in fewer than 1 of ${formatNumber(1 / SMALLEST_P_VALUE)} studies`;
+        return `fewer than 1 of ${formatNumber(1 / SMALLEST_P_VALUE)} studies`;
     }
     if (pValue >= 0.995) {
-        return "in nearly every study";
+        return "nearly every study";
     }
     if (pValue >= 0.095) {
-        return `in about ${Math.round(100 * pValue)} of 100 studies`;
+        return `about ${Math.round(100 * pValue)} of 100 studies`;
     }
-    return `in about 1 of ${formatNumber(Number((1 / pValue).toPrecision(2)))} studies`;
+    return `about 1 of ${formatNumber(Number((1 / pValue).toPrecision(2)))} studies`;
 }
 
-/** On one line, and with more digits when the value is so close to the limit of 0.05 that it would look the same. */
+/** With more digits when the value is so close to the limit of 0.05 that it would look the same. */
 function pValueText(pValue: number): string {
     if (pValue < SMALLEST_P_VALUE) {
-        return `p\u00a0<\u00a0${SMALLEST_P_VALUE}`;
+        return `<\u00a0${SMALLEST_P_VALUE}`;
     }
     const isAtLimit = pValue !== 0.05 && Number(pValue.toPrecision(2)) === 0.05;
-    return `p\u00a0=\u00a0${isAtLimit ? Number(pValue.toFixed(4)) : twoDigits(pValue)}`;
+    return isAtLimit ? `${Number(pValue.toFixed(4))}` : twoDigits(pValue);
 }
 
 function twoDigits(value: number): string {

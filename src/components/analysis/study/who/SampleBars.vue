@@ -3,6 +3,7 @@
         <card-legend
             groups
             :colors="legend"
+            :colors-title="RANK_NAMES[rank].many.replace(/^./, first => first.toUpperCase())"
         />
         <div
             v-for="{ id, name, second, segments } of bars"
@@ -74,7 +75,7 @@ const layers = computed(() => {
     const addedUp = (shares: number[][]) => microbes.map((_, i) => d3.sum(shares, ofTaxon => ofTaxon[i]));
     return [
         ...props.taxa.slice(0, props.colored)
-            .map(one => ({ name: one.name, color: one.color, shares: sharesOf(one), isRest: false })),
+            .map(one => ({ name: one.name, color: one.color!, shares: sharesOf(one), isRest: false })),
         { name: `Other ${many}`, color: OTHER_COLOR, shares: addedUp(others), isRest: true },
         {
             name: `${one[0].toUpperCase()}${one.slice(1)} unknown`,
@@ -154,7 +155,7 @@ const hovered = ref<{ element: HTMLElement, text: string }>();
 }
 
 .sample-bars .card-legend {
-    padding: 0 0 4px;
+    padding: 0 0 6px;
 }
 
 @container (max-width: 520px) {

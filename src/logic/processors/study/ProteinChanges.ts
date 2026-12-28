@@ -50,6 +50,13 @@ export interface ProteinChange {
     functions: FunctionChange[];
 }
 
+/** How many of the clear changes of a family go down, and how many go up. */
+export interface FamilyChanges {
+    id: NcbiId;
+    less: number;
+    more: number;
+}
+
 interface ProteinChangesInput {
     /** The peptides that are compared, with their pathways. */
     peptides: StudyPeptide[];
@@ -108,6 +115,15 @@ export function proteinChanges(
             }));
         });
     });
+}
+
+/** Counts the clear changes per family. The one with the most changes comes first. */
+export function changesPerFamily(changes: Pick<ProteinChange, "family" | "isMore">[]): FamilyChanges[] {
+    return [...d3.group(changes, ({ family }) => family)]
+        .map(([id, all]) => ({
+            id, less: all.filter(({ isMore }) => !isMore).length, more: all.filter(({ isMore }) => isMore).length
+        }))
+        .sort((a, b) => b.less + b.more - a.less - a.more);
 }
 
 /** For every annotation the places of the peptides that have it. */

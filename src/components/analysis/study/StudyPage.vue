@@ -37,9 +37,17 @@
         </h1>
 
         <template v-if="study.isReady">
-            <p class="study-page__answer">
+            <p
+                v-if="$slots.answer"
+                class="study-page__answer"
+            >
                 <slot name="answer" />
             </p>
+            <study-facts
+                v-if="facts.length > 0"
+                class="study-page__facts"
+                :facts="facts"
+            />
 
             <div class="study-page__cards">
                 <slot />
@@ -76,7 +84,7 @@
         <template v-else>
             <p class="study-page__answer">This page compares two groups of samples.</p>
             <v-btn
-                class="ui-control study-page__change"
+                class="ui-control study-page__change mt-4"
                 variant="flat"
                 :to="{ name: 'mpaStudy' }"
             >
@@ -90,17 +98,21 @@
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import ReportPanel from "@/components/analysis/study/ReportPanel.vue";
+import StudyFacts from "@/components/analysis/study/StudyFacts.vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyLayout from "@/components/analysis/study/StudyLayout.vue";
 import { plural } from "@/logic/utils/Formatting";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import useStudyStore from "@/store/StudyStore";
 
 /**
- * A page that answers one question about the two chosen groups: which groups these are, the question with a short answer,
+ * A page that answers one question about the two chosen groups: which groups these are, the question with the main results,
  * the cards, and how sure the answer is. Without a report, it shows the card that makes one, and none of the slots.
  */
-defineProps<{
+const { facts = [] } = defineProps<{
     title: string;
+    /** The main results. The answer slot is for what needs a sentence. */
+    facts?: StudyFact[];
 }>();
 
 const project = useProjectAnalysisStore();
@@ -172,22 +184,31 @@ watch(() => study.isReady, async isReady => {
 }
 
 .study-page__answer {
-    max-width: 80ch;
-    margin: 8px 0 24px !important;
-    font-size: 19px;
-    line-height: 29px;
+    max-width: 90ch;
+    margin: 8px 0 0 !important;
+    font-size: 15px;
+    line-height: 22px;
     text-wrap: pretty;
 }
 
+/* A page can have an answer slot that says nothing for these groups. */
+.study-page__answer:empty {
+    display: none;
+}
+
+.study-page__facts {
+    margin-top: 14px;
+}
+
 .study-page__cards {
+    margin-top: 20px;
     display: flex;
     flex-direction: column;
     gap: 24px;
 }
 
 .study-page__report {
-    max-width: 640px;
-    margin-bottom: 16px;
+    margin: 20px 0 16px;
 }
 
 .study-page__sure {

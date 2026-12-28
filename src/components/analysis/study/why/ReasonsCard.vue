@@ -4,111 +4,148 @@
         title="Reasons"
         result="Two bars for each pathway that changes clearly. Compare them within one pathway"
     >
-        <template
-            v-if="hasSpecies"
-            #actions="{ compact }"
-        >
+        <template #actions="{ compact }">
             <control-segments
+                v-if="hasSpecies"
                 key="kind"
                 v-model="kind"
                 :items="KINDS"
                 :collapsed="compact"
                 aria-label="Colour of the bars"
             />
+            <control-filter-field
+                v-if="canSearch"
+                key="search"
+                v-model="search"
+                placeholder="Find a pathway"
+                aria-label="Find a pathway"
+            />
+            <figure-download
+                v-if="shown.length > 0"
+                key="download"
+                :figure="() => figure"
+                :name="`reasons_${kind}`"
+            />
+            <table-download
+                v-if="shown.length > 0"
+                key="table"
+                :table="() => reasonsTable(reasons, nameOf, study)"
+                name="reasons"
+            />
         </template>
 
-        <card-legend :colors="legend">
-            <li>Upper bar: {{ LANES[0].title }}. Lower bar: {{ LANES[1].title }}.</li>
-        </card-legend>
-        <study-table
-            class="reasons-card__table"
-            :min-width="820"
-        >
-            <thead>
-                <tr>
-                    <th scope="col">Pathway</th>
-                    <th scope="col">Part of all microbes</th>
-                    <th scope="col"><reason-bars /></th>
-                    <th scope="col">Reason</th>
-                    <td />
-                </tr>
-            </thead>
-            <details-row
-                v-for="reason of shown"
-                :key="reason.key"
-                :open="opened === reason.key"
-                :name="reason.name"
-                :columns="4"
-                @update:open="opened = $event ? reason.key : undefined"
+        <div ref="figure">
+            <card-legend
+                :colors="legend"
+                :colors-title="kind === 'species' ? 'Species' : 'Families'"
             >
-                <th scope="row">
-                    <span class="study-table__name">{{ reason.name }}</span>
-                    <span
-                        v-if="reason.otherNames.length > 0"
-                        class="study-table__note"
-                    >
-                        {{ otherPathwaysText(reason.otherNames.length) }}
-                    </span>
-                </th>
-                <td>
-                    <share-change
-                        :averages="reason.averages"
-                        :change="reason"
-                    />
-                </td>
-                <td><reason-bars :parts="reason.parts[kind]" /></td>
-                <td>
-                    <span class="study-table__name">{{ reasonText(reason) }}</span>
-                    <span
-                        v-if="mainOf(reason)"
-                        class="study-table__note"
-                    >
-                        mostly <component :is="mainOf(reason)!.species ? 'em' : 'span'">{{
-                            shortName(nameOf(mainOf(reason)!.species ?? mainOf(reason)!.family)) }}</component>
-                    </span>
-                </td>
-                <template #details>
-                    <reason-details
-                        :reason="reason"
-                        :tested="tested"
-                        :compared="reasons.length"
-                        :name-of="nameOf"
-                    />
-                </template>
-            </details-row>
-        </study-table>
+                <legend-group title="Bars">
+                    <li><bar-mark /> {{ LANES[0].title }}</li>
+                    <li><bar-mark lower /> {{ LANES[1].title }}</li>
+                </legend-group>
+            </card-legend>
+            <study-table
+                class="reasons-card__table"
+                :min-width="820"
+            >
+                <thead>
+                    <tr>
+                        <th scope="col">Pathway</th>
+                        <th scope="col">Part of all microbes</th>
+                        <th scope="col"><reason-bars /></th>
+                        <th scope="col">Reason</th>
+                        <td />
+                    </tr>
+                </thead>
+                <details-row
+                    v-for="reason of shown"
+                    :key="reason.key"
+                    :open="opened === reason.key"
+                    :name="reason.name"
+                    :columns="4"
+                    @update:open="opened = $event ? reason.key : undefined"
+                >
+                    <th scope="row">
+                        <span class="study-table__name">{{ reason.name }}</span>
+                        <span
+                            v-if="reason.otherNames.length > 0"
+                            class="study-table__note"
+                        >
+                            {{ otherPathwaysText(reason.otherNames.length) }}
+                        </span>
+                    </th>
+                    <td>
+                        <share-change
+                            :averages="reason.averages"
+                            :change="reason"
+                        />
+                    </td>
+                    <td><reason-bars :parts="reason.parts[kind]" /></td>
+                    <td>
+                        <span class="study-table__name">{{ reasonText(reason) }}</span>
+                        <span
+                            v-if="mainOf(reason)"
+                            class="study-table__note"
+                        >
+                            mostly <component :is="mainOf(reason)!.species ? 'em' : 'span'">{{
+                                shortName(nameOf(mainOf(reason)!.species ?? mainOf(reason)!.family)) }}</component>
+                        </span>
+                    </td>
+                    <template #details>
+                        <reason-details
+                            :reason="reason"
+                            :tested="tested"
+                            :compared="reasons.length"
+                            :name-of="nameOf"
+                        />
+                    </template>
+                </details-row>
+            </study-table>
+        </div>
+        <p
+            v-if="found.length === 0"
+            class="reasons-card__none"
+        >
+            No pathway matches “{{ search }}”.
+        </p>
+        <list-pager
+            v-model="page"
+            :total="found.length"
+            :size="ROWS"
+            rows="pathways"
+        />
 
         <template #footer>
             A microbe that becomes much more or less common only counts as making more or less when its own peptides
             prove it.
-            <button
-                v-if="reasons.length > ROWS"
-                type="button"
-                class="ui-link reasons-card__all"
-                @click="showsAll = !showsAll"
-            >
-                {{ showsAll ? `Show the ${ROWS} largest changes` : `Show all ${formatNumber(reasons.length)} changes` }}
-            </button>
         </template>
     </report-card>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
+import BarMark from "@/components/analysis/study/BarMark.vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
+import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
+import ListPager from "@/components/analysis/study/ListPager.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import ReasonBars from "@/components/analysis/study/why/ReasonBars.vue";
 import ReasonDetails from "@/components/analysis/study/why/ReasonDetails.vue";
 import { isDrawn, LANES, widthScale } from "@/components/analysis/study/why/reasonLanes";
 import type { MicrobeKind, ShownReason } from "@/components/analysis/study/why/ShownReason";
+import { reasonsTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
+import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
+import useShownRows from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { otherPathwaysText, shortName } from "@/logic/processors/study/ChangeWords";
 import { mainMicrobes, reasonText } from "@/logic/processors/study/ReasonWords";
-import { formatNumber } from "@/logic/utils/Formatting";
+import useStudyStore from "@/store/StudyStore";
 
 /** The pathways that change clearly, each with the reason: how many microbes there are, or what each of them makes. */
 const props = defineProps<{
@@ -120,16 +157,19 @@ const props = defineProps<{
     nameOf: (id: NcbiId) => string;
 }>();
 
+const study = useStudyStore();
+
 const KINDS: { value: MicrobeKind, title: string }[] = [
     { value: "species", title: "Species" }, { value: "family", title: "Families" }
 ];
 const hasSpecies = computed(() => props.reasons.some(({ parts }) => parts.species.some(({ isSpecies }) => isSpecies)));
 const kind = ref<MicrobeKind>(hasSpecies.value ? "species" : "family");
 
-/** The number of pathways in the table, until the user asks for all of them. */
+/** The number of pathways on a page of the table. */
 const ROWS = 8;
-const showsAll = ref(false);
-const shown = computed(() => showsAll.value ? props.reasons : props.reasons.slice(0, ROWS));
+const { search, page, canSearch, found, shown } =
+    useShownRows(() => props.reasons, ROWS, ({ name, otherNames }) => [name, ...otherNames]);
+const figure = useTemplateRef("figure");
 
 /** The pathway with its details open. */
 const opened = ref<string>();
@@ -166,9 +206,8 @@ const legend = computed(() => {
     vertical-align: middle;
 }
 
-.reasons-card__all {
-    display: block;
-    margin-top: 6px;
-    font-size: 14px;
+.reasons-card__none {
+    margin: 0 16px 16px !important;
+    font-size: 15px;
 }
 </style>
