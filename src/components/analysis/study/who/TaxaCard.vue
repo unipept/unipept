@@ -219,7 +219,7 @@ const ROWS = 10;
 const showsAll = ref(false);
 const shown = computed(() => showsAll.value ? props.taxa : props.taxa.slice(0, ROWS));
 /** The taxon with its details open. */
-const opened = ref<NcbiId | undefined>(props.taxa[0]?.id);
+const opened = ref<NcbiId>();
 
 const heatmap = computed(() => shown.value.map(taxon => ({
     id: taxon.id, name: taxon.name, isSpecies: isSpecies(taxon), shares: [...taxon.first, ...taxon.second]

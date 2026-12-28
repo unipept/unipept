@@ -131,8 +131,8 @@ const ROWS = 8;
 const showsAll = ref(false);
 const shown = computed(() => showsAll.value ? props.reasons : props.reasons.slice(0, ROWS));
 
-/** The pathway with its details open. At first, that is the largest change. */
-const opened = ref<string | undefined>(props.reasons[0]?.key);
+/** The pathway with its details open. */
+const opened = ref<string>();
 
 /** The microbe that adds most, when there is one clear reason. */
 const mainOf = (reason: ShownReason) =>
