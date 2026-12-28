@@ -10,8 +10,8 @@ const rowPerRank = <T extends string>(ranks: Record<T, unknown>) => Object.fromE
 const study: Study = {
     ...emptyStudy(),
     peptides: [
-        { sequence: "AALTER", species: [817], family: 815, annotations: ["EC:1.1.1.1"], amounts: amounts(1, 2, 4, 8, 16) },
-        { sequence: "MDGTEYIIVK", species: [], family: 0, annotations: [], amounts: amounts(0, 3, 0, 5, 0) }
+        { sequence: "AALTER", species: [817], family: 815, annotations: ["EC:1.1.1.1"], isAnimalOrPlant: false, amounts: amounts(1, 2, 4, 8, 16) },
+        { sequence: "MDGTEYIIVK", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: amounts(0, 3, 0, 5, 0) }
     ],
     nearMisses: new Map([["PEPTLDE", []]]),
     species: new Map([[817, amounts(1, 2, 4, 8, 16)]]),

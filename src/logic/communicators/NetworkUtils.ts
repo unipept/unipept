@@ -1,12 +1,25 @@
+/** The server gave another answer than the one that was asked for. */
+export class RequestError extends Error {
+    constructor(private readonly status: number, message: string) {
+        super(message);
+    }
+
+    /** Whether the same request can work later: the server is busy, or something went wrong there. */
+    get isTemporary(): boolean {
+        return this.status === 429 || this.status >= 500;
+    }
+}
+
 export default class NetworkUtils {
     /**
      * Fetches a URL and returns the parsed (JSON) body. Throws if the response is not OK.
      *
      * @param url The url to fetch.
+     * @param signal Can stop the request.
      * @return A promise containing the parsed response data.
      */
-    public static async getJSON(url: string): Promise<any> {
-        const response = await fetch(url);
+    public static async getJSON(url: string, signal?: AbortSignal): Promise<any> {
+        const response = await fetch(url, { signal });
         NetworkUtils.checkResponse(response, url);
         return response.json();
     }
@@ -29,16 +42,18 @@ export default class NetworkUtils {
      *
      * @param url The url to which we want to send the request.
      * @param data The JSON string to post, if any.
+     * @param signal Can stop the request.
      * @return A promise containing the parsed response data.
      */
-    public static async postJSON(url: string, data?: string): Promise<any> {
+    public static async postJSON(url: string, data?: string, signal?: AbortSignal): Promise<any> {
         const response = await fetch(url, {
             method: "POST",
             headers: {
                 "Accept": "application/json",
                 "Content-Type": "application/json",
             },
-            body: data
+            body: data,
+            signal
         });
         NetworkUtils.checkResponse(response, url);
         return response.json();
@@ -73,7 +88,7 @@ export default class NetworkUtils {
 
     private static checkResponse(response: Response, url: string): void {
         if (!response.ok) {
-            throw new Error(`Request failed: ${response.status} ${response.statusText} (${url})`);
+            throw new RequestError(response.status, `Request failed: ${response.status} ${response.statusText} (${url})`);
         }
     }
 }
