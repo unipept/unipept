@@ -22,7 +22,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(answer('What changed?')).toHaveText(/[1-9]\d* clear changes?: .* go(es)? (up|down)\..* names for the same proteins together\./);
     const changes = page.getByRole('table').last();
     await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeVisible();
-    await changes.getByRole('button', {name: 'Hide the details'}).click();
+    await changes.getByRole('button', {name: /^Details of /, expanded: true}).click();
     await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeHidden();
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
