@@ -8,10 +8,9 @@
             v-if="change"
             #note
         >
-            We test the typical {{ typical }}, so that one that is very different cannot decide alone. The test is that of
-            Welch, on logarithms, with the correction of Benjamini and Hochberg. A change is clear when the corrected p-value
-            is at most {{ ERROR_RATE }}, there is at least 1.5 times more or less, and the average shows at least half of
-            the change too. <slot />
+            This is Welch’s t-test on the typical {{ typical }}, with the correction of Benjamini and Hochberg. Clear means:
+            a corrected p-value of at most {{ ERROR_RATE }}, at least 1.5 times more or less, and at least half of that in
+            the average too. <slot />
         </template>
         <template
             v-else
