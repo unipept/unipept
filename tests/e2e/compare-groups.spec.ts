@@ -29,7 +29,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('link', {name: 'What changed?'}).last().click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
     await expect(result('Clear changes')).toHaveText(/^[1-9]\d*$/);
-    const changes = page.getByRole('table').last();
+    const changes = page.getByRole('region', {name: 'Changes', exact: true}).getByRole('table');
     const size = changes.getByRole('heading', {name: 'How large is it?'});
     await expect(changes.getByRole('button', {name: /^Details of /}).first()).toBeVisible();
     await expect(size).toBeHidden();
@@ -37,6 +37,10 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(size).toBeVisible();
     await changes.getByRole('button', {name: /^Details of /, expanded: true}).click();
     await expect(size).toBeHidden();
+    // A function that does not change can be found too
+    const functions = page.getByRole('region', {name: 'All functions'});
+    await functions.getByPlaceholder('Name or number').fill('2.7.7.6');
+    await expect(functions.getByRole('rowheader')).toHaveText(/^DNA-directed RNA polymerase/);
 
     await page.getByRole('link', {name: 'Why did it change?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/why/);
