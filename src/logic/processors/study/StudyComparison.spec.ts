@@ -165,8 +165,10 @@ describe("compareStudy", () => {
         const [{ family }] = study.peptides.filter(({ family }) => family !== 0);
         const families = new Map([[family, study.microbes.map((all, i) => i < 3 ? 0.5 * all : 0)]]);
         const own = study.peptides.filter(peptide => peptide.family === family);
+        const unseen = { ...own[0], amounts: new Float64Array(own[0].amounts.length) };
         const leftOutWith = (count: number) => compareStudy({
-            study: { ...study, families, peptides: Array.from({ length: count }, () => own[0]) }, first: [0, 1, 2], second: [3, 4, 5]
+            study: { ...study, families, peptides: [...Array.from({ length: count }, () => own[0]), unseen] },
+            first: [0, 1, 2], second: [3, 4, 5]
         }).familiesLeftOut;
 
         expect(leftOutWith(50)).toEqual([{ family, change: -Infinity }]);
