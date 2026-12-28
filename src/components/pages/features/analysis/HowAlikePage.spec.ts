@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import { type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
+import { facts, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import {
     click, fakeNames, HALLII, HUMAN, openReport, peptides, PRAUSNITZII, studyOf, text
 } from "../../../../../tests/unit/studyReport";
@@ -42,8 +42,9 @@ describe("HowAlikePage", () => {
     it("compares the samples of the same group with those of different groups", async () => {
         const page = await openReport(HowAlikePage, study());
 
-        expect(answer(page)).toBe("Samples of different groups differ 16% in species, samples of the same group 3%. "
-            + "The groups differ more than the samples within a group.");
+        expect(answer(page)).toBe("The groups differ more than the samples within a group.");
+        expect(facts(page))
+            .toEqual(["Difference between the groups: 16% in species", "Difference within a group: 3% in species"]);
         expect(lanes(page))
             .toEqual(["Same group: 6 pairs, middle value 3%", "Different groups: 9 pairs, middle value 16%"]);
         expect(page.findAll(".pair-lanes__axis span").map(text)).toEqual(["0%", "25%", "50%"]);
@@ -82,8 +83,8 @@ describe("HowAlikePage", () => {
         expect(card.textContent).not.toContain("Can it be chance?");
 
         await toggleDetails(page, "the effect of the groups");
-        expect(text(page.get(".detail-columns"))).toContain("If the groups did not matter, a result like this would come up "
-            + "in about 1 of 280 studies (p = 0.0036).");
+        expect(text(page.get(".detail-columns"))).toContain("Can it be chance?Probably not"
+            + "Groups that do not matter give this inabout 1 of 280 studiesp-value0.0036");
         expect(card.textContent).toContain("With three samples in each group there are only 10 ways");
 
         await toggleDetails(page, "the effect of the groups");
@@ -111,8 +112,9 @@ describe("HowAlikePage", () => {
 
         await click(page, "By pathways");
         await vi.waitFor(() => expect(cells(page)[0]).toEqual(["", "0%", "0%", "0%", "0%", "0%"]));
-        expect(answer(page)).toBe("Samples of different groups differ 0% in pathways, samples of the same group 0%. "
-            + "That can be chance: we cannot tell whether the groups differ.");
+        expect(answer(page)).toBe("We cannot tell whether the groups differ: this can be chance.");
+        expect(facts(page))
+            .toEqual(["Difference between the groups: 0% in pathways", "Difference within a group: 0% in pathways"]);
         await toggleDetails(page, "the effect of the groups");
         expect(page.text()).toContain("We compare the pathways of all 6 samples.");
         expect(page.text()).toContain("0% between the groups");
@@ -124,7 +126,7 @@ describe("HowAlikePage", () => {
             SUGARS.flatMap(enzyme => peptides(1, HALLII, EQUAL, enzyme)).map(peptide => ({ ...peptide, species: [], family: 0 }))
         ));
 
-        expect(answer(page)).toContain("differ 0% in pathways");
+        expect(facts(page)[0]).toBe("Difference between the groups: 0% in pathways");
         expect(page.findAll("button").map(text)).not.toContain("By species");
     });
 
@@ -133,7 +135,7 @@ describe("HowAlikePage", () => {
         const page = await openReport(HowAlikePage, study());
 
         expect(page.text()).toContain("The pathways could not be loaded");
-        expect(answer(page)).toContain("16% in species");
+        expect(facts(page)[0]).toBe("Difference between the groups: 16% in species");
         expect(page.findAll("button").map(text)).not.toContain("By pathways");
     });
 
@@ -146,7 +148,7 @@ describe("HowAlikePage", () => {
         expect(text(page.get(".detail-columns"))).toContain("Then we divide the samples in two groups in all 35 possible "
             + "ways, and count how often these groups explain as much as the real ones.");
         expect(text(page.get(".detail-columns"))).not.toContain("not equally large");
-        expect(text(page.get(".detail-columns"))).toContain("(p = 0.029)");
+        expect(text(page.get(".detail-columns"))).toContain("p-value0.029");
     });
 
     it("warns when the groups are not equally large", async () => {

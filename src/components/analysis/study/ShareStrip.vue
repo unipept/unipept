@@ -1,7 +1,9 @@
 <template>
     <svg
+        ref="strip"
         class="share-strip"
-        :viewBox="VIEW_BOXES[part]"
+        :viewBox="`0 ${PLACES[part].top} ${width} ${PLACES[part].height}`"
+        :style="{ height: `${PLACES[part].height}px` }"
         :role="part === 'scale' ? undefined : 'img'"
         :aria-label="part === 'scale' ? undefined : label"
         :aria-hidden="part === 'scale' ? true : undefined"
@@ -46,13 +48,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { useElementSize } from "@vueuse/core";
+import { computed, useTemplateRef } from "vue";
 import { shareText } from "@/logic/processors/study/ChangeWords";
 
 /**
  * The share in every sample: a ring for each sample of the first group, and a disc for each of the second. Every step of
  * the scale is ten times more, so that small shares are visible too. The rows of a table can have the samples alone, with
- * the scale once above them.
+ * the scale once above them. It is as wide as its place.
  */
 const props = withDefaults(defineProps<{
     first?: number[];
@@ -64,7 +67,13 @@ const props = withDefaults(defineProps<{
     part: "whole"
 });
 
-const VIEW_BOXES = { whole: "0 0 240 52", samples: "0 0 240 34", scale: "0 38 240 14" };
+const PLACES = { whole: { top: 0, height: 52 }, samples: { top: 0, height: 34 }, scale: { top: 38, height: 14 } };
+
+/** The width until it is measured. */
+const WIDTH = 240;
+const strip = useTemplateRef<SVGSVGElement>("strip");
+const { width: measured } = useElementSize(strip);
+const width = computed(() => measured.value || WIDTH);
 
 const TICKS = [
     { share: 0, text: "0", anchor: "start" },
@@ -74,7 +83,7 @@ const TICKS = [
 ] as const;
 
 /** Below 0.01%, the scale goes to 0 in one step. */
-const x = (share: number) => 8 + 224 * (share < 0.0001
+const x = (share: number) => 8 + (width.value - 16) * (share < 0.0001
     ? 0.26 * share / 0.0001
     : 0.26 + 0.74 * (Math.log10(share) + 4) / 4);
 
@@ -86,8 +95,7 @@ const label = computed(() => [props.first, props.second]
 <style scoped>
 .share-strip {
     display: block;
-    width: 240px;
-    max-width: 100%;
+    width: 100%;
     overflow: visible;
 }
 

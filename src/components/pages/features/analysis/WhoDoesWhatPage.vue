@@ -1,17 +1,16 @@
 <template>
-    <study-page title="Who does what?">
+    <study-page
+        title="Who does what?"
+        :facts="facts"
+    >
         <template #answer>
             <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
-            <template v-else-if="pathways.length > 0">
-                <template v-if="clear.length === 0">No pathway changes clearly. These are the largest ones.</template>
-                <makers-answer
-                    v-else-if="!taxa.isLoading.value"
-                    v-bind="main"
-                    :kind="kind"
-                    :name-of="taxa.nameOf"
-                />
+            <template v-else-if="pathways.length === 0 && !study.lacksPathways">
+                There are too few enzymes to tell anything about a pathway.
             </template>
-            <template v-else-if="!study.lacksPathways">There are too few enzymes to tell anything about a pathway.</template>
+            <template v-else-if="pathways.length > 0 && clear.length === 0">
+                No pathway changes clearly. These are the largest ones.
+            </template>
         </template>
 
         <pathways-missing />
@@ -21,19 +20,19 @@
             :clear="clear"
             :species="species"
             :families="families"
+            :name-of="taxa.nameOf"
         >
             <template #pathway="{ pathway, kind: kindOfMakers }">
                 <detail-columns>
-                    <sample-details :shares="pathway">
-                        <p>Part of the protein of all microbes.</p>
+                    <sample-details
+                        :shares="pathway"
+                        :change="pathway.change"
+                    >
+                        Part of the protein of all microbes.
                     </sample-details>
-                    <div>
-                        <h3>Who makes it</h3>
-                        <share-list
-                            :items="makersOf(pathway, kindOfMakers)"
-                            rest="that make less"
-                        />
-                    </div>
+                    <detail-block title="Who makes it?">
+                        <share-list :items="makersOf(pathway, kindOfMakers)" />
+                    </detail-block>
                     <chance-details
                         :change="pathway.change"
                         :tests="plural(tested, 'pathway', 'pathways')"
@@ -51,14 +50,13 @@
                     :parts="taxa.partsOf(microbe)"
                     :tests="testsOf(microbe)"
                 >
-                    <div v-if="pathwaysOf(microbe).length > 0">
-                        <h3>Where it does more or less</h3>
-                        <share-list
-                            :items="pathwaysOf(microbe)"
-                            rest="that change less"
-                        />
-                        <p>A triangle marks a clear change.</p>
-                    </div>
+                    <detail-block
+                        v-if="pathwaysOf(microbe).length > 0"
+                        title="Where does it do more or less?"
+                    >
+                        <share-list :items="pathwaysOf(microbe)" />
+                        <template #note>A triangle marks a clear change.</template>
+                    </detail-block>
                 </taxon-details>
             </template>
         </makers-card>
@@ -77,21 +75,22 @@
 import * as d3 from "d3";
 import { computed } from "vue";
 import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
+import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
-import MakersAnswer from "@/components/analysis/study/makers/MakersAnswer.vue";
 import MakersCard from "@/components/analysis/study/makers/MakersCard.vue";
-import { makerRows } from "@/components/analysis/study/makers/ShownPathway";
+import { mainMakerName, makerRows } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import OtherNames from "@/components/analysis/study/OtherNames.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
-import { shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { percentText, shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -104,6 +103,17 @@ const { species, families } = taxa;
 const { pathways, clear, kind, main } = useStudyMakers();
 
 const hasTable = computed(() => pathways.value.length > 0 && !taxa.isLoading.value);
+
+const facts = computed((): StudyFact[] => taxa.isLoading.value ? [] : [
+    { title: "Largest part of what was added", maker: main.value.added, isMore: true },
+    { title: "Largest part of what was lost", maker: main.value.lost, isMore: false }
+].flatMap(({ title, maker, isMore }) => {
+    if (!maker) {
+        return [];
+    }
+    const { name, isSpecies } = mainMakerName(maker, kind.value, taxa.nameOf);
+    return [{ title, value: name, note: `${percentText(maker.part)} of it`, isMore, isSpecies }];
+}));
 
 const largestOf = ({ averages }: { averages: number[] }) => Math.max(...averages);
 const differenceOf = ({ averages: [first, second] }: { averages: [number, number] }) => Math.abs(second - first);

@@ -1,13 +1,12 @@
 <template>
-    <study-page title="How alike are the samples?">
+    <study-page
+        title="How alike are the samples?"
+        :facts="facts"
+    >
         <template #answer>
             <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
             <template v-else-if="pairs">
-                Samples of different groups differ <strong>{{ percentText(pairs.different.middle) }}</strong> in {{ by }},
-                samples of the same group <strong>{{ percentText(pairs.same.middle) }}</strong>.
-                {{ pairs.isClear
-                    ? "The groups differ more than the samples within a group."
-                    : "That can be chance: we cannot tell whether the groups differ." }}
+                {{ groupsText(pairs) }}
             </template>
             <template v-else>We know too few of the microbes to compare the samples.</template>
         </template>
@@ -45,8 +44,9 @@ import ExplainedCard from "@/components/analysis/study/alike/ExplainedCard.vue";
 import PairsCard from "@/components/analysis/study/alike/PairsCard.vue";
 import PairTable from "@/components/analysis/study/alike/PairTable.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import { percentText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { groupsText, percentText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { pairsOfSamples } from "@/logic/processors/study/SampleDifferences";
 import type { StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import useStudyStore from "@/store/StudyStore";
@@ -64,4 +64,8 @@ const by = computed({
 });
 const differences = computed(() => all.value[by.value]);
 const pairs = computed(() => differences.value && pairsOfSamples(differences.value, study.firstSamples.length));
+const facts = computed((): StudyFact[] => pairs.value ? [
+    { title: "Difference between the groups", value: percentText(pairs.value.different.middle), note: `in ${by.value}` },
+    { title: "Difference within a group", value: percentText(pairs.value.same.middle), note: `in ${by.value}` }
+] : []);
 </script>

@@ -65,6 +65,7 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 }
 
 .sample-heatmap table {
+    width: 100%;
     border-spacing: 2px;
 }
 
@@ -75,7 +76,6 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 
 .sample-heatmap thead th {
     min-width: 72px;
-    max-width: 72px;
     padding: 4px 6px;
     font-weight: 500;
     text-align: center;
@@ -83,8 +83,11 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     color: var(--ui-text-muted);
 }
 
+/* The width of a column does not follow from the name of its sample. */
 .sample-heatmap thead th > span:last-child {
     display: block;
+    width: 0;
+    min-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -99,6 +102,7 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 .sample-heatmap tbody th {
     position: sticky;
     left: 0;
+    width: 1%;
     padding-right: 12px;
     background: var(--ui-surface);
     font-weight: 500;

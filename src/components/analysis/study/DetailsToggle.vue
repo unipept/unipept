@@ -4,6 +4,7 @@
         class="details-toggle"
         :aria-expanded="open"
         :aria-label="label"
+        v-bind="{ [NOT_IN_FIGURE]: '' }"
     >
         <v-icon
             icon="mdi-chevron-down"
@@ -13,6 +14,8 @@
 </template>
 
 <script setup lang="ts">
+import { NOT_IN_FIGURE } from "@/logic/utils/FigureSvg";
+
 /** The arrow that opens and closes details, everywhere in the comparison of groups. It points up when they are open. */
 defineProps<{
     open: boolean;

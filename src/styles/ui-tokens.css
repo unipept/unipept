@@ -120,6 +120,9 @@
     /* A clear change between two groups: more or less in the second group. */
     --ui-more: #cf7420;
     --ui-less: #5878a3;
+    /* The same where a border or a mark cannot show that a change is not clear. */
+    --ui-more-unsure: #e6b17c;
+    --ui-less-unsure: #a9bcd8;
 
     /*
      * The kinds of functional annotation are categories: GO terms, EC numbers and InterPro entries take the data

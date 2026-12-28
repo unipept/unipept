@@ -11,6 +11,7 @@
                 v-model="chosenPathway"
                 :items="choices"
                 :width="300"
+                searchable
                 aria-label="Pathway"
             />
             <control-segments
@@ -36,6 +37,18 @@
                 :items="VIEWS"
                 :collapsed="compact"
                 aria-label="Picture"
+            />
+            <figure-download
+                v-if="graph"
+                key="download"
+                :figure="() => figure"
+                :name="`${pathway.key.replace('KEGG:', '')}_steps`"
+            />
+            <table-download
+                v-if="graph"
+                key="table"
+                :table="() => stepsTable([...steps, ...missing], nameOf, study)"
+                :name="`${pathway.key.replace('KEGG:', '')}_steps`"
             />
         </template>
 
@@ -65,24 +78,61 @@
             color="primary"
             aria-label="Loading the steps"
         />
-        <template v-else>
+        <div
+            v-else
+            ref="figure"
+        >
             <card-legend
                 :colors="view === 'drawing' ? legend : []"
-                changes="clearly more or less in a family"
+                :colors-title="kind === 'species' ? 'Species' : 'Families'"
             >
-                <template v-if="view === 'drawing'">
-                    <li>Upper bar: {{ study.firstGroup!.name }}. Lower bar: {{ study.secondGroup!.name }}.</li>
+                <legend-group title="Change">
+                    <template v-if="view === 'drawing'">
+                        <li><step-badge more /> clearly more</li>
+                        <li><step-badge :more="false" /> clearly less</li>
+                    </template>
+                    <template v-else>
+                        <li><change-mark more /> clearly more</li>
+                        <li><change-mark :more="false" /> clearly less</li>
+                    </template>
+                    <li v-if="hasUnsure">
+                        <template v-if="view === 'drawing'">
+                            <step-badge
+                                more
+                                unsure
+                            />
+                            <step-badge
+                                :more="false"
+                                unsure
+                            />
+                        </template>
+                        <template v-else>
+                            <span class="steps-card__seen steps-card__seen--more" />
+                            <span class="steps-card__seen steps-card__seen--less" />
+                        </template>
+                        seems to change, but can be chance
+                    </li>
+                    <li v-if="view === 'map'"><span class="steps-card__seen" /> no change to show</li>
+                </legend-group>
+                <legend-group
+                    v-if="view === 'drawing'"
+                    title="Bars"
+                >
+                    <li><bar-mark /> {{ study.firstGroup!.name }}</li>
+                    <li><bar-mark lower /> {{ study.secondGroup!.name }}</li>
+                </legend-group>
+                <legend-group
+                    v-if="view === 'drawing' && unseen.length > 0"
+                    title="Not seen"
+                >
                     <li v-if="unseen.some(({ enzyme }) => enzyme)">
-                        <span class="steps-card__unseen" /> a step that we did not see
+                        <span class="steps-card__unseen" /> not in the samples
                     </li>
                     <li v-if="unseen.some(({ enzyme }) => !enzyme)">
                         <span class="steps-card__unseen steps-card__unseen--unknown" />
-                        a step without an EC number: we cannot see these
+                        has no EC number, so we cannot see it
                     </li>
-                </template>
-                <li v-else>
-                    <span class="steps-card__seen" /> seen, without a clear change
-                </li>
+                </legend-group>
             </card-legend>
             <div
                 ref="room"
@@ -106,7 +156,7 @@
                     :enzymes="enzymes"
                 />
             </div>
-        </template>
+        </div>
 
         <template
             v-if="graph"
@@ -136,14 +186,21 @@
 import { useElementSize } from "@vueuse/core";
 import * as d3 from "d3";
 import { computed, ref, useTemplateRef, watch } from "vue";
+import BarMark from "@/components/analysis/study/BarMark.vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import KeggMap from "@/components/analysis/study/steps/KeggMap.vue";
 import PathwayPicture from "@/components/analysis/study/steps/PathwayPicture.vue";
+import StepBadge from "@/components/analysis/study/steps/StepBadge.vue";
 import { barsOf } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import { stepsTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
@@ -219,17 +276,20 @@ const view = computed((): View => props.canDraw ? chosenView.value : "map");
 const size = ref<"main" | "all">("main");
 watch(() => props.pathway.key, () => size.value = "main");
 
+const figure = useTemplateRef("figure");
 const room = useTemplateRef("room");
 const { width } = useElementSize(room);
 /** The smallest width of a picture, for one box, and the largest height of one with only the main steps. */
 const MIN_WIDTH = 190, MAX_HEIGHT = 1000;
 const drawingOf = (all: boolean) => props.graph && drawPathway(
-    props.graph, props.enzymes, { width: Math.max(MIN_WIDTH, Math.floor(width.value)), height: MAX_HEIGHT }, all
+    props.graph, props.enzymes, { width: Math.max(MIN_WIDTH, Math.floor(width.value)), height: MAX_HEIGHT, isFilled: true }, all
 );
 const mainDrawing = computed(() => drawingOf(false));
 const canShowAll = computed(() => mainDrawing.value !== undefined && mainDrawing.value.shown < mainDrawing.value.seen);
 const drawing = computed(() => size.value === "all" && canShowAll.value ? drawingOf(true) : mainDrawing.value);
 const unseen = computed(() => (drawing.value?.steps ?? []).map(({ step }) => step).filter(({ isSeen }) => !isSeen));
+
+const hasUnsure = computed(() => props.steps.some(({ seems }) => seems));
 
 /** The colours that are in the picture, with their names. */
 const legend = computed(() => {
@@ -256,12 +316,25 @@ const missingText = computed(() => {
     padding: 14px 16px 20px;
 }
 
+.card-legend .step-badge {
+    width: 18px;
+    height: 18px;
+}
+
 .steps-card__seen {
     width: 12px;
     height: 12px;
     border-radius: 3px;
     background: var(--ui-border-strong);
     opacity: 0.5;
+}
+
+.steps-card__seen--more {
+    background: var(--ui-more-unsure);
+}
+
+.steps-card__seen--less {
+    background: var(--ui-less-unsure);
 }
 
 .steps-card__unseen {
@@ -278,7 +351,8 @@ const missingText = computed(() => {
 /* A pathway with many substances in one step can be wider than the card. */
 .steps-card__picture {
     overflow-x: auto;
-    margin: 12px 16px 20px;
-    padding: 2px 2px 4px;
+    margin: 4px 12px 16px;
+    /* Room for the marks on the corners, and for the line around the chosen step. */
+    padding: 15px 10px 6px 4px;
 }
 </style>

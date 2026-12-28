@@ -2,7 +2,7 @@
     <report-card
         id="makers"
         title="Pathways"
-        result="The larger the disc, the more protein"
+        result="The larger the disc, the more protein. Compare the discs within one row"
         :view="view"
     >
         <template #actions="{ compact }">
@@ -22,154 +22,223 @@
                 :collapsed="compact"
                 aria-label="Microbes in the table"
             />
+            <control-filter-field
+                v-if="canSearch"
+                key="search"
+                v-model="search"
+                :placeholder="searchTitle"
+                :aria-label="searchTitle"
+            />
+            <figure-download
+                v-if="!isEmpty"
+                key="download"
+                :figure="() => figure"
+                :name="`pathways_${kind}`"
+            />
+            <table-download
+                v-if="!isEmpty"
+                key="table"
+                :table="() => makersTable(all, nameOf, study)"
+                name="pathways"
+            />
         </template>
 
-        <card-legend>
-            <li
-                v-for="{ text, averages, change } of legend"
-                :key="text"
-                class="makers-card__legend"
-            >
-                <maker-discs
-                    :averages="averages"
-                    :change="change"
-                    :largest="1"
-                    aria-hidden="true"
-                />
-                {{ text }}
-            </li>
-            <li>Compare the discs within one row.</li>
-        </card-legend>
-        <study-table :min-width="402 + 92 * (columns.length + (table.hasRest ? 1 : 0))">
-            <thead>
-                <tr>
-                    <th
-                        scope="col"
-                        class="makers-card__pathway"
+        <div ref="figure">
+            <card-legend>
+                <legend-group
+                    v-for="{ title, items } of legend"
+                    :key="title"
+                    :title="title"
+                >
+                    <li
+                        v-for="{ text, averages, change } of items"
+                        :key="text"
+                        class="makers-card__legend"
                     >
-                        Pathway
-                    </th>
-                    <th
-                        v-for="{ id, name, averages } of columns"
-                        :key="id"
-                        scope="col"
-                        class="makers-card__microbe"
-                    >
-                        <component :is="kind === 'species' ? 'em' : 'span'">{{ shortName(name) }}</component>
-                        <span class="makers-card__shares">
-                            {{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}
-                        </span>
-                        <details-toggle
-                            :open="opened === id"
-                            :label="`Details of ${name}`"
-                            @click="opened = opened === id ? undefined : id"
+                        <maker-discs
+                            :averages="averages"
+                            :change="change"
+                            :largest="1"
+                            aria-hidden="true"
                         />
+                        {{ text }}
+                    </li>
+                </legend-group>
+            </card-legend>
+            <p
+                v-if="isEmpty"
+                class="makers-card__none"
+            >
+                No pathway, species or family matches “{{ search }}”.
+            </p>
+            <study-table
+                v-if="!isEmpty"
+                :class="{ 'makers-card__table--narrow': isPage }"
+                :min-width="FIXED_WIDTH + (isPage ? NARROW_WIDTH : MICROBE_WIDTH) * columns.length
+                    + (table.hasRest ? MICROBE_WIDTH : 0)"
+            >
+                <thead>
+                    <tr>
+                        <th
+                            scope="col"
+                            class="makers-card__pathway"
+                        >
+                            Pathway
+                        </th>
+                        <th
+                            v-for="{ id, name, averages } of columns"
+                            :key="id"
+                            scope="col"
+                            class="makers-card__microbe"
+                        >
+                            <component
+                                :is="kind === 'species' ? 'em' : 'span'"
+                                class="makers-card__name"
+                                :title="isPage ? `${name}: ${averages.map(shareText).join(' → ')} of all microbes` : undefined"
+                            >
+                                {{ shortName(name) }}
+                            </component>
+                            <span
+                                v-if="!isPage"
+                                class="makers-card__shares"
+                            >
+                                {{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}
+                            </span>
+                            <details-toggle
+                                :open="opened === id"
+                                :label="`Details of ${name}`"
+                                @click="opened = opened === id ? undefined : id"
+                            />
+                        </th>
+                        <th
+                            v-if="table.hasRest"
+                            scope="col"
+                            class="makers-card__microbe makers-card__rest"
+                        >
+                            {{ REST }}
+                        </th>
+                        <th
+                            scope="col"
+                            class="makers-card__all"
+                        >
+                            All microbes together
+                        </th>
+                        <td />
+                    </tr>
+                </thead>
+                <tbody
+                    v-if="openedMicrobe"
+                    class="study-table__open"
+                >
+                    <tr>
+                        <td :colspan="width + 1">
+                            <slot
+                                name="microbe"
+                                :microbe="openedMicrobe"
+                            />
+                        </td>
+                    </tr>
+                </tbody>
+                <details-row
+                    v-for="{ pathway, parts } of table.rows"
+                    :key="pathway.key"
+                    :open="opened === pathway.key"
+                    :name="pathway.name"
+                    :columns="width"
+                    @update:open="opened = $event ? pathway.key : undefined"
+                >
+                    <th scope="row">
+                        <span class="study-table__name">{{ pathway.name }}</span>
+                        <span
+                            v-if="pathway.otherNames.length > 0"
+                            class="study-table__note"
+                        >
+                            {{ otherPathwaysText(pathway.otherNames.length) }}
+                        </span>
                     </th>
-                    <th
-                        v-if="table.hasRest"
-                        scope="col"
+                    <td
+                        v-for="(part, i) of parts"
+                        :key="i"
                         class="makers-card__microbe"
                     >
-                        {{ REST }}
-                    </th>
-                    <th
-                        scope="col"
-                        class="makers-card__all"
-                    >
-                        All microbes together
-                    </th>
-                    <td />
-                </tr>
-            </thead>
-            <tbody
-                v-if="openedMicrobe"
-                class="study-table__open"
-            >
-                <tr>
-                    <td :colspan="width + 1">
-                        <slot
-                            name="microbe"
-                            :microbe="openedMicrobe"
+                        <template v-if="isPage && part.isRest">{{ part.averages.map(shareText).join(" → ") }}</template>
+                        <maker-discs
+                            v-else
+                            v-bind="part"
                         />
                     </td>
-                </tr>
-            </tbody>
-            <details-row
-                v-for="{ pathway, parts } of table.rows"
-                :key="pathway.key"
-                :open="opened === pathway.key"
-                :name="pathway.name"
-                :columns="width"
-                @update:open="opened = $event ? pathway.key : undefined"
-            >
-                <th scope="row">
-                    <span class="study-table__name">{{ pathway.name }}</span>
-                    <span
-                        v-if="pathway.otherNames.length > 0"
-                        class="study-table__note"
-                    >
-                        {{ otherPathwaysText(pathway.otherNames.length) }}
-                    </span>
-                </th>
-                <td
-                    v-for="(part, i) of parts"
-                    :key="i"
-                    class="makers-card__microbe"
-                >
-                    <maker-discs v-bind="part" />
-                </td>
-                <td>
-                    <share-change
-                        :averages="pathway.averages"
-                        :change="pathway.change"
-                    />
-                </td>
-                <template #details>
-                    <slot
-                        name="pathway"
-                        :pathway="pathway"
-                        :kind="kind"
-                    />
-                </template>
-            </details-row>
-        </study-table>
+                    <td>
+                        <share-change
+                            :averages="pathway.averages"
+                            :change="pathway.change"
+                        />
+                    </td>
+                    <template #details>
+                        <slot
+                            name="pathway"
+                            :pathway="pathway"
+                            :kind="kind"
+                        />
+                    </template>
+                </details-row>
+            </study-table>
+        </div>
+
+        <div
+            v-if="!isEmpty && (foundMicrobes.length > size || foundPathways.length > ROWS_ON_PAGE)"
+            class="makers-card__pagers"
+        >
+            <control-pager
+                v-if="foundPathways.length > ROWS_ON_PAGE"
+                v-model="pathwayPage"
+                :total="foundPathways.length"
+                :size="ROWS_ON_PAGE"
+                rows="pathways"
+            />
+            <control-pager
+                v-if="foundMicrobes.length > size"
+                v-model="page"
+                class="makers-card__microbe-pager"
+                :total="foundMicrobes.length"
+                :size="size"
+                :rows="kind === 'species' ? 'species' : 'families'"
+            />
+        </div>
 
         <template
-            v-if="microbes.length > COLUMNS || all.length > FIRST_ROWS"
+            v-if="!isEmpty && isPage"
             #footer
         >
-            <template v-if="microbes.length > COLUMNS">
-                These are the {{ COLUMNS }} largest of {{ formatNumber(microbes.length) }}
-                {{ kind === "species" ? "species" : "families" }}.
-            </template>
-            <button
-                v-if="all.length > FIRST_ROWS"
-                type="button"
-                class="ui-link makers-card__more"
-                @click="showsAll = !showsAll"
-            >
-                {{ showsAll ? "Show fewer pathways" : `Show all ${formatNumber(all.length)} pathways` }}
-            </button>
+            The {{ kind === "species" ? "species" : "families" }} that make most of these pathways come first. The discs have
+            the same scale on every page.
         </template>
     </report-card>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { useElementSize } from "@vueuse/core";
+import { computed, ref, useTemplateRef } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
+import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
-import { makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
+import { mainMakers, makerRows, REST } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import { makersTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
+import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
+import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
+import { usePage } from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { otherPathwaysText, shareText, shortName } from "@/logic/processors/study/ChangeWords";
-import { formatNumber } from "@/logic/utils/Formatting";
+import { matchesFilter } from "@/logic/utils/SinglePeptideReport";
 import useStudyStore from "@/store/StudyStore";
 
 /** For every pathway how much of it each species or family makes, in both groups. */
@@ -181,6 +250,8 @@ const props = defineProps<{
     /** The largest one first. */
     species: ShownSpecies[];
     families: ShownFamily[];
+    /** The name of a species or family. */
+    nameOf: (id: NcbiId) => string;
 }>();
 
 defineSlots<{
@@ -205,19 +276,46 @@ const KINDS: { value: MicrobeKind, title: string }[] = [
 const kind = ref<MicrobeKind>(props.species.length > 0 ? "species" : "family");
 const microbes = computed(() => kind.value === "species" ? props.species : props.families);
 
-/** The number of species or families in the table. More of them do not fit next to each other. */
-const COLUMNS = 6;
-const columns = computed(() => microbes.value.slice(0, COLUMNS));
+/** The width of the other columns together, and of the column of a species or family, with its name level or upright. */
+const FIXED_WIDTH = 374, MICROBE_WIDTH = 92, NARROW_WIDTH = 38;
+/** The number of species or families in the table. The user can scroll to the last ones on a small screen. */
+const MIN_COLUMNS = 3, MAX_COLUMNS = 6, MIN_NARROW = 6, MAX_NARROW = 12;
+const figure = useTemplateRef("figure");
+const { width: room } = useElementSize(figure);
+/** As many as fit, with room for the rest. */
+const fitting = (columnWidth: number, min: number, max: number) => room.value === 0
+    ? max
+    : Math.min(max, Math.max(min, Math.floor((room.value - 16 - FIXED_WIDTH - MICROBE_WIDTH) / columnWidth)));
 
-/** The number of pathways in the table, until the user asks for all of them. */
-const FIRST_ROWS = 8;
-const showsAll = ref(false);
-watch(rows, () => showsAll.value = false);
-const shown = computed(() => showsAll.value ? all.value : all.value.slice(0, FIRST_ROWS));
+/** The number of pathways on a page of the table. */
+const ROWS_ON_PAGE = 8;
+
+/** One search for both sides of the table: it leaves out the pathways or the microbes, when some of them match. */
+const search = ref("");
+const canSearch = computed(() => microbes.value.length > MAX_COLUMNS || all.value.length > ROWS_ON_PAGE);
+const searchTitle = computed(() => `Find a pathway or ${kind.value}`);
+const query = computed(() => canSearch.value ? search.value : "");
+const matching = computed(() => ({
+    pathways: all.value.filter(({ name, otherNames }) => matchesFilter([name, ...otherNames], query.value)),
+    microbes: microbes.value.filter(({ name }) => matchesFilter([name, shortName(name)], query.value))
+}));
+const isEmpty = computed(() => matching.value.pathways.length === 0 && matching.value.microbes.length === 0);
+const foundPathways = computed(() => matching.value.pathways.length > 0 ? matching.value.pathways : all.value);
+const isMicrobeSearch = computed(() => query.value !== "" && matching.value.microbes.length > 0);
+const candidates = computed((): (ShownSpecies | ShownFamily)[] =>
+    isMicrobeSearch.value ? matching.value.microbes : microbes.value);
+/** With too many for one table, they have narrow columns and pages. */
+const isPage = computed(() => candidates.value.length > fitting(MICROBE_WIDTH, MIN_COLUMNS, MAX_COLUMNS));
+const foundMicrobes = computed(() => isPage.value && !isMicrobeSearch.value
+    ? mainMakers(foundPathways.value, kind.value, candidates.value)
+    : candidates.value);
+const size = computed(() => isPage.value ? fitting(NARROW_WIDTH, MIN_NARROW, MAX_NARROW) : MAX_COLUMNS);
+const { page: pathwayPage, shown } = usePage(foundPathways, () => ROWS_ON_PAGE);
+const { page, shown: columns } = usePage(foundMicrobes, () => size.value);
 
 const view = computed(() => `${rows.value} ${kind.value}`);
 
-const table = computed(() => makerRows(shown.value, kind.value, columns.value));
+const table = computed(() => makerRows(shown.value, kind.value, columns.value, isPage.value));
 /** The number of columns: the name, the microbes, the rest and the sum. */
 const width = computed(() => columns.value.length + (table.value.hasRest ? 3 : 2));
 
@@ -230,18 +328,22 @@ interface LegendItem {
     averages: [number, number];
     change?: { change: number, isClear: boolean };
 }
-const legend = computed((): LegendItem[] => [
-    { text: `amount in ${study.firstGroup!.name}`, averages: [0.45, 0] },
-    { text: `amount in ${study.secondGroup!.name}`, averages: [0, 0.55] },
-    { text: "clearly more", averages: [0.2, 1], change: { change: 1, isClear: true } },
-    { text: "clearly less", averages: [1, 0.15], change: { change: -1, isClear: true } },
-    { text: "not clear", averages: [0.8, 0.7] }
+const legend = computed((): { title: string, items: LegendItem[] }[] => [
+    { title: "Groups", items: [
+        { text: study.firstGroup!.name, averages: [0.45, 0] },
+        { text: study.secondGroup!.name, averages: [0, 0.55] }
+    ] },
+    { title: "Change", items: [
+        { text: "clearly more", averages: [0.2, 1], change: { change: 1, isClear: true } },
+        { text: "clearly less", averages: [1, 0.15], change: { change: -1, isClear: true } },
+        { text: "not clear", averages: [0.8, 0.7] }
+    ] }
 ]);
 </script>
 
 <style scoped>
 .makers-card__pathway {
-    width: 200px;
+    width: 180px;
     overflow-wrap: anywhere;
 }
 
@@ -256,6 +358,46 @@ thead .makers-card__microbe {
     vertical-align: bottom;
 }
 
+.makers-card__pagers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding: 6px 16px;
+    border-top: 1px solid var(--ui-border);
+}
+
+.makers-card__microbe-pager {
+    margin-left: auto;
+}
+
+/* The name is upright, and is read from the bottom to the top. */
+.makers-card__table--narrow .makers-card__name {
+    display: inline-block;
+    max-height: 170px;
+    overflow: hidden;
+    line-height: 20px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.makers-card__table--narrow .makers-card__microbe {
+    padding-right: 1px;
+    padding-left: 1px;
+}
+
+.makers-card__table--narrow .makers-card__rest {
+    width: 92px;
+}
+
+.makers-card__table--narrow .maker-discs {
+    width: 36px;
+    height: 36px;
+}
+
 .makers-card__shares {
     display: block;
     font-weight: 400;
@@ -263,7 +405,7 @@ thead .makers-card__microbe {
 }
 
 .makers-card__all {
-    width: 158px;
+    width: 150px;
 }
 
 tbody :is(th, td) {
@@ -275,9 +417,9 @@ tbody :is(th, td) {
     height: 18px;
 }
 
-.makers-card__more {
-    display: block;
-    margin-top: 4px;
+.makers-card__none {
+    margin: 8px 16px 16px !important;
+    font-size: 15px;
 }
 
 @container (max-width: 480px) {

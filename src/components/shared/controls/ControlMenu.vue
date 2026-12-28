@@ -37,7 +37,8 @@ import { nextTick, useTemplateRef, watch } from "vue";
  * with the classes ui-menu__item and ui-menu__item--current. The menu is at least as wide as the button, and at most as
  * wide as the window. It opens with the focus on the current item, or else on the first one; the arrow keys, Home and
  * End move through the items, and round in a menu of choices (the role "menu"). In a menu without items, those keys
- * scroll it.
+ * scroll it. An input field in the menu, such as a search field, has the focus instead, and keeps its own keys: only the
+ * arrow down goes to the items.
  */
 const props = withDefaults(defineProps<{
     /** The element of the menu, such as nav for a menu of links. */
@@ -79,14 +80,18 @@ watch(open, async isOpen => {
     if (isOpen) {
         await nextTick();
         const all = items();
+        const field = menu.value?.querySelector<HTMLElement>("input");
         const first = all.find(item => item.matches(".ui-menu__item--current")) ?? all[0];
         // The menu gets its place in the next frame; a scroll to the item before that would move the page.
-        first?.focus({ preventScroll: true });
+        (field ?? first)?.focus({ preventScroll: true });
         requestAnimationFrame(() => first?.scrollIntoView({ block: "nearest" }));
     }
 });
 
 const move = (event: KeyboardEvent) => {
+    if (event.target instanceof HTMLInputElement && event.key !== "ArrowDown") {
+        return;
+    }
     const all = items();
     const index = all.indexOf(document.activeElement as HTMLElement);
     const last = all.length - 1;

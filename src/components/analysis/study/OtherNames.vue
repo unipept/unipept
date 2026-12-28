@@ -1,7 +1,6 @@
 <template>
-    <div class="other-names">
-        <h3>{{ title }}</h3>
-        <ul>
+    <detail-block :title="title">
+        <ul class="other-names">
             <li
                 v-for="{ name, code } of names"
                 :key="name + code"
@@ -9,10 +8,12 @@
                 {{ name }} <span v-if="code">{{ code }}</span>
             </li>
         </ul>
-    </div>
+    </detail-block>
 </template>
 
 <script setup lang="ts">
+import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
+
 /** The other names of the same proteins, as a block of the details. */
 defineProps<{
     title: string;
@@ -21,14 +22,17 @@ defineProps<{
 </script>
 
 <style scoped>
-.other-names ul {
-    margin: 2px 0 0 !important;
+.other-names {
+    max-height: 208px;
+    margin: 8px 0 0 !important;
     padding: 0 !important;
+    overflow-y: auto;
     list-style: none;
 }
 
 .other-names li {
-    padding: 2px 0;
+    padding: 5px 0;
+    border-top: 1px solid var(--ui-border);
     font-size: 14px;
     line-height: 19px;
 }

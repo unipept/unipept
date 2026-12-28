@@ -2,20 +2,60 @@
     <report-card
         id="step"
         title="Chosen step"
-        :result="name === enzyme.number ? name : `${name}, EC ${enzyme.number}`"
+        result="Choose a step here, or in the picture"
         aria-labelledby="step"
         aria-live="polite"
     >
+        <template #actions>
+            <control-select
+                v-if="choices.length > 1"
+                key="step"
+                v-model="chosen"
+                :items="choices"
+                :width="340"
+                searchable
+                aria-label="Step"
+            />
+            <table-download
+                key="table"
+                :table="() => stepMakersTable(enzyme, microbeName, study)"
+                :name="`${enzyme.number}_makers`"
+            />
+        </template>
+
         <div class="step-card">
-            <detail-columns>
+            <p class="step-card__name">
+                {{ name }}
+                <span
+                    v-if="name !== enzyme.number"
+                    class="step-card__number"
+                >{{ enzyme.number }}</span>
+            </p>
+
+            <section>
+                <h3>What does it do?</h3>
                 <div>
-                    <h3>What it does</h3>
                     <p
-                        v-for="conversion of conversions.slice(0, NAMED)"
-                        :key="conversion"
+                        v-for="{ substrates, products, isReversible } of conversions.slice(0, NAMED)"
+                        :key="[...substrates, 0, ...products].join(' ')"
                         class="step-card__conversion"
                     >
-                        {{ conversion }}
+                        <template
+                            v-for="(side, i) of [substrates, products]"
+                            :key="i"
+                        >
+                            <span
+                                v-if="i === 1"
+                                class="step-card__arrow"
+                            >{{ isReversible ? " ↔ " : " → " }}</span>
+                            <template
+                                v-for="(substance, j) of side"
+                                :key="substance"
+                            >
+                                <template v-if="j > 0">{{ " + " }}</template>
+                                <span class="step-card__substance">{{ substance }}</span>
+                            </template>
+                        </template>
                     </p>
                     <p v-if="conversions.length === 0">KEGG gives this enzyme no place in the pathway.</p>
                     <p
@@ -28,112 +68,140 @@
                         The picture shows this enzyme once, because we cannot see which of its steps it does.
                     </p>
                 </div>
-                <sample-details :shares="enzyme">
-                    <share-change
-                        :averages="enzyme.averages"
-                        :change="enzyme.change"
+            </section>
+
+            <section>
+                <h3>Does it change?</h3>
+                <div>
+                    <p class="step-card__answer">
+                        <step-badge
+                            v-for="direction of enzyme.directions"
+                            :key="direction"
+                            :more="direction === 'more'"
+                        />
+                        <step-badge
+                            v-if="enzyme.seems"
+                            :more="enzyme.seems === 'more'"
+                            unsure
+                        />
+                        {{ stepAnswer(enzyme, study.canTest) }}
+                    </p>
+                    <p>
+                        <strong>{{ enzyme.averages.map(shareText).join(" → ") }}</strong> of the protein of all microbes:
+                        {{ timesText(...enzyme.averages, [study.firstGroup!.name, study.secondGroup!.name]) }}.
+                    </p>
+                    <div class="step-card__samples">
+                        <share-strip
+                            :first="enzyme.first"
+                            :second="enzyme.second"
+                        />
+                        <card-legend groups />
+                    </div>
+                    <p class="step-card__note">
+                        Measured with {{ plural(enzyme.peptides, "peptide", "peptides") }}.
+                        <template v-if="enzyme.change">
+                            The p-value is {{ pValueText(enzyme.change.pValue) }}, and
+                            {{ pValueText(enzyme.change.correctedPValue) }} after the correction for
+                            {{ plural(tested, "enzyme", "enzymes") }}. A clear change has at most {{ ERROR_RATE }}.
+                        </template>
+                    </p>
+                </div>
+            </section>
+
+            <section>
+                <h3>Who makes it?</h3>
+                <div>
+                    <step-makers
+                        :enzyme="enzyme"
+                        :kind="kind"
+                        :colors="colors"
+                        :name-of="microbeName"
+                        :family-of="familyOf"
                     />
                     <p class="step-card__note">
-                        Part of the protein of all microbes, measured with
-                        {{ plural(enzyme.peptides, "peptide", "peptides") }}.
+                        “Part of the family itself” changes only when the family itself makes more or less of it, and not when there is
+                        more or less of the family.
                     </p>
-                </sample-details>
-                <div>
-                    <h3>Who makes it</h3>
-                    <share-list
-                        :items="makers"
-                        rest="that make less"
-                    />
                 </div>
-                <step-families
-                    :families="enzyme.inFamilies"
-                    :tests="familyTests"
-                    :groups="groups"
-                    :family-name="familyName"
-                />
-                <chance-details
-                    :change="enzyme.change"
-                    :tests="plural(tested, 'enzyme', 'enzymes')"
-                    :explain="marginChanceText"
-                />
-            </detail-columns>
+            </section>
         </div>
     </report-card>
 </template>
 
 <script setup lang="ts">
-import * as d3 from "d3";
 import { computed } from "vue";
-import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
-import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
-import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
-import ShareChange from "@/components/analysis/study/ShareChange.vue";
-import ShareList from "@/components/analysis/study/ShareList.vue";
-import { isVisible } from "@/components/analysis/study/steps/ShownEnzyme";
+import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
+import { stepAnswer } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
-import StepFamilies from "@/components/analysis/study/steps/StepFamilies.vue";
-import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
+import StepBadge from "@/components/analysis/study/steps/StepBadge.vue";
+import StepMakers from "@/components/analysis/study/steps/StepMakers.vue";
+import { stepMakersTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
+import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
+import type { ControlSelectItem } from "@/components/shared/controls/ControlSelect.vue";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import type { PathwayGraph } from "@/logic/processors/pathway/PathwayGraph";
-import { marginChanceText, shortName } from "@/logic/processors/study/ChangeWords";
+import { pValueText, shareText, timesText } from "@/logic/processors/study/ChangeWords";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
-/** More about the step that the user chose. */
+/** More about the step that the user chose: what it does, whether it changes, and who makes it. */
 const props = defineProps<{
     enzyme: ShownEnzyme;
-    name: string;
+    /** All steps of the pathway that are seen, to choose from. */
+    steps: ShownEnzyme[];
     graph: PathwayGraph;
     kind: MicrobeKind;
     /** The colours of the species or families that have one. */
     colors: Map<NcbiId, string>;
+    /** The name of an enzyme. */
+    nameOf: (enzyme: string) => string;
     /** The name of a species or family. */
     microbeName: (id: NcbiId) => string;
-    familyName: (family: NcbiId) => string;
+    /** The family of a species, or 0. */
+    familyOf: (species: NcbiId) => NcbiId;
+}>();
+
+const emit = defineEmits<{
+    /** The user chooses the enzyme with this number. */
+    choose: [enzyme: string];
 }>();
 
 const study = useStudyStore();
 
+const name = computed(() => props.nameOf(props.enzyme.number));
+const chosen = computed({ get: () => props.enzyme.number, set: number => emit("choose", number) });
+const choices = computed(() => {
+    const groups: [title: string, isInGroup: (step: ShownEnzyme) => boolean][] = [
+        ["Clearly changed", ({ isClear }) => isClear],
+        ["Seems to change", ({ seems }) => seems !== undefined],
+        ["No clear change", ({ isClear, seems }) => !isClear && !seems]
+    ];
+    return groups.flatMap(([title, isInGroup]): ControlSelectItem<string>[] => {
+        const own = props.steps.filter(isInGroup).map(({ number }) => {
+            const name = props.nameOf(number);
+            return { value: number, title: name === number ? name : `${name}, ${number}` };
+        });
+        return own.length > 0 ? [{ type: "subheader", title }, ...own] : [];
+    });
+});
+
 /** The number of places on the map that are named. */
 const NAMED = 3;
 const conversions = computed(() => {
-    const namesOf = (ids: number[]) => ids.map(id => props.graph.substances.get(id)!.name).join(" + ");
-    return [...new Set(props.graph.steps
+    const namesOf = (ids: number[]) => ids.map(id => props.graph.substances.get(id)!.name);
+    const all = props.graph.steps
         .filter(({ enzymes }) => enzymes.includes(props.enzyme.number))
         .map(({ substrates, products, isReversible }) =>
-            `${namesOf(substrates)} ${isReversible ? "↔" : "→"} ${namesOf(products)}`))];
+            ({ substrates: namesOf(substrates), products: namesOf(products), isReversible }));
+    return [...new Map(all.map(one => [JSON.stringify(one), one])).values()];
 });
 
-const makers = computed(() => {
-    const { averages, species, families } = props.enzyme;
-    const own = props.kind === "species" ? species : families;
-    const unknown = averages.map((share, group) => share - d3.sum(own, maker => maker.averages[group])) as [number, number];
-    const known = own.map(({ microbe, averages }) => ({
-        id: microbe,
-        name: shortName(props.microbeName(microbe)),
-        isSpecies: props.kind === "species",
-        color: props.colors.get(microbe) ?? OTHER_COLOR,
-        averages
-    }));
-    const isRest = unknown.some((share, group) => isVisible(share, averages[group]));
-    return d3.sort([
-        ...known,
-        ...isRest ? [{
-            id: 0,
-            name: `Unknown ${props.kind}`,
-            isSpecies: false,
-            color: OTHER_COLOR,
-            averages: unknown.map((share, group) => isVisible(share, averages[group]) ? share : 0) as [number, number]
-        }] : []
-    ], maker => -Math.max(...maker.averages));
-});
-
-const groups = computed((): [string, string] => [study.firstGroup!.name, study.secondGroup!.name]);
 const tested = computed(() => study.comparison!.enzymes.filter(({ change }) => change).length);
-const familyTests = computed(() =>
-    `${plural(study.comparison!.annotations.EC.length, "enzyme", "enzymes")} in the families`);
 </script>
 
 <style scoped>
@@ -142,13 +210,112 @@ const familyTests = computed(() =>
     scroll-margin: calc(var(--v-layout-top, 0px) + 16px) 0 16px;
 }
 
-.step-card {
-    padding: 16px;
+.step-card p {
+    margin: 0 !important;
+    font-size: 15px;
+    line-height: 22px;
+    text-wrap: pretty;
+}
+
+.step-card .step-card__name {
+    padding: 14px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    color: var(--ui-text-strong);
+}
+
+/* As in the picture. */
+.step-card__number {
+    margin-left: 6px;
+    font-family: "Roboto Mono", monospace;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ui-link);
+}
+
+/* The questions are on the left, with their answers next to them. */
+.step-card section {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 4px 20px;
+    margin: 0 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--ui-border);
+}
+
+.step-card h3 {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+    color: var(--ui-text-muted);
+}
+
+.step-card__conversion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.step-card__conversion + .step-card__conversion {
+    margin-top: 8px !important;
+}
+
+.step-card__substance {
+    padding: 3px 12px;
+    border-radius: 15px;
+    background: var(--ui-surface-hover);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ui-text-strong);
+}
+
+.step-card__arrow {
+    font-size: 18px;
+}
+
+.step-card .step-card__answer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px !important;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ui-text-strong);
+}
+
+.step-card strong {
+    font-weight: 600;
+    color: var(--ui-text-strong);
+}
+
+.step-card__samples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 28px;
+    margin: 12px 0 8px;
+}
+
+.step-card__samples .share-strip {
+    flex: 1 1 240px;
+}
+
+.step-card__samples .card-legend {
+    padding: 0;
 }
 
 .step-card .step-card__note {
+    margin-top: 6px !important;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 19px;
     color: var(--ui-text-muted);
+}
+
+@container (max-width: 600px) {
+    .step-card section {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>

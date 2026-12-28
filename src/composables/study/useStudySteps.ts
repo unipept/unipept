@@ -80,10 +80,28 @@ export default function useStudySteps(choice: () => string | undefined = () => u
     /** For example "5 of its 21 steps change clearly." */
     const stepsText = computed(() => {
         const clear = countClear(steps.value);
-        return `${clear === 0 ? "None" : clear} of its ${steps.value.length} steps ${clear < 2 ? "changes" : "change"} clearly.`;
+        return `${clear || "None"} of its ${steps.value.length} steps ${clear < 2 ? "changes" : "change"} clearly.`;
+    });
+    /**
+     * The amount of a whole pathway has less chance in it than that of one step, so a pathway can change clearly when
+     * none of its steps does. This says so, when it is the case.
+     */
+    const togetherText = computed(() => pathway.value?.change?.isClear && countClear(steps.value) === 0
+        ? "No step changes clearly on its own, but together they do."
+        : undefined);
+
+    /** The enzyme with the largest part of a clear change of the pathway. */
+    const mainStep = computed((): ShownEnzyme | undefined => {
+        const change = pathway.value?.change;
+        if (!change?.isClear) {
+            return undefined;
+        }
+        const partOf = ({ averages: [first, second] }: ShownEnzyme) => Math.sign(change.change) * (second - first);
+        const largest = d3.greatest([...steps.value, ...places.value.missing], partOf);
+        return largest && partOf(largest) > 0 ? largest : undefined;
     });
 
-    return { pathways, kind, pathway, enzymes, graph, hasFailed, load, steps, places, stepsText };
+    return { pathways, kind, pathway, enzymes, graph, hasFailed, load, steps, places, stepsText, togetherText, mainStep };
 }
 
 const countClear = (enzymes: ShownEnzyme[]) => enzymes.filter(({ isClear }) => isClear).length;

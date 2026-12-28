@@ -18,6 +18,7 @@
                     role="img"
                     :aria-label="`${title}: ${count}, middle value ${percentText(middle)}`"
                 >
+                    <span class="pair-lanes__line" />
                     <span
                         v-for="{ x, y, text } of dots"
                         :key="text"
@@ -47,7 +48,7 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed } from "vue";
-import { sampleNames } from "@/components/analysis/study/alike/sampleNames";
+import { sampleNames } from "@/components/analysis/study/sampleNames";
 import { percentText } from "@/logic/processors/study/ChangeWords";
 import type { PairsPerKind, SamplePair } from "@/logic/processors/study/SampleDifferences";
 import { plural } from "@/logic/utils/Formatting";
@@ -137,7 +138,15 @@ const lanes = computed(() => [
 .pair-lanes__lane {
     position: relative;
     height: 48px;
-    background: linear-gradient(var(--ui-border), var(--ui-border)) center / 100% 2px no-repeat;
+}
+
+.pair-lanes__line {
+    position: absolute;
+    top: 23px;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--ui-border);
 }
 
 .pair-lanes__dot {

@@ -4,15 +4,16 @@
         :key="name"
     >
         <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
-        {{ verb }} <strong>{{ share }}</strong>.{{ " " }}
+        {{ verb }} {{ share }}.{{ " " }}
     </template>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { mainMakerName } from "@/components/analysis/study/makers/ShownPathway";
 import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { percentText, shortName } from "@/logic/processors/study/ChangeWords";
+import { percentText } from "@/logic/processors/study/ChangeWords";
 import type { MainMaker } from "@/logic/processors/study/PathwayMakers";
 
 /** Who is behind the largest part of the changes of the pathways, for example "F. prausnitzii makes 86% of …". */
@@ -32,14 +33,7 @@ const sentences = computed(() => [
     if (!maker) {
         return [];
     }
-    const { species, family, part } = maker;
-    const isUnknown = !species && props.kind === "species";
-    const name = shortName(props.nameOf(species ?? family));
-    return {
-        isSpecies: Boolean(species),
-        name: isUnknown ? `Unknown species of ${name}` : name,
-        verb: isUnknown ? several : one,
-        share: `${percentText(part)} ${what}`
-    };
+    const { name, isSpecies, isUnknown } = mainMakerName(maker, props.kind, props.nameOf);
+    return { name, isSpecies, verb: isUnknown ? several : one, share: `${percentText(maker.part)} ${what}` };
 }));
 </script>

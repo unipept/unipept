@@ -5,61 +5,78 @@
         result="The darker, the more different. Look for a sample that is unlike its own group"
         :view="by"
     >
-        <card-legend groups />
-        <study-table
-            class="pair-table"
-            :min-width="140 + 62 * samples.length"
-        >
-            <thead>
-                <tr>
-                    <td class="pair-table__names" />
-                    <th
-                        v-for="{ id, name, second } of samples"
+        <template #actions>
+            <figure-download
+                key="download"
+                :figure="() => figure"
+                :name="`sample_pairs_${by}`"
+            />
+            <table-download
+                key="table"
+                :table="() => pairsTable(distances, study)"
+                :name="`sample_pairs_${by}`"
+            />
+        </template>
+        <div ref="figure">
+            <card-legend groups />
+            <study-table
+                class="pair-table"
+                :min-width="140 + 62 * samples.length"
+            >
+                <thead>
+                    <tr>
+                        <td class="pair-table__names" />
+                        <th
+                            v-for="{ id, name, second } of samples"
+                            :key="id"
+                            scope="col"
+                        >
+                            <span class="pair-table__sample">
+                                <group-mark :second="second" />
+                                <span :title="name">{{ name }}</span>
+                            </span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="({ id, name, second }, i) of samples"
                         :key="id"
-                        scope="col"
                     >
-                        <span class="pair-table__sample">
-                            <group-mark :second="second" />
-                            <span :title="name">{{ name }}</span>
-                        </span>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr
-                    v-for="({ id, name, second }, i) of samples"
-                    :key="id"
-                >
-                    <th scope="row">
-                        <span class="pair-table__sample">
-                            <group-mark :second="second" />
-                            <span :title="name">{{ name }}</span>
-                        </span>
-                    </th>
-                    <td
-                        v-for="(distance, j) of distances[i]"
-                        :key="j"
-                    >
-                        <span
-                            v-if="i !== j"
-                            class="pair-table__cell"
-                            :style="{ '--part': `${Math.round(80 * distance / largest)}%` }"
-                            :title="`${names[i]} and ${names[j]}`"
-                        >{{ percentText(distance) }}</span>
-                    </td>
-                </tr>
-            </tbody>
-        </study-table>
+                        <th scope="row">
+                            <span class="pair-table__sample">
+                                <group-mark :second="second" />
+                                <span :title="name">{{ name }}</span>
+                            </span>
+                        </th>
+                        <td
+                            v-for="(distance, j) of distances[i]"
+                            :key="j"
+                        >
+                            <span
+                                v-if="i !== j"
+                                class="pair-table__cell"
+                                :style="{ '--part': `${Math.round(80 * distance / largest)}%` }"
+                                :title="`${names[i]} and ${names[j]}`"
+                            >{{ percentText(distance) }}</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </study-table>
+        </div>
     </report-card>
 </template>
 
 <script setup lang="ts">
 import * as d3 from "d3";
-import { computed } from "vue";
-import { sampleNames } from "@/components/analysis/study/alike/sampleNames";
+import { computed, useTemplateRef } from "vue";
+import { sampleNames } from "@/components/analysis/study/sampleNames";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
+import { pairsTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import { percentText } from "@/logic/processors/study/ChangeWords";
 import type { StudyDifferences } from "@/logic/processors/study/SampleDifferences";
@@ -74,6 +91,7 @@ const props = defineProps<{
 }>();
 
 const study = useStudyStore();
+const figure = useTemplateRef("figure");
 
 const samples = computed(() => [
     ...study.firstSamples.map(({ id, name }) => ({ id, name, second: false })),

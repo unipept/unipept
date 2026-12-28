@@ -87,6 +87,20 @@ describe("ControlMenu", () => {
         expect(press.defaultPrevented).toBe(kept);
     });
 
+    it("starts in an input field, which keeps its keys until the arrow down goes to the items", async () => {
+        const mounted = await mountMenu({ menuRole: "listbox" }, [h("input", { "aria-label": "Search" }), item("Aldolase")]);
+        await open(mounted);
+        expect(focused()).toBe("Search");
+
+        const field = mounted.page.get("input");
+        for (const key of ["a", "End", "ArrowUp"]) {
+            await field.trigger("keydown", { key });
+            expect(focused()).toBe("Search");
+        }
+        await field.trigger("keydown", { key: "ArrowDown" });
+        expect(focused()).toBe("Aldolase");
+    });
+
     it("passes over a disabled item", async () => {
         const menu = await open(await mountMenu({}, [item("CLI", { "aria-disabled": true }), item("API"), item("Datasets")]));
 

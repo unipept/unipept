@@ -15,14 +15,16 @@
         </template>
 
         <card-legend>
-            <li
-                v-for="{ share, color, text } of parts"
-                :key="text"
-                class="explained-card__part"
-            >
-                <span :style="{ background: color }" />
-                <span><strong>{{ share }}%</strong> {{ text }}</span>
-            </li>
+            <legend-group title="Differences">
+                <li
+                    v-for="{ share, color, text } of parts"
+                    :key="text"
+                    class="explained-card__part"
+                >
+                    <span :style="{ background: color }" />
+                    <span><strong>{{ share }}%</strong> {{ text }}</span>
+                </li>
+            </legend-group>
         </card-legend>
         <div class="explained-card">
             <div
@@ -36,14 +38,16 @@
                 />
             </div>
             <detail-columns v-if="showsDetails">
-                <div>
-                    <h3>Can it be chance?</h3>
-                    <p>{{ groupsChanceText(differences.pValue) }}</p>
-                </div>
-                <div>
-                    <h3>How do we get this number?</h3>
+                <detail-block
+                    title="Can it be chance?"
+                    :facts="chanceFacts(differences.pValue, 'Groups that do not matter give this in')"
+                >
+                    <template #answer>{{ differences.pValue <= ERROR_RATE ? "Probably not" : "Yes, it can" }}</template>
+                    <template #note>We say that the groups differ when the p-value is at most {{ ERROR_RATE }}.</template>
+                </detail-block>
+                <detail-block title="How do we get this number?">
                     <p>{{ methodText }}</p>
-                </div>
+                </detail-block>
             </detail-columns>
         </div>
     </report-card>
@@ -52,10 +56,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
+import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
-import { groupsChanceText } from "@/logic/processors/study/ChangeWords";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
+import { chanceFacts } from "@/logic/processors/study/ChangeWords";
 import type { SampleDifferences, StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";

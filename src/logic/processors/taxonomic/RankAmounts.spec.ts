@@ -45,12 +45,13 @@ describe("rankAmounts", () => {
         expect(phylum).toEqual(new Map([[FIRMICUTES, Float64Array.of(13, 14)]]));
     });
 
-    it("leaves out animals and plants, and what they share with microbes", () => {
-        const result = rankAmounts(ranks, taxa, new Map([[9606, Float64Array.of(5)]]), [
-            peptide([HOMINIDAE], 1), peptide([HOMINIDAE, LACHNO], 1)
-        ]);
+    it("can leave out animals and plants, and what they share with microbes", () => {
+        const human = new Map([[9606, Float64Array.of(5)]]);
+        const shared = [peptide([HOMINIDAE], 1), peptide([HOMINIDAE, LACHNO], 1)];
 
-        expect(Object.values(result).map(rows => rows.size)).toEqual([0, 0, 0, 0]);
+        const ofMicrobes = rankAmounts(ranks, taxa, human, shared, id => !ranks.isAnimalOrPlant[id]);
+        expect(Object.values(ofMicrobes).map(rows => rows.size)).toEqual([0, 0, 0, 0]);
+        expect(rankAmounts(ranks, taxa, human, shared).phylum).toEqual(new Map([[7711, Float64Array.of(6)]]));
     });
 
     it("leaves the amounts of the species as they are", () => {

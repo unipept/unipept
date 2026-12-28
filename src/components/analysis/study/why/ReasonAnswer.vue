@@ -1,5 +1,5 @@
 <template>
-    <p>
+    <span>
         <component
             :is="isSpecies ? 'em' : 'span'"
             v-for="({ text, isSpecies }, i) of sentence"
@@ -7,7 +7,7 @@
         >
             {{ text }}
         </component>.
-    </p>
+    </span>
 </template>
 
 <script setup lang="ts">

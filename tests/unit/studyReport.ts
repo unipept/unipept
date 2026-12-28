@@ -28,16 +28,14 @@ const TAXA: Record<NcbiId, { name: string, family?: NcbiId }> = {
     [BACTEROIDACEAE]: { name: "Bacteroidaceae" }, [HOMINIDAE]: { name: "Hominidae" }
 };
 
-/** Lets the ontology store know the taxa above and the names of these enzymes, without the network. */
+/** Lets the ontology store know the taxa above, other species of the first family and the names of these enzymes, without the network. */
 export function fakeNames(enzymes: Record<string, string> = {}) {
     const ontology = useOntologyStore();
-    vi.spyOn(ontology, "updateNcbiOntology").mockImplementation(async ids => ids.forEach(id =>
-        ontology.ncbiOntology.set(id, {
-            id,
-            name: TAXA[id].name,
-            rank: "",
-            lineage: Object.values(NcbiRank).map(rank => rank === NcbiRank.Family ? TAXA[id].family ?? id : 0)
-        })));
+    vi.spyOn(ontology, "updateNcbiOntology").mockImplementation(async ids => ids.forEach(id => {
+        const { name, family } = TAXA[id] ?? { name: `Species ${id}`, family: OSCILLO };
+        const lineage = Object.values(NcbiRank).map(rank => rank === NcbiRank.Family ? family ?? id : 0);
+        ontology.ncbiOntology.set(id, { id, name, rank: "", lineage });
+    }));
     vi.spyOn(ontology, "updateEcOntology").mockImplementation(async codes => codes
         .filter(code => enzymes[code])
         .forEach(code => ontology.ecOntology.set(code, { code, name: enzymes[code], namespace: EcNamespace.Isomerases })));
@@ -69,7 +67,7 @@ export function studyOf(...all: StudyPeptide[][]): Study {
         nearMisses: new Map(),
         species: perTaxon(({ species }) => species[0]),
         families: perTaxon(({ family }) => family),
-        otherRanks: noOtherRanks(), ownPeptides: new Map(),
+        otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(),
         animalsAndPlants: new Set([HUMAN, HOMINIDAE]),
         totals: sumOf(rows),
         measured: sumOf(rows),
@@ -114,3 +112,10 @@ export async function click(page: Page, name: string) {
 
 /** The text of an element, with ordinary spaces. */
 export const text = (element: { text: () => string }) => element.text().replace(/[\s\u2009\u00a0]+/g, " ");
+
+/** The rows of a list with shares, for example "A. hallii 28% → 6.0%". What the rows say below the name is in brackets. */
+export const shareRows = (page: Pick<Page, "findAll">) => page.findAll(".share-list tbody tr").map(row => {
+    const note = row.find(".share-list__note");
+    return `${text(row.get(".share-list__name"))} ${row.findAll("td").map(text).join(" → ")}`
+        + (note.exists() ? ` (${text(note)})` : "");
+});
