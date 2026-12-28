@@ -404,7 +404,7 @@ describe("WhatChangedPage", () => {
             const page = await openReport(studyOf(steady(), rare(), ...many()));
             const find = (search: string) => type(page, "Find an enzyme by its name or number", search);
             expect(functions(page)).toHaveLength(10);
-            expect(card(page, "functions").get(".list-pager").text()).toContain("14");
+            expect(card(page, "functions").get(".list-pager").text()).toContain("14 enzymes");
 
             for (const search of ["sugar store", "9.9.9.1", "EC 9.9.9.1", "ec:9.9.9.1"]) {
                 await find(search);
