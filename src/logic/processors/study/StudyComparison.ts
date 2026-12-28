@@ -18,7 +18,7 @@ import { proteinChanges } from "./ProteinChanges";
 import type { AnnotationKind, ProteinChange } from "./ProteinChanges";
 import { studyDifferences } from "./SampleDifferences";
 import type { StudyDifferences } from "./SampleDifferences";
-import type { Study } from "./StudyAnalysis";
+import type { Study, StudyPeptide } from "./StudyAnalysis";
 import { mapRanks, organismRows } from "./StudyParts";
 
 /** The annotations of a family that changes more times than this are not compared. */
