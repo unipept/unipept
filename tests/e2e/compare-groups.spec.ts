@@ -30,15 +30,20 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
     await expect(answer('What changed?')).toHaveText(/[1-9]\d* clear changes?: .* go(es)? (up|down)\..* names for the same proteins together\./);
     const changes = page.getByRole('table').last();
-    await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeVisible();
+    const size = changes.getByRole('heading', {name: 'How large is it?'});
+    await expect(changes.getByRole('button', {name: /^Details of /}).first()).toBeVisible();
+    await expect(size).toBeHidden();
+    await changes.getByRole('button', {name: /^Details of /}).first().click();
+    await expect(size).toBeVisible();
     await changes.getByRole('button', {name: /^Details of /, expanded: true}).click();
-    await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeHidden();
+    await expect(size).toBeHidden();
 
     await page.getByRole('link', {name: 'Why did it change?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/why/);
     await expect(answer('Why did it change?')).toHaveText(/[1-9]\d* pathways? changes? clearly\. (There|In )/);
     const reasons = page.getByRole('table').last();
     await expect(reasons.getByRole('img', {name: /^how many there are: .* of every 100 proteins/}).first()).toBeVisible();
+    await reasons.getByRole('button', {name: /^Details of /}).first().click();
     await expect(reasons.getByRole('heading', {name: 'Which reason is larger?'})).toBeVisible();
     await page.getByRole('button', {name: 'Families', exact: true}).click();
     await expect(reasons.getByRole('img', {name: /Bacteroidaceae: \+/}).first()).toBeVisible();
