@@ -12,9 +12,8 @@
         ]"
         viewBox="-20 -20 40 40"
         role="img"
-        :aria-label="label"
+        :aria-label="partText(props, study.canTest)"
     >
-        <title>{{ label }}</title>
         <circle
             class="maker-discs__second"
             :r="radius(averages[1])"
@@ -27,9 +26,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { partText } from "@/components/analysis/study/makers/ShownPathway";
 import type { RowPart } from "@/components/analysis/study/makers/ShownPathway";
-import { shareText, verdictText } from "@/logic/processors/study/ChangeWords";
+import useStudyStore from "@/store/StudyStore";
 
 /**
  * How much of a pathway one species or family makes: the area of the ring is the share in the first group, and the area
@@ -37,17 +36,14 @@ import { shareText, verdictText } from "@/logic/processors/study/ChangeWords";
  */
 const props = defineProps<RowPart>();
 
+const study = useStudyStore();
+
 const LARGEST_RADIUS = 17;
 /** A share that is smaller stays visible. */
 const SMALLEST_RADIUS = 1.3;
 const radius = (share: number) => share === 0
     ? 0
     : Math.max(SMALLEST_RADIUS, LARGEST_RADIUS * Math.sqrt(share / props.largest));
-
-const label = computed(() => {
-    const shares = props.averages.map(shareText).join(" → ");
-    return props.isRest ? shares : `${shares}, ${verdictText(props.change)}`;
-});
 </script>
 
 <style scoped>

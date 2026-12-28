@@ -235,16 +235,18 @@ describe("StudyStore", () => {
             expect(store.canCompare).toBe(false);
         });
 
-        it("analyses the study, but does not compare groups with fewer than three samples", async () => {
+        it("compares groups with fewer than three samples too, to show what is there", async () => {
             openProject();
             const store = useStudyStore();
 
             const compared = store.compare();
             lastWorker().answer(study);
+            await comparisonStarts();
+            expect(store.isReady).toBe(false);
+            lastWorker().answer(comparison);
             await compared;
 
-            expect([store.canCompare, store.canTest]).toEqual([true, false]);
-            expect(FakeWorker.started).toHaveLength(1);
+            expect([store.canCompare, store.canTest, store.isReady]).toEqual([true, false, true]);
             expect(store.status).toBe(AnalysisStatus.Finished);
         });
 

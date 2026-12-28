@@ -100,6 +100,25 @@ const changes = (page: Page) => page.findAll(".changes-card__table tbody").map(b
     const [name, , size, makers] = body.get("tr").findAll("th, td");
     return [text(name.get(".study-table__name")), text(size), text(makers)];
 });
+/** The titles of the table with all functions, and for every function its name, its code, how much there is, and the test. */
+const functionTitles = (page: Page) => page.findAll(".functions-card__table thead th").map(text);
+const functions = (page: Page) => page.findAll(".functions-card__table tbody").map(body => {
+    const [name, , ...rest] = body.get("tr").findAll("th, td");
+    return [
+        text(name.get(".study-table__name")), text(name.get(".study-table__note")),
+        ...rest.filter(cell => cell.find("button").exists() === false).map(text)
+    ];
+});
+/** The card with this id on its title. */
+const card = (page: Page, id: string) => page.findAll(".report-card").find(element => element.find(`#${id}`).exists())!;
+const downloadTable = async (page: Page, id: string) => {
+    await card(page, id).get("button[aria-label='Download the table']").trigger("click");
+    await page.findAll("[role=menuitem]").find(item => item.text().includes("Tab separated"))!.trigger("click");
+    await flushPromises();
+    const [blob, filename] = saveBlobAs.mock.calls[0];
+    const [header, ...rows]: string[][] = (await blob.text()).split("\n").map((row: string) => row.split("\t"));
+    return { filename, header, rows };
+};
 const details = (page: Page) => page.findAll(".detail-columns").map(text);
 
 /** What the page says about the families that it does not compare. */
@@ -154,11 +173,11 @@ describe("WhatChangedPage", () => {
             ["formate C-acetyltransferase", "17% → 2.0%8.5 times less, clear", "Lachnospiraceae mostly A. hallii"],
             ["9.9.9.9", "1.6% → 14%8.7 times more, clear", "Oscillospiraceae mostly F. prausnitzii"]
         ]);
-        expect(page.findAll("td .change-mark").map(mark => mark.classes().at(-1))).toEqual(["change-mark--less", "change-mark--more"]);
+        expect(page.findAll(".changes-card__table td .change-mark").map(mark => mark.classes().at(-1))).toEqual(["change-mark--less", "change-mark--more"]);
         expect(page.findAll(".family-balance tbody tr").map(row => row.findAll("th, td").map(text))).toEqual([
             ["Lachnospiraceae", "1", "0"], ["Oscillospiraceae", "0", "1"]
         ]);
-        expect(page.findAll(".card-legend li").map(text)).toEqual(["Healthy", "Ill", "clearly more", "clearly less"]);
+        expect(card(page, "changes").findAll(".card-legend li").map(text)).toEqual(["Healthy", "Ill", "clearly more", "clearly less"]);
     });
 
     it("shows the details of one change at a time, when the user asks for them", async () => {
@@ -180,7 +199,7 @@ describe("WhatChangedPage", () => {
         expect(details(page)[0]).toContain("8.7 times more");
         expect(details(page)[0]).not.toContain("Other names");
         expect(openedDetails(page)).toEqual(["9.9.9.9"]);
-        expect(page.findAll("th .study-table__note").map(text)).toEqual(["Enzyme 2.3.1.54, 2 other names", "Enzyme 9.9.9.9"]);
+        expect(page.findAll(".changes-card__table th .study-table__note").map(text)).toEqual(["Enzyme 2.3.1.54, 2 other names", "Enzyme 9.9.9.9"]);
 
         await toggleDetails(page, "9.9.9.9");
         expect(details(page)).toEqual([]);
@@ -295,13 +314,8 @@ describe("WhatChangedPage", () => {
     it("saves every name of every change, with a number for the names of the same proteins", async () => {
         const page = await openReport(studyOf(down(), up()));
 
-        await page.findAll("button[aria-label='Download the table']").at(-1)!.trigger("click");
-        await page.findAll("[role=menuitem]").find(item => item.text().includes("Tab separated"))!.trigger("click");
-        await flushPromises();
-
-        const [blob, filename] = saveBlobAs.mock.calls[0];
+        const { filename, header, rows } = await downloadTable(page, "changes");
         expect(filename).toBe("unipept_changes.tsv");
-        const [header, ...rows] = (await blob.text()).split("\n").map((row: string) => row.split("\t"));
         expect(header.slice(0, 7)).toEqual(["Change", "Name", "Code", "Family", "Mostly made by",
             "Part of the family in Healthy", "Part of the family in Ill"]);
         expect(rows.map((row: string[]) => [...row.slice(0, 5), row.at(-1)])).toEqual([
@@ -333,7 +347,9 @@ describe("WhatChangedPage", () => {
         const page = await openReport(studyOf());
 
         expect(answer(page)).toContain("No clear changes. That does not mean that nothing changes.");
-        expect(page.find(".report-card").exists()).toBe(false);
+        expect(page.find("#changes").exists()).toBe(false);
+        // There is not one function, so there is nothing to look up either
+        expect(page.find("#functions").exists()).toBe(false);
     });
 
     it("gives no answer about groups that are too small", async () => {
@@ -341,6 +357,79 @@ describe("WhatChangedPage", () => {
 
         expect(answer(page)).toBe("The groups are too small to tell which changes are clear. "
             + "That needs at least three samples in each group.");
-        expect(page.find(".report-card").exists()).toBe(false);
+        expect(page.find("#changes").exists()).toBe(false);
+        expect(functionTitles(page)).toEqual(["Enzymes", expect.stringContaining("Part of all microbes"), "How much"]);
+        expect(functions(page)).toEqual([["9.9.9.9", "Enzyme 9.9.9.9", "0.84% → 4.2%5 times more"]]);
+        await toggleDetails(page, "9.9.9.9");
+        expect(details(page)[0]).not.toMatch(/clear|test/);
+    });
+
+    describe("all functions", () => {
+        /** Too little of it to test, and as much in both groups. */
+        const rare = () => peptides(1, LACHNO, [HALLII], [2, 2, 2, 2, 2, 2], "EC:9.9.9.1");
+        const steady = () => peptides(6, LACHNO, [HALLII], [50, 51, 49, 50, 49, 51], "EC:1.1.1.1");
+        const many = () => Array.from({ length: 12 }, (_, i) =>
+            peptides(1, LACHNO, [HALLII], Array(6).fill(12 - i), `EC:4.4.4.${i + 1}`));
+
+        it("has those that change, those that do not, and those with too little to test", async () => {
+            const page = await openReport(studyOf(down(), steady(), rare()));
+
+            expect(functions(page)).toEqual([
+                ["formate C-acetyltransferase", "Enzyme 2.3.1.54", expect.stringContaining("8.9% → 0.97%"), "Clear in Lachnospiraceae"],
+                ["1.1.1.1", "Enzyme 1.1.1.1", "2.2% → 2.4%1.1 times more", "Not clear in Lachnospiraceae"],
+                ["sugar store enzyme", "Enzyme 9.9.9.1", expect.stringContaining("→"), "Too little to test"]
+            ]);
+        });
+
+        it("says for every family how much of its protein it is, and whether that changes", async () => {
+            const page = await openReport(studyOf(
+                steady(), peptides(1, OSCILLO, [PRAUSNITZII], [1, 1, 1, 1, 1, 1], "EC:1.1.1.1"), disappearing(1),
+                peptides(6, 1, [], [90, 90, 90, 1, 1, 1], "EC:1.1.1.1"), peptides(1, 0, [], [900, 900, 900, 900, 900, 900], "EC:9.9.9.1")
+            ));
+
+            await toggleDetails(page, "1.1.1.1");
+            const [opened] = details(page);
+            expect(opened).toContain("How much is there?");
+            expect(opened).toContain("Part of all microbes, with 13 peptides.");
+            expect(opened).toMatch(/Family 1.*not compared: the family itself changes too much/);
+            expect(opened).toMatch(/Lachnospiraceae.*not clear/);
+            expect(opened).toMatch(/Oscillospiraceae.*too little to test/);
+
+            await toggleDetails(page, "sugar store enzyme");
+            expect(details(page)).toHaveLength(1);
+            expect(details(page)[0]).toContain("We do not know the family of these peptides.");
+        });
+
+        it("finds one by its name or number, also on another page, and says when it is not there", async () => {
+            const page = await openReport(studyOf(steady(), rare(), ...many()));
+            const find = (search: string) => type(page, "Find an enzyme by its name or number", search);
+            expect(functions(page)).toHaveLength(10);
+            expect(card(page, "functions").get(".list-pager").text()).toContain("14");
+
+            for (const search of ["sugar store", "9.9.9.1", "EC 9.9.9.1", "ec:9.9.9.1"]) {
+                await find(search);
+                expect(functions(page).map(([name]) => name)).toEqual(["sugar store enzyme"]);
+            }
+            await find("2.7.1.11");
+            expect(functions(page)).toEqual([]);
+            expect(text(page.get(".functions-card__message")))
+                .toBe("No enzyme in the microbes of these samples matches “2.7.1.11”.");
+        });
+
+        it("shows another kind, and saves what is found", async () => {
+            const page = await openReport(studyOf(down(), steady()));
+
+            await choose(page, "GO terms");
+            expect(functions(page).map(([name, code]) => [name, code]))
+                .toEqual([["formate C-acetyltransferase activity", "GO term GO:0008861"]]);
+
+            const { filename, header, rows } = await downloadTable(page, "functions");
+            expect(filename).toBe("unipept_functions_GO.tsv");
+            expect(header.slice(0, 6)).toEqual(["Name", "Code", "Peptides", "Part of all microbes in Healthy",
+                "Part of all microbes in Ill", "Inside the families"]);
+            expect(rows.map(row => [...row.slice(0, 3), row[5]])).toEqual([
+                ["formate C-acetyltransferase activity", "GO term GO:0008861", "6", "Clear in Lachnospiraceae"]
+            ]);
+        });
     });
 });
