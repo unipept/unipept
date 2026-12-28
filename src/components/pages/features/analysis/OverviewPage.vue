@@ -207,7 +207,7 @@ const facts = computed((): StudyFact[] => {
     const matched = d3.mean(sampleShares(analysed.totals, analysed.measured, places[0], places[1]).averages)!;
     return [
         ...canTest && tested.value > 0
-            ? [{ title: "Pathways that change", value: `${formatNumber(reasons.value.length)} of ${formatNumber(tested.value)}` }]
+            ? [{ title: "Pathways that change", value: formatNumber(reasons.value.length) }]
             : [],
         ...canTest ? [{ title: "Functions that change", value: formatNumber(proteins.value.length) }] : [],
         { title: "Protein from microbes", value: parts.microbes.averages.map(shareText).join(" → ") },
