@@ -60,7 +60,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     const enzyme = (await step.innerText()).split('\n')[0];
     await step.click();
     const chosenStep = page.getByRole('region', {name: 'Chosen step'});
-    await expect(chosenStep.getByText(`Step ${enzyme}`)).toBeVisible();
+    await expect(chosenStep.getByText(enzyme)).toBeVisible();
     await expect(chosenStep.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
     await page.getByRole('button', {name: 'KEGG map', exact: true}).click();
     await expect(page.locator('.kegg-map img')).toBeVisible();

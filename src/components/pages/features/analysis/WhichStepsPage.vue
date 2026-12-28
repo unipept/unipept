@@ -33,32 +33,29 @@
             :colors-of="colorsOf"
             :name-of="nameOf"
             :family-name="taxa.nameOf"
-            @update:chosen="number => choice = number"
+            @update:chosen="chooseStep"
             @update:pathway="choosePathway"
             @retry="load"
         />
 
-        <template
+        <step-card
             v-if="isReady && chosen"
-            #aside
-        >
-            <step-card
-                :enzyme="chosen"
-                :name="nameOf(chosen.number)"
-                :graph="graph!"
-                :kind="kind"
-                :colors="colorsOf[kind]"
-                :microbe-name="taxa.nameOf"
-                :family-name="taxa.nameOf"
-            />
-        </template>
+            ref="step"
+            :enzyme="chosen"
+            :name="nameOf(chosen.number)"
+            :graph="graph!"
+            :kind="kind"
+            :colors="colorsOf[kind]"
+            :microbe-name="taxa.nameOf"
+            :family-name="taxa.nameOf"
+        />
 
         <template
             v-if="pathway"
             #sure
         >
             A mark is a test within one family. With three samples in each group some marks are wrong, and many real changes
-            are missed. So it is a good lead, not a proof. In the card of a step, we also test all microbes together. The
+            are missed. So it is a good lead, not a proof. For the chosen step, we also test all microbes together. The
             order of the steps comes from KEGG.
         </template>
     </study-page>
@@ -66,7 +63,7 @@
 
 <script setup lang="ts">
 import * as d3 from "d3";
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, useTemplateRef, type ComponentPublicInstance } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
@@ -110,6 +107,14 @@ const chosen = computed(() => {
     return own.find(({ number }) => number === choice.value)
         ?? d3.sort(own, ({ isClear }) => !isClear, ({ amount }) => -amount)[0];
 });
+
+const chosenCard = useTemplateRef<ComponentPublicInstance>("step");
+const chooseStep = async (number?: string) => {
+    choice.value = number;
+    await nextTick();
+    // It is below the picture, which can be higher than the screen
+    chosenCard.value?.$el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
 
 const choosePathway = (key: string) => {
     chosenPathway.value = key;

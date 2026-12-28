@@ -44,7 +44,9 @@ const study = () => studyOf(
 
 const answer = (page: Page) => text(page.get(".study-page__answer"));
 const steps = (page: Page) => page.findAll(".step-button").map(text).sort();
-const chosen = (page: Page) => page.get(".chosen-card");
+const chosen = (page: Page) => page.get("[aria-label='Chosen step']");
+/** The name and the number of the chosen step. */
+const step = (page: Page) => chosen(page).get(".report-card__result").text();
 const footer = (page: Page) => text(page.get(".report-card__footer"));
 const choosePathway = async (page: Page, name: string) => {
     await page.get("[aria-haspopup=listbox]").trigger("click");
@@ -105,7 +107,7 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, study());
         const pressed = () => page.findAll(".step-button[aria-pressed=true]").map(step => step.text().slice(0, 7));
 
-        expect(chosen(page).get(".ui-label").text()).toBe("Step 9.9.9.2");
+        expect(step(page)).toMatch(/\b9\.9\.9\.2$/);
         expect(pressed()).toEqual(["9.9.9.2"]);
         expect(text(chosen(page))).toContain("Syrup ↔ Caramel");
         expect(text(chosen(page))).toContain("If the real difference were 1.2 times");
@@ -117,7 +119,7 @@ describe("WhichStepsPage", () => {
 
         await page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.3"))!.trigger("click");
         expect(pressed()).toEqual(["9.9.9.3"]);
-        expect(chosen(page).get("h2").text()).toBe("9.9.9.3");
+        expect(step(page)).toBe("9.9.9.3");
         expect(chosen(page).findAll(".step-card__conversion").map(text)).toEqual(["Paste → Starch", "Water → Toffee"]);
         expect(text(chosen(page))).toContain("The picture shows this enzyme once");
         expect(chosen(page).findAll(".share-list li").map(text)).toEqual([expect.stringMatching(/^Unknown species/)]);
@@ -129,16 +131,15 @@ describe("WhichStepsPage", () => {
             peptides(150, PRAUSNITZII, EQUAL), peptides(5, PRAUSNITZII, MORE, SUGARS[0]),
             peptides(5, PRAUSNITZII, EQUAL, SUGARS[1]), peptides(30, PRAUSNITZII, EQUAL, SUGARS[2])
         ));
-        const step = () => chosen(page).get(".ui-label").text();
-        expect(step()).toBe("Step 9.9.9.1");
+        expect(step(page)).toMatch(/\b9\.9\.9\.1$/);
 
         // Also from a box on the map with both enzymes
         await page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.3"))!.trigger("click");
-        expect(step()).toBe("Step 9.9.9.3");
+        expect(step(page)).toMatch(/\b9\.9\.9\.3$/);
         await click(page, "KEGG map");
         await loadMap(page);
         await page.findAll(".kegg-map svg g.cursor-events")[3].trigger("click");
-        expect(step()).toBe("Step 9.9.9.1");
+        expect(step(page)).toMatch(/\b9\.9\.9\.1$/);
     });
 
     it("can show the p-values of the families", async () => {
@@ -178,10 +179,10 @@ describe("WhichStepsPage", () => {
         expect(boxes.map(box => box.get("rect").attributes("fill")))
             .toEqual(["var(--ui-border-strong)", "var(--ui-border-strong)", "transparent", "var(--ui-more)"]);
         await boxes[1].trigger("click");
-        expect(chosen(page).get(".ui-label").text()).toBe("Step 7.7.7.2");
+        expect(step(page)).toMatch(/\b7\.7\.7\.2$/);
         // Nothing is known about an enzyme that was not seen
         await boxes[2].trigger("click");
-        expect(chosen(page).get(".ui-label").text()).toBe("Step 7.7.7.2");
+        expect(step(page)).toMatch(/\b7\.7\.7\.2$/);
     });
 
     it("names the enzymes without a place in the picture", async () => {
@@ -191,7 +192,7 @@ describe("WhichStepsPage", () => {
         expect(steps(page)).toHaveLength(2);
         expect(page.get(".steps-card__legend li").text()).toBe("A. hallii");
         expect(page.findAll(".steps-card__legend li").map(text)).not.toContain("F. prausnitzii");
-        expect(chosen(page).get(".ui-label").text()).toContain("Step 8.8.8.");
+        expect(step(page)).toContain("8.8.8.");
         expect(footer(page)).toContain("Not in the picture, because KEGG gives it no place: acid burner (8.8.8.2).");
     });
 
@@ -224,14 +225,14 @@ describe("WhichStepsPage", () => {
         await click(page, "All 3 steps");
         expect(steps(page)).toHaveLength(3);
         expect(footer(page)).toContain("These are all 3 steps that we saw. Scroll to the right to see the rest.");
-        const first = chosen(page).get(".ui-label").text();
-        await page.findAll(".step-button").find(step => !`Step ${step.text()}`.startsWith(first))!.trigger("click");
-        expect(chosen(page).get(".ui-label").text()).not.toBe(first);
+        const first = step(page);
+        await page.get(".step-button[aria-pressed=false]").trigger("click");
+        expect(step(page)).not.toBe(first);
 
         await choosePathway(page, "Vitamins");
         await choosePathway(page, "More vitamins");
         expect(steps(page)).toHaveLength(2);
-        expect(chosen(page).get(".ui-label").text()).toBe(first);
+        expect(step(page)).toBe(first);
     });
 
     it("waits for the names of the enzymes", async () => {
@@ -239,11 +240,11 @@ describe("WhichStepsPage", () => {
         vi.mocked(useOntologyStore().updateEcOntology).mockReturnValue(new Promise(resolve => open = resolve));
         const page = await openReport(WhichStepsPage, study());
         expect(page.find("[aria-label='Loading the steps']").exists()).toBe(true);
-        expect(page.find(".chosen-card").exists()).toBe(false);
+        expect(page.find("[aria-label='Chosen step']").exists()).toBe(false);
 
         open();
         await flushPromises();
-        expect(page.find(".chosen-card").exists()).toBe(true);
+        expect(page.find("[aria-label='Chosen step']").exists()).toBe(true);
     });
 
     it("lists the pathways that change clearly first", async () => {
@@ -261,7 +262,7 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, study());
 
         expect(page.get("[role=alert]").text()).toContain("The steps of this pathway could not be loaded.");
-        expect(page.find(".chosen-card").exists()).toBe(false);
+        expect(page.find("[aria-label='Chosen step']").exists()).toBe(false);
         await click(page, "Try again");
         expect(page.find("[role=alert]").exists()).toBe(false);
         expect(steps(page)).toHaveLength(3);

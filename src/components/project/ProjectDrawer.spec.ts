@@ -39,7 +39,8 @@ it("is wide on the pages that compare groups, until the user makes it small", as
     expect(names(page, ".v-list-item--active")).toEqual(["Choose what to compare"]);
     // From what is there, to what changed and by whom
     expect(names(page, "a[href*='/study']")).toEqual([
-        "Choose what to compare", "Overview", "Who is there?", "What changed?", "Why did it change?", "Who does what?"
+        "Choose what to compare", "Overview", "Who is there?", "What changed?", "Why did it change?",
+        "Who does what?", "Which steps change?"
     ]);
 
     await page.get("[role=button][aria-label='Make this bar small']").trigger("click");
