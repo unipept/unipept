@@ -27,14 +27,14 @@ const rest = (species: NcbiId[], first: number, second: number, family?: NcbiId)
 const makers = (species: NcbiId[], first: number, second: number, family?: NcbiId) =>
     [...ENZYMES, ...ENZYMES].map(enzyme => peptide(species, amounts(first / 6, second / 6), [enzyme], family));
 
-const reasonsOf = (peptides: StudyPeptide[], enzymes = pathways) => pathwayReasons(microbePathways({
+const reasonsOf = (peptides: StudyPeptide[], enzymes = pathways, leftOut = new Set<NcbiId>()) => pathwayReasons(microbePathways({
     study: {
         peptides, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(),
         otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set([HOST, FAMILY_OF[HOST]]),
         totals: new Float64Array(6), measured: new Float64Array(6), microbes: new Float64Array(6)
     },
     pathways: enzymes, first: FIRST, second: SECOND, amountsPerSpecies: divisionOverSpecies(peptides)
-})!, FIRST, SECOND);
+})!, FIRST, SECOND, leftOut);
 const only = (peptides: StudyPeptide[]) => {
     const { reasons } = reasonsOf(peptides);
     expect(reasons).toHaveLength(1);
@@ -142,6 +142,14 @@ describe("pathwayReasons", () => {
 
         it("does when they confirm it", () => {
             expect(partsOf(growing(makers([ALPHA], 10, 70)), ALPHA).making).toBeGreaterThan(0.01);
+        });
+
+        it("does not when its family changes too much to compare", () => {
+            const peptides = [...rest([ALPHA], 90, 360), ...makers([ALPHA], 10, 70), ...rest([BETA], 900, 570)];
+            const makingOf = (...leftOut: NcbiId[]) =>
+                partsOf(reasonsOf(peptides, pathways, new Set(leftOut)).reasons[0], ALPHA).making;
+            expect(makingOf()).toBeGreaterThan(0.01);
+            expect(makingOf(FAMILY_OF[ALPHA])).toBe(0);
         });
 
         it("does when each makes less while there are more of them", () => {

@@ -8,15 +8,13 @@ const MIN_CHANGE = Math.log2(1.5);
 export const isLargeChange = (change: number): boolean => Math.abs(change) >= MIN_CHANGE;
 /** At most this share of the changes that pass the test is expected to be there by chance. */
 export const ERROR_RATE = 0.05;
-/** Nothing is said about the annotations of a family that itself changes more than 5 times. */
-const MAX_FAMILY_CHANGE = Math.log2(5);
 /** Added to every amount, because nothing has no logarithm. */
 const SMALL_AMOUNT = 0.5;
 
 /** The average amount that is needed in one of the groups, and for a family in both. */
 const MIN_AVERAGE_AMOUNT = 5;
 
-const MIN_FAMILY_PEPTIDES = 50;
+export const MIN_FAMILY_PEPTIDES = 50;
 const MIN_ANNOTATION_PEPTIDES = 5;
 /** The amount, in the compared samples together, from which the change of a peptide can be measured. */
 const MIN_PEPTIDE_AMOUNT = 4;
@@ -42,12 +40,6 @@ export interface FamilyPeptide {
     annotations: string[];
     /** The amount in each sample. */
     amounts: ArrayLike<number>;
-}
-
-/** How much there is more or less of a family, as a logarithm. */
-export interface FamilyChange {
-    family: number;
-    change: number;
 }
 
 /**
@@ -120,6 +112,21 @@ export default class GroupComparison {
     }
 
     /**
+     * What there is more than this many times more or less of, both on average and in the typical sample. So one sample
+     * without it does not decide.
+     *
+     * @returns the change of the average, the row with the largest share first
+     */
+    public changesOfMoreThan<K>(times: number, rows: Iterable<[K, ArrayLike<number>]>): { key: K, change: number }[] {
+        return d3.sort(this.levels(rows), ({ share }) => -share)
+            .map(({ key, averages: [first, second], levels }) =>
+                ({ key, change: Math.log2(second / first), typical: this.test(levels).change }))
+            .filter(({ change, typical }) =>
+                Math.min(Math.abs(change), Math.abs(typical)) > Math.log2(times) && change * typical > 0)
+            .map(({ key, change }) => ({ key, change }));
+    }
+
+    /**
      * What there is more or less of, next to the row in the middle. Shares always add up to 100%, so one of them can grow
      * only because another one shrinks. The one in the middle is a better measure for what grows itself, when most rows
      * do not change.
@@ -151,8 +158,7 @@ export default class GroupComparison {
      * family. So one large peptide does not decide. The summed amounts and the average share of the family must
      * confirm a clear change: they change in the same direction, and at least half as much.
      *
-     * When a family is almost absent in one of the groups, or changes more than 5 times, nothing can be said about its
-     * annotations. It is left out.
+     * When a family is almost absent in one of the groups, nothing can be said about its annotations. It is left out.
      *
      * @param peptides the matched peptides with a family, each once. Give the EC numbers, GO terms and InterPro entries
      * in separate calls
@@ -179,14 +185,10 @@ export default class GroupComparison {
                 continue;
             }
 
-            const familyChange = this.changeOfFamily(all);
-            if (isTooLarge(familyChange)) {
-                continue;
-            }
-
             const familyMedians = this.medians(all);
             const familySums = this.logSums(all);
             const familyAmounts = this.sums(all);
+            const { change: familyChange } = this.test(familySums.map((sum, i) => sum - Math.log2(this.totals[i])));
             for (const [annotation, own] of perAnnotation) {
                 const measured = own.filter(peptide => peptide.levels).length;
                 if (own.length < MIN_ANNOTATION_PEPTIDES || measured < MIN_MEASURED_PEPTIDES) {
@@ -201,28 +203,6 @@ export default class GroupComparison {
             }
         }
         return judge(changes);
-    }
-
-    /**
-     * The families with enough peptides that `beyondFamily` leaves out because they change more than 5 times.
-     *
-     * @returns the one with the most protein first
-     */
-    public familiesThatChangeMost(peptides: FamilyPeptide[]): FamilyChange[] {
-        return [...d3.group(peptides, peptide => peptide.family)].flatMap(([family, members]) => {
-            const seen = members
-                .map(({ amounts }) => ({ amounts: this.ofSamples(amounts) }))
-                .filter(({ amounts }) => amounts.some(amount => amount > 0));
-            const change = this.changeOfFamily(seen);
-            return seen.length >= MIN_FAMILY_PEPTIDES && isTooLarge(change)
-                ? [{ family, change, amount: d3.sum(this.sums(seen)) }]
-                : [];
-        }).sort((a, b) => b.amount - a.amount).map(({ family, change }) => ({ family, change }));
-    }
-
-    /** How much there is more or less of a family, as a share of the sample. */
-    private changeOfFamily(peptides: MeasuredPeptide[]): number {
-        return this.test(this.logSums(peptides).map((sum, i) => sum - Math.log2(this.totals[i]))).change;
     }
 
     /** The numbers of the compared samples: first those of the first group, then those of the second. */
@@ -288,8 +268,6 @@ export default class GroupComparison {
         return this.sums(peptides).map(sum => Math.log2(sum + SMALL_AMOUNT));
     }
 }
-
-const isTooLarge = (familyChange: number): boolean => Math.abs(familyChange) > MAX_FAMILY_CHANGE;
 
 /**
  * Whether the averages of both groups, which the user sees, change in the same direction as the typical sample or
