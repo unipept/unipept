@@ -100,7 +100,8 @@
                     <p class="step-card__note">
                         Measured with {{ plural(enzyme.peptides, "peptide", "peptides") }}.
                         <template v-if="enzyme.change">
-                            The p-value is {{ pValueText(enzyme.change.pValue) }}, and
+                            We test whether it changes more than {{ TESTED_TIMES }} times, so a p-value of 1 means that it does
+                            not. It is {{ pValueText(enzyme.change.pValue) }}, and
                             {{ pValueText(enzyme.change.correctedPValue) }} after the correction for
                             {{ plural(tested, "enzyme", "enzymes") }}. A clear change has at most {{ ERROR_RATE }}.
                         </template>
@@ -117,6 +118,7 @@
                         :colors="colors"
                         :name-of="microbeName"
                         :family-of="familyOf"
+                        :left-out="leftOut"
                     />
                     <p class="step-card__note">
                         “Part of the family itself” changes only when the family itself makes more or less of it, and not when there is
@@ -146,6 +148,7 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import type { PathwayGraph } from "@/logic/processors/pathway/PathwayGraph";
 import { pValueText, shareText, timesText } from "@/logic/processors/study/ChangeWords";
+import { TESTED_TIMES } from "@/logic/processors/study/EnzymeShares";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -201,6 +204,7 @@ const conversions = computed(() => {
     return [...new Map(all.map(one => [JSON.stringify(one), one])).values()];
 });
 
+const leftOut = computed(() => new Set(study.comparison?.familiesLeftOut.map(({ family }) => family)));
 const tested = computed(() => study.comparison!.enzymes.filter(({ change }) => change).length);
 </script>
 

@@ -40,6 +40,11 @@
                 :lineage-of="lineageOf"
                 :is-loading="ofRank.isLoading.value"
             />
+            <unrecognised-card
+                :unrecognised="study.parts!.unrecognised"
+                :has-microbes="species.length + families.length > 0"
+                :name-of="taxa.nameOf"
+            />
             <animals-and-plants-card
                 v-if="animalsAndPlants.length > 0"
                 :animals-and-plants="animalsAndPlants"
@@ -63,6 +68,7 @@ import AllOrganismsCard from "@/components/analysis/study/who/AllOrganismsCard.v
 import AnimalsAndPlantsCard from "@/components/analysis/study/who/AnimalsAndPlantsCard.vue";
 import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
 import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
+import UnrecognisedCard from "@/components/analysis/study/who/UnrecognisedCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useOrganismTree from "@/composables/study/useOrganismTree";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
@@ -70,6 +76,7 @@ import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import { gainText, shareText, shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { TREE_RANKS } from "@/logic/processors/study/OrganismTree";
+import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -80,16 +87,21 @@ const study = useStudyStore();
 const taxa = useStudyTaxa();
 const { species, families, growth, loss } = taxa;
 
+const sharesOf = ({ averages }: SampleShares) => averages.map(shareText).join(" → ");
+/** Not there when the species of all microbes are known. */
+const unknownSpecies = computed(() =>
+    [study.parts?.unrecognised.species].find(part => part && d3.sum(part.averages) > 0));
 const facts = computed((): StudyFact[] => taxa.isLoading.value ? [] : [
     { title: "Species", value: formatNumber(species.value.length) },
     { title: "Families", value: formatNumber(families.value.length) },
     ...[growth.value, loss.value].flatMap(taxon => taxon ? [{
         title: gainText(taxon.averages).replace(/^./, first => first.toUpperCase()),
         value: shortName(taxon.name),
-        note: taxon.averages.map(shareText).join(" → "),
+        note: sharesOf(taxon),
         isMore: taxon === growth.value,
         isSpecies: taxon.kind === "species"
-    }] : [])
+    }] : []),
+    ...unknownSpecies.value ? [{ title: "Species not known", value: sharesOf(unknownSpecies.value) }] : []
 ]);
 
 const chosenRank = ref<TaxonRank>();

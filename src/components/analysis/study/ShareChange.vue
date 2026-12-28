@@ -13,7 +13,7 @@
             {{ times }}<span
                 v-if="study.canTest"
                 :class="{ 'd-sr-only': change?.isClear }"
-            >, {{ verdictText(change) }}</span>
+            >, {{ verdictText(change, averages, compared) }}</span>
         </span>
     </span>
 </template>
@@ -34,6 +34,8 @@ const props = defineProps<{
     averages: [number, number];
     /** The result of the test. Not there when there is too little to test. */
     change?: Pick<AmountChange<unknown>, "change" | "isClear">;
+    /** What the test compares. */
+    compared?: "samples" | "peptides";
 }>();
 
 const study = useStudyStore();

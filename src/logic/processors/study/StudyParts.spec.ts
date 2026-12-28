@@ -6,9 +6,14 @@ import { noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 
 const row = (...amounts: number[]) => new Float64Array(amounts);
 
-/** Four samples of 100, of which the first has 50 of microbes and the last none. */
+/** Four samples of 100, of which the first has 60 of microbes and the last none. */
 const study: Study = {
-    peptides: [],
+    peptides: [
+        { sequence: "AALTER", species: [], family: 815, annotations: [], amounts: row(10, 0, 0, 0) },
+        { sequence: "MDGTEYIIVK", species: [], family: 9604, annotations: [], amounts: row(20, 0, 0, 0) },
+        { sequence: "GGILAK", species: [], family: 0, annotations: [], amounts: row(10, 0, 0, 0) },
+        { sequence: "VVDLEK", species: [853], family: 216572, annotations: [], amounts: row(0, 60, 100, 0) }
+    ],
     nearMisses: new Map(),
     species: new Map([[817, row(10, 20, 0, 0)], [9606, row(50, 20, 0, 100)], [853, row(30, 60, 100, 0)], [562, row(0, 0, 0, 0)]]),
     families: new Map([[815, row(20, 20, 0, 0)], [216572, row(30, 60, 100, 0)], [9604, row(50, 20, 0, 100)]]),
@@ -17,8 +22,8 @@ const study: Study = {
     ownPeptides: new Map(),
     animalsAndPlants: new Set([9606, 9604]),
     totals: row(100, 100, 100, 100),
-    measured: row(100, 100, 100, 100),
-    microbes: row(50, 80, 100, 0)
+    measured: row(200, 100, 125, 100),
+    microbes: row(60, 80, 100, 0)
 };
 
 describe("studyParts", () => {
@@ -26,11 +31,11 @@ describe("studyParts", () => {
         const { species, families, otherRanks } = studyParts(study, [0, 1], [2]);
 
         expect(species).toEqual([
-            { id: 853, first: [0.6, 0.75], second: [1], averages: [0.675, 1] },
-            { id: 817, first: [0.2, 0.25], second: [0], averages: [0.225, 0] }
+            { id: 853, first: [0.5, 0.75], second: [1], averages: [0.625, 1] },
+            { id: 817, first: [10 / 60, 0.25], second: [0], averages: [(10 / 60 + 0.25) / 2, 0] }
         ]);
-        expect(families.map(({ id, first }) => [id, first])).toEqual([[216572, [0.6, 0.75]], [815, [0.4, 0.25]]]);
-        expect(otherRanks.genus.map(({ id, first }) => [id, first])).toEqual([[216851, [0.6, 0.75]], [816, [0.4, 0.25]]]);
+        expect(families.map(({ id, first }) => [id, first])).toEqual([[216572, [0.5, 0.75]], [815, [20 / 60, 0.25]]]);
+        expect(otherRanks.genus.map(({ id, first }) => [id, first])).toEqual([[216851, [0.5, 0.75]], [816, [20 / 60, 0.25]]]);
         expect(otherRanks.phylum).toEqual([]);
     });
 
@@ -41,7 +46,7 @@ describe("studyParts", () => {
             species: [{ id: 9606, first: [0.5, 0.2], second: [0], averages: [0.35, 0] }],
             families: [{ id: 9604, first: [0.5, 0.2], second: [0], averages: [0.35, 0] }]
         });
-        expect(microbes).toMatchObject({ first: [0.5, 0.8], second: [1] });
+        expect(microbes).toMatchObject({ first: [0.6, 0.8], second: [1] });
     });
 
     it("gives the share of every organism in the whole sample", () => {
@@ -52,6 +57,18 @@ describe("studyParts", () => {
             [853, [0.3, 0.6]], [9606, [0.5, 0.2]], [817, [0.1, 0.2]]
         ]);
         expect(organisms.genus.map(({ id, first }) => [id, first])).toEqual([[216851, [0.3, 0.6]], [9605, [0.5, 0.2]]]);
+    });
+
+    it("gives the share without a match, a species and a family", () => {
+        const { unrecognised } = studyParts(study, [0, 1], [2]);
+
+        expect(unrecognised).toMatchObject({
+            match: { first: [0.5, 0], second: [0.2] },
+            species: { first: [20 / 60, 0], second: [0] },
+            family: { first: [10 / 60, 0], second: [0] }
+        });
+        // Not the family of a person
+        expect(unrecognised.families.map(({ id, first }) => [id, first])).toEqual([[815, [10 / 60, 0]]]);
     });
 
     it("gives no share of microbes in a sample without them", () => {

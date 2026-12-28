@@ -47,11 +47,12 @@
                             v-if="own"
                             :averages="own.averages"
                             :change="own"
+                            compared="peptides"
                         />
                         <span
                             v-else-if="id !== UNKNOWN"
                             class="study-table__note"
-                        >too little to test</span>
+                        >{{ leftOut.has(id) ? "not compared: the family itself changes too much" : "too little to test" }}</span>
                     </td>
                 </tr>
             </tbody>
@@ -93,6 +94,8 @@ const props = defineProps<{
     nameOf: (id: NcbiId) => string;
     /** The family of a species, or 0. */
     familyOf: (species: NcbiId) => NcbiId;
+    /** The families that change too much themselves to say more about their enzymes. */
+    leftOut: Set<NcbiId>;
 }>();
 
 /** The id of the row with what comes from an unknown family. */

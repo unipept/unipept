@@ -57,7 +57,11 @@ const studyOf = (species: Rows, families: Rows = {}, ownPeptides: Record<number,
     const familyIds = [...new Set([...rows.map(([id]) => TAXA[id][1]!), ...Object.keys(families).map(Number)])];
     const totals = addUp([...rows.map(([, row]) => row), ...Object.values(families)]);
     return {
-        peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], amounts: totals }],
+        peptides: [
+            { sequence: "AALTER", species: [], family: 0, annotations: [], amounts: totals },
+            ...Object.entries(families).map(([family, row]) => (
+                { sequence: "MDGTEYIIVK", species: [], family: Number(family), annotations: [], amounts: new Float64Array(row) }))
+        ],
         nearMisses: new Map(),
         species: new Map(rows.map(([id, row]) => [id, new Float64Array(row)])),
         families: new Map(familyIds.map(family => [family, addUp([
@@ -67,7 +71,7 @@ const studyOf = (species: Rows, families: Rows = {}, ownPeptides: Record<number,
         otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(rows.map(([id]) => [id, ownPeptides[id] ?? 200])),
         animalsAndPlants: new Set([HUMAN, 9604]),
         totals,
-        measured: totals,
+        measured: totals.map(total => 1.25 * total),
         microbes: microbes.length > 0 ? addUp(microbes) : totals.map(() => 0)
     };
 };
@@ -161,9 +165,9 @@ describe("WhoIsTherePage", () => {
     });
 
     it.each([
-        { second: 0, fact: "Disappears: A. hallii 50% → 0%" },
-        { second: 50, fact: "Almost disappears: A. hallii 50% → 5.0%" }
-    ])("tells what becomes of a species that is lost: $fact", async ({ second, fact }) => {
+        { second: 0, fact: "Disappears: A. hallii 50% → 0%", unknown: "Species not known: 0% → 40%" },
+        { second: 50, fact: "Almost disappears: A. hallii 50% → 5.0%", unknown: "Species not known: 0% → 38%" }
+    ])("tells what becomes of a species that is lost: $fact", async ({ second, fact, unknown }) => {
         const rest = 1000 - second;
         const page = await openReport(studyOf({
             [HALLII]: [500, 490, 510, second, second, second], [PRAUSNITZII]: [500, 510, 490, rest * 0.6, rest * 0.6, rest * 0.6],
@@ -171,7 +175,7 @@ describe("WhoIsTherePage", () => {
         }, { [BACTEROIDACEAE]: [0, 0, 0, rest * 0.4, rest * 0.4, rest * 0.4] }));
 
         // The species without peptides in these samples does not count
-        expect(facts(page)).toEqual(["Species: 2", "Families: 3", fact]);
+        expect(facts(page)).toEqual(["Species: 2", "Families: 3", fact, unknown]);
     });
 
     it("tells that a species is new, and gives a name without a genus and species in full", async () => {
@@ -233,9 +237,24 @@ describe("WhoIsTherePage", () => {
         expect(names()).toEqual(["All microbes", "Animal 2010", "Animal 2011"]);
     });
 
+    it("tells how much is not recognised", async () => {
+        const page = await openReport(studyOf({ [HALLII]: [50, 50, 50, 50, 50, 50] }, { [LACHNO]: [50, 50, 50, 150, 150, 150] }));
+        const unknown = rows(page, "unrecognised").map(([name, , averages]) => [name, averages]);
+
+        expect(unknown).toEqual([
+            ["No matchPart of all measured peptides", "20% → 20%"],
+            ["Species not knownPart of all microbes", "50% → 75%"],
+            ["Family not knownPart of all microbes", "0% → 0%"]
+        ]);
+        expect(facts(page)).toContain("Species not known: 50% → 75%");
+        expect(text(card(page, "unrecognised").get(".report-card__footer"))).toBe(
+            "Most of the protein without a species, but with a known family, is of Lachnospiraceae (50% → 75% of all microbes)."
+        );
+    });
+
     it("has no card for animals and plants when there are none", async () => {
         const page = await openReport(studyOf({ [PRAUSNITZII]: [100, 100, 100, 100, 100, 100] }));
-        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Microbes"]);
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Microbes", "Not recognised"]);
     });
 
     it("tells more about the species that the user chooses", async () => {
@@ -477,7 +496,8 @@ describe("WhoIsTherePage", () => {
         const page = await openReport(studyOf({ [HUMAN]: [100, 100, 100, 100, 100, 100] }));
 
         expect(page.get(".ui-callout").text()).toContain("Healthy 1, Healthy 2, Healthy 3, Ill 1, Ill 2, Ill 3:");
-        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Animals and plants"]);
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Not recognised", "Animals and plants"]);
+        expect(rows(page, "unrecognised").map(([name]) => name)).toEqual(["No matchPart of all measured peptides"]);
         expect(rows(page, "animals-and-plants")[0]).toEqual(["All microbes", ...Array(6).fill("0%")]);
     });
 
@@ -489,7 +509,8 @@ describe("WhoIsTherePage", () => {
         });
 
         expect(facts(page)).toEqual([
-            "Species: 0", "Families: 2", "Gains most: Oscillospiraceae 10% → 70%", "Loses most: Lachnospiraceae 90% → 30%"
+            "Species: 0", "Families: 2", "Gains most: Oscillospiraceae 10% → 70%", "Loses most: Lachnospiraceae 90% → 30%",
+            "Species not known: 100% → 100%"
         ]);
         expect(page.find(".study-facts em").exists()).toBe(false);
         expect(rows(page, "microbes").map(([name]) => name)).toEqual(["Lachnospiraceae", "Oscillospiraceae"]);
