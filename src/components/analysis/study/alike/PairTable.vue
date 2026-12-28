@@ -21,34 +21,29 @@
             <card-legend groups />
             <study-table
                 class="pair-table"
-                :min-width="140 + 62 * samples.length"
+                :min-width="140 + 54 * samples.length"
             >
                 <thead>
                     <tr>
                         <td class="pair-table__names" />
                         <th
-                            v-for="{ id, name, second } of samples"
-                            :key="id"
+                            v-for="sample of samples"
+                            :key="sample.id"
                             scope="col"
                         >
-                            <span class="pair-table__sample">
-                                <group-mark :second="second" />
-                                <span :title="name">{{ name }}</span>
-                            </span>
+                            <sample-name
+                                :sample="sample"
+                                upright
+                            />
                         </th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr
-                        v-for="({ id, name, second }, i) of samples"
-                        :key="id"
+                        v-for="(sample, i) of samples"
+                        :key="sample.id"
                     >
-                        <th scope="row">
-                            <span class="pair-table__sample">
-                                <group-mark :second="second" />
-                                <span :title="name">{{ name }}</span>
-                            </span>
-                        </th>
+                        <th scope="row"><sample-name :sample="sample" /></th>
                         <td
                             v-for="(distance, j) of distances[i]"
                             :key="j"
@@ -73,11 +68,12 @@ import { computed, useTemplateRef } from "vue";
 import { sampleNames } from "@/components/analysis/study/sampleNames";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
-import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import SampleName from "@/components/analysis/study/SampleName.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import { pairsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
+import useComparedSamples from "@/composables/study/useComparedSamples";
 import { shareText } from "@/logic/processors/study/ChangeWords";
 import type { StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import useStudyStore from "@/store/StudyStore";
@@ -93,10 +89,7 @@ const props = defineProps<{
 const study = useStudyStore();
 const figure = useTemplateRef("figure");
 
-const samples = computed(() => [
-    ...study.firstSamples.map(({ id, name }) => ({ id, name, second: false })),
-    ...study.secondSamples.map(({ id, name }) => ({ id, name, second: true }))
-]);
+const samples = useComparedSamples();
 const names = computed(() => sampleNames(study));
 
 /** Not 0, because samples can all be the same. */
@@ -109,31 +102,15 @@ const largest = computed(() => d3.max(props.distances.flat()) || 1);
 }
 
 .pair-table__names {
-    width: 132px;
+    width: 140px;
 }
 
-.pair-table__sample {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
+.pair-table .sample-name {
     color: var(--ui-text-strong);
 }
 
-thead .pair-table__sample {
-    justify-content: center;
-}
-
-.pair-table__sample > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.pair-table__sample .group-mark {
-    width: 12px;
-    height: 12px;
-    border-width: 2px;
+thead th {
+    vertical-align: bottom;
 }
 
 tbody :is(th, td) {
