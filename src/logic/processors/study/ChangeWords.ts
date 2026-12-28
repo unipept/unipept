@@ -1,4 +1,4 @@
-import { formatNumber } from "@/logic/utils/Formatting";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
 
 /** The answer of a page that needs a test. */
 export const TOO_SMALL_TEXT =
@@ -43,6 +43,25 @@ export function sizeText(change: number): string {
     // From 1.5 times on, a change can be clear. So what is just below it is not written as 1.5
     const isJustTooSmall = times >= 1.45 && times < 1.495;
     return `${Number(times.toFixed(isJustTooSmall ? 2 : 1))} times ${direction}`;
+}
+
+/** How many clear changes there are, for example "3 clear changes: 1 goes up and 2 go down." */
+export function changesText(changes: { isMore: boolean }[]): string {
+    const all = changes.length;
+    const up = changes.filter(({ isMore }) => isMore).length;
+    const goes = (count: number) => `${formatNumber(count)} ${count === 1 ? "goes" : "go"}`;
+    const direction = up === 0 || up === all
+        ? `${all === 1 ? "it goes" : "all go"} ${up > 0 ? "up" : "down"}`
+        : `${goes(up)} up and ${goes(all - up)} down`;
+    return `${plural(all, "clear change", "clear changes")}: ${direction}.`;
+}
+
+/** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
+export function gainText([first, second]: [number, number]): string {
+    if (second > first) {
+        return first === 0 ? "is new" : "gains most";
+    }
+    return second === 0 ? "disappears" : second < first / 5 ? "almost disappears" : "loses most";
 }
 
 /** What a species can really be, given the number of peptides that match no other species in UniProtKB. */

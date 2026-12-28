@@ -81,25 +81,6 @@
                     {{ plural(study.study!.species.size, "species", "species") }} and
                     {{ plural(study.study!.families.size, "family", "families") }}
                 </span>
-                <table v-if="clearChanges.length > 0">
-                    <caption>Clear changes</caption>
-                    <tbody>
-                        <tr
-                            v-for="[name, count] of clearChanges"
-                            :key="name"
-                        >
-                            <th scope="row">{{ name }}</th>
-                            <td>{{ formatNumber(count) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-                <span
-                    v-if="clearChanges.length > 0"
-                    class="report-panel__hint"
-                >
-                    Clear: at least 1.5 times more or less, and unlikely to be chance. Enzymes, GO terms, InterPro
-                    entries and pathways are compared with the family that has them.
-                </span>
             </template>
         </div>
 
@@ -109,9 +90,9 @@
             color="secondary"
             variant="flat"
             block
-            :to="{ name: 'mpaStudyChanged' }"
+            :to="{ name: 'mpaStudyOverview' }"
         >
-            See what changed
+            See the report
         </v-btn>
         <v-btn
             v-else
@@ -133,7 +114,6 @@
 import { computed, nextTick, useTemplateRef } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
-import type { AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
 import type { StudyStep } from "@/logic/processors/study/StudyAnalysis";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
@@ -192,25 +172,6 @@ const running = computed((): { text: string, count?: string } => {
         count: count && `${formatNumber(count.done)} of ${formatNumber(count.total)} ${unit}`
     };
 });
-const clearChanges = computed((): [string, number][] => {
-    if (!study.comparison) {
-        return [];
-    }
-    const { species, families, annotations } = study.comparison;
-    const clear = (changes: { isClear: boolean }[]) => changes.filter(({ isClear }) => isClear).length;
-    // An annotation that changes in several families counts once
-    const clearAnnotations = (changes: AnnotationChange[]) =>
-        new Set(changes.filter(({ isClear }) => isClear).map(({ annotation }) => annotation)).size;
-    return [
-        ["Species", clear(species)],
-        ["Families", clear(families)],
-        ["Enzymes", clearAnnotations(annotations.EC)],
-        ["GO terms", clearAnnotations(annotations.GO)],
-        ["InterPro entries", clearAnnotations(annotations.IPR)],
-        ["Pathways", clearAnnotations(annotations.KEGG)]
-    ];
-});
-
 const heading = useTemplateRef("heading");
 const makeReport = async () => {
     if (isRunning.value) {
@@ -284,32 +245,6 @@ const makeReport = async () => {
     outline: none;
     font-size: 14px;
     font-weight: 600;
-    color: var(--ui-text-strong);
-}
-
-.report-panel__result table {
-    border-collapse: collapse;
-}
-
-.report-panel__result caption {
-    padding-bottom: 4px;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: left;
-    color: var(--ui-text-muted);
-}
-
-.report-panel__result :is(th, td) {
-    padding: 5px 0;
-    border-top: 1px solid var(--ui-border);
-    font-size: 14px !important;
-    font-weight: 400;
-    text-align: left;
-}
-
-.report-panel__result td {
-    font-weight: 600;
-    text-align: right;
     color: var(--ui-text-strong);
 }
 

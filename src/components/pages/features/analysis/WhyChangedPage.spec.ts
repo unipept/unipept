@@ -43,7 +43,7 @@ const study = (): Study => {
         nearMisses: new Map(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([[PRAUSNITZII, amounts(50)], [HALLII, amounts(30)]]),
         families: new Map([[OSCILLO, amounts(50)], [LACHNO, amounts(30)], [BACTEROIDACEAE, amounts(20)]]),
-        totals: amounts(100), microbes: amounts(100)
+        totals: amounts(100), measured: amounts(100), microbes: amounts(100)
     };
 };
 

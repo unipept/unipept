@@ -1,23 +1,14 @@
 <template>
     <study-page title="Who is there?">
         <template #answer>
-            <template v-if="!names.isLoading.value">
-                <strong>
-                    {{ species.length > 0 ? plural(species.length, "species", "species") : "No species" }} and
-                    {{ plural(families.length, "family", "families") }}.
-                </strong>
-                <template v-if="growth">
-                    <component :is="nameTag">{{ shortName(growth.name) }}</component>
-                    {{ growth.averages[0] === 0 ? "is new" : "gains most" }}, from {{ shareText(growth.averages[0]) }} to
-                    {{ shareText(growth.averages[1]) }} of all microbes.
-                </template>
+            <template v-if="!taxa.isLoading.value">
+                <strong>{{ taxa.countText.value }}</strong>
+                <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" shares /> of all microbes.</template>
                 <template v-if="loss">
-                    <component :is="nameTag">{{ shortName(loss.name) }}</component>
-                    {{ lossText(loss.averages) }}, from {{ shareText(loss.averages[0]) }} to
-                    {{ shareText(loss.averages[1]) }}{{ growth ? "" : " of all microbes" }}.
+                    {{ " " }}<taxon-gain :taxon="loss" shares />{{ growth ? "." : " of all microbes." }}
                 </template>
                 <template v-if="!growth && !loss">
-                    {{ study.canTest
+                    {{ " " }}{{ study.canTest
                         ? `No ${species.length > 0 ? "species" : "family"} changes clearly.`
                         : "The groups are too small to tell which changes are clear." }}
                 </template>
@@ -69,16 +60,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import { COLORS, taxonColor } from "@/components/analysis/study/taxonColors";
+import { COLORS } from "@/components/analysis/study/taxonColors";
 import ChosenTaxonCard from "@/components/analysis/study/who/ChosenTaxonCard.vue";
 import FamiliesCard from "@/components/analysis/study/who/FamiliesCard.vue";
-import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import SpeciesCard from "@/components/analysis/study/who/SpeciesCard.vue";
+import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
-import useTaxonNames from "@/composables/ontology/useTaxonNames";
+import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
-import { largestClearChanges } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -86,56 +75,21 @@ import useStudyStore from "@/store/StudyStore";
 
 const study = useStudyStore();
 
-const names = useTaxonNames(() => {
-    if (!study.parts) {
-        return [];
-    }
-    const { species, families, animalsAndPlants } = study.parts;
-    return [...species, ...families, ...animalsAndPlants.species, ...animalsAndPlants.families].map(({ id }) => id);
-});
+const taxa = useStudyTaxa();
+const { species, families, growth, loss } = taxa;
 
-const species = computed((): ShownSpecies[] => (study.parts?.species ?? []).map((part, i) => {
-    const family = names.familyOf(part.id);
-    return {
-        ...part,
-        kind: "species",
-        name: names.nameOf(part.id),
-        color: taxonColor(i),
-        change: study.comparison?.species.find(({ key }) => key === part.id),
-        family,
-        familyName: family ? names.nameOf(family) : "",
-        ownPeptides: study.study!.ownPeptides.get(part.id) ?? 0
-    };
-}));
-const families = computed((): ShownFamily[] => (study.parts?.families ?? []).map(part => ({
-    ...part,
-    kind: "family",
-    name: names.nameOf(part.id),
-    change: study.comparison?.families.find(({ key }) => key === part.id),
-    nextToMiddle: study.comparison?.familiesNextToMiddle.find(({ key }) => key === part.id)
-})));
 /** The species, and the families of which no species is known. */
 const animalsAndPlants = computed(() => {
     const { species = [], families = [] } = study.parts?.animalsAndPlants ?? {};
-    const known = new Set(species.map(({ id }) => names.familyOf(id)));
+    const known = new Set(species.map(({ id }) => taxa.familyOf(id)));
     return [...species, ...families.filter(({ id }) => !known.has(id))]
-        .map(part => ({ ...part, name: names.nameOf(part.id) }));
+        .map(part => ({ ...part, name: taxa.nameOf(part.id) }));
 });
 
 const samplesWithoutMicrobes = computed(() => {
     const { first = [], second = [] } = study.parts?.microbes ?? {};
     return [...study.firstSamples, ...study.secondSamples].filter((_, i) => [...first, ...second][i] === 0);
 });
-
-/** The answer is about species, or about families when no species is known. */
-const largest = computed((): { growth?: ShownSpecies | ShownFamily, loss?: ShownSpecies | ShownFamily } =>
-    species.value.length > 0 ? largestClearChanges(species.value) : largestClearChanges(families.value));
-const nameTag = computed(() => species.value.length > 0 ? "em" : "span");
-const growth = computed(() => largest.value.growth);
-const loss = computed(() => largest.value.loss);
-
-const lossText = ([first, second]: [number, number]) =>
-    second === 0 ? "disappears" : second < first / 5 ? "almost disappears" : "loses most";
 
 const choice = ref<{ kind: "species" | "family", id: NcbiId }>();
 const choose = (kind: "species" | "family", id: NcbiId) => {

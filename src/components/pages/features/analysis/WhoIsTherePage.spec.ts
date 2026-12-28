@@ -57,6 +57,7 @@ const studyOf = (species: Rows, families: Rows = {}, ownPeptides: Record<number,
         ownPeptides: new Map(rows.map(([id]) => [id, ownPeptides[id] ?? 200])),
         animalsAndPlants: new Set([HUMAN, 9604]),
         totals,
+        measured: totals,
         microbes: microbes.length > 0 ? addUp(microbes) : totals.map(() => 0)
     };
 };
@@ -167,6 +168,8 @@ describe("WhoIsTherePage", () => {
         expect(bars[0]).toBe("Healthy 1: Faecalibacterium prausnitzii 40%, Anaerobutyricum hallii 40%, "
             + "Roseburia intestinalis 20%");
         expect(card(page, "species").text()).toContain("only in the heatmap: Homo sapiens (50% → 20%).");
+        expect(card(page, "species").findAll(".sample-bars .group-mark").map(mark => mark.classes("group-mark--second")))
+            .toEqual([false, false, false, true, true, true]);
         expect(page.find(".sample-bars__legend").exists()).toBe(false);
 
         await choose(page, "Heatmap");

@@ -1,0 +1,153 @@
+<template>
+    <study-page
+        :title="title"
+        sure-title="What does “clear” mean?"
+    >
+        <template #answer>
+            <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
+            <template v-else-if="!taxa.isLoading.value">
+                <strong v-if="tested > 0">{{ pathwaysText }}</strong>
+                <template v-if="largest">{{ " " }}<taxon-gain :taxon="largest" shares /> of all microbes.</template>
+                <template v-else>{{ " " }}No {{ species.length > 0 ? "species" : "family" }} changes clearly.</template>
+            </template>
+        </template>
+
+        <pathways-missing />
+        <div class="overview-page__cards">
+            <overview-card
+                title="What changed?"
+                icon="mdi-swap-vertical"
+                page="mpaStudyChanged"
+            >
+                <template #answer>
+                    {{ !study.canTest ? SMALL_GROUPS : proteins.length > 0 ? changesText(proteins) : "No clear changes." }}
+                </template>
+                <family-bars
+                    v-if="changedFamilies.length > 0"
+                    :families="changedFamilies"
+                />
+            </overview-card>
+            <overview-card
+                title="Why did it change?"
+                icon="mdi-help-circle-outline"
+                page="mpaStudyWhy"
+            >
+                <template #answer>
+                    {{ reasonsText }}
+                </template>
+                <reason-counts
+                    v-if="reasons.length > 0"
+                    :reasons="reasons"
+                />
+            </overview-card>
+            <overview-card
+                title="Who is there?"
+                icon="mdi-bacteria-outline"
+                page="mpaStudyWho"
+            >
+                <template #answer>
+                    <template v-if="!taxa.isLoading.value">
+                        {{ taxa.countText.value }}
+                        <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
+                        <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
+                    </template>
+                </template>
+                <group-species
+                    v-if="species.length > 0 && !taxa.isLoading.value"
+                    :species="species"
+                />
+            </overview-card>
+        </div>
+        <p class="overview-page__matches">{{ matchesText }}</p>
+
+        <template #sure>
+            At least 1.5 times more or less, and too rare to be chance. Every page first says how large a change is. Open
+            the details to see how rare it is.
+        </template>
+    </study-page>
+</template>
+
+<script setup lang="ts">
+import * as d3 from "d3";
+import { computed } from "vue";
+import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
+import GroupSpecies from "@/components/analysis/study/overview/GroupSpecies.vue";
+import OverviewCard from "@/components/analysis/study/overview/OverviewCard.vue";
+import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue";
+import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
+import StudyPage from "@/components/analysis/study/StudyPage.vue";
+import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
+import useStudyTaxa from "@/composables/study/useStudyTaxa";
+import { changesText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
+import { reasonsSummary } from "@/logic/processors/study/ReasonWords";
+import { sampleShares } from "@/logic/processors/study/StudyParts";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
+import useStudyStore from "@/store/StudyStore";
+
+/** The report at a glance: the answer to every question about the two groups, each with a link to its page. */
+
+/** The answer of a card that needs a test. */
+const SMALL_GROUPS = "This needs at least three samples in each group.";
+/** The number of families with bars. */
+const FAMILIES = 4;
+
+const study = useStudyStore();
+
+const title = computed(() => study.firstGroup && study.secondGroup
+    ? `${study.firstGroup.name} compared with ${study.secondGroup.name}`
+    : "Overview");
+
+const taxa = useStudyTaxa();
+const { species, growth, loss } = taxa;
+const largest = computed(() => growth.value ?? loss.value);
+
+const proteins = computed(() => study.comparison?.proteins ?? []);
+const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFamily(proteins.value)
+    .slice(0, FAMILIES)
+    .map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
+
+const tested = computed(() => study.comparison?.pathways.tested ?? 0);
+const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
+const pathwaysText = computed(() => {
+    const clear = reasons.value.length;
+    return `${clear === 0 ? "None" : formatNumber(clear)} of the ${plural(tested.value, "pathway", "pathways")} `
+        + `${clear < 2 ? "changes" : "change"} clearly.`;
+});
+
+const reasonsText = computed(() => {
+    if (!study.canTest) {
+        return SMALL_GROUPS;
+    }
+    if (study.lacksPathways) {
+        return "The pathways could not be loaded.";
+    }
+    return reasons.value.length > 0 ? reasonsSummary(reasons.value) : "No pathway changes clearly.";
+});
+
+const matchesText = computed(() => {
+    const { study: analysed, parts, places } = study;
+    if (!analysed || !parts) {
+        return "";
+    }
+    const matched = d3.mean(sampleShares(analysed.totals, analysed.measured, places[0], places[1]).averages)!;
+    const [first, second] = parts.microbes.averages;
+    return `We found a match for ${shareText(matched)} of the peptides. Microbes make ${shareText(first)} of the protein `
+        + `in ${study.firstGroup!.name} and ${shareText(second)} in ${study.secondGroup!.name}.`
+        + (Math.min(first, second) < 1 ? " The rest comes from animals and plants." : "");
+});
+</script>
+
+<style scoped>
+.overview-page__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 20px;
+}
+
+.overview-page__matches {
+    margin: 0 !important;
+    font-size: 14px;
+    color: var(--ui-text-muted);
+}
+</style>

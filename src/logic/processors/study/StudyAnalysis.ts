@@ -66,6 +66,8 @@ export interface Study {
     animalsAndPlants: Set<NcbiId>;
     /** The amount of all peptides together in each sample. */
     totals: Float64Array;
+    /** The same, with the peptides without a match. */
+    measured: Float64Array;
     /** The amount in each sample without what comes from animals and plants. */
     microbes: Float64Array;
 }
@@ -209,6 +211,7 @@ function calculateStudy(
         ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),
+        measured: addUp(samples, [...amounts.values()]),
         // A peptide without a species and a family can come from a microbe
         microbes: addUp(samples, [
             ...[...species].filter(([id]) => isMicrobe(id)).map(([, amounts]) => amounts),

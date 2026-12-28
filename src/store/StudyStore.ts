@@ -190,6 +190,7 @@ const useStudyStore = defineStore("studyStore", () => {
         study,
         comparison,
         lacksPathways,
+        places,
         parts,
         progress,
         status,

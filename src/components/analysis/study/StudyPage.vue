@@ -61,7 +61,7 @@
                     aria-hidden="true"
                 />
                 <p>
-                    <strong>How sure is this?</strong>
+                    <strong>{{ sureTitle }}</strong>
                     <slot name="sure" />
                 </p>
             </div>
@@ -106,8 +106,10 @@ import useStudyStore from "@/store/StudyStore";
  * the cards, a column with more about what the user chose, and how sure the answer is. Without a report, it shows the
  * panel that makes one, and none of the slots.
  */
-defineProps<{
+const { sureTitle = "How sure is this?" } = defineProps<{
     title: string;
+    /** The question that the last block of the page answers. */
+    sureTitle?: string;
 }>();
 
 const project = useProjectAnalysisStore();

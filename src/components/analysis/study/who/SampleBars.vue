@@ -54,26 +54,36 @@ import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import type { ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { shareText } from "@/logic/processors/study/ChangeWords";
+import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
-/** One bar for every compared sample, with the species that it is made of. All microbes together are the whole bar. */
+/**
+ * One bar for every compared sample, or for every group, with the species that it is made of. All microbes together are
+ * the whole bar.
+ */
 const props = defineProps<{
     /** All species, the largest one first. */
     species: ShownSpecies[];
     /** How many of them have a colour of their own. */
     colored: number;
+    /** One bar with the average of every group. */
+    perGroup?: boolean;
 }>();
 
 const study = useStudyStore();
 
-/** The parts of the bars, from left to right, with the share of each sample. */
+const rows = computed(() => props.perGroup
+    ? [study.firstGroup!, study.secondGroup!].map(({ id, name }, i) => ({ id, name, second: i === 1 }))
+    : [...study.firstSamples, ...study.secondSamples].map(({ id, name }, i) =>
+        ({ id, name, second: i >= study.firstSamples.length })));
+
+/** The parts of the bars, from left to right, with the share in each bar. */
 const layers = computed(() => {
-    const samples = [...study.firstSamples, ...study.secondSamples];
-    const sharesOf = ({ first, second }: ShownSpecies) => [...first, ...second];
+    const sharesOf = ({ first, second, averages }: SampleShares) => props.perGroup ? averages : [...first, ...second];
+    const microbes = sharesOf(study.parts!.microbes);
     const others = props.species.slice(props.colored).map(sharesOf);
     const all = props.species.map(sharesOf);
-    const addedUp = (rows: number[][]) => samples.map((_, i) => d3.sum(rows, row => row[i]));
-    const microbes = [...study.parts!.microbes.first, ...study.parts!.microbes.second];
+    const addedUp = (shares: number[][]) => microbes.map((_, i) => d3.sum(shares, ofSpecies => ofSpecies[i]));
     return [
         ...props.species.slice(0, props.colored)
             .map(one => ({ name: one.name, color: one.color, shares: sharesOf(one), isRest: false })),
@@ -87,10 +97,8 @@ const layers = computed(() => {
     ];
 });
 
-const bars = computed(() => [...study.firstSamples, ...study.secondSamples].map(({ id, name }, i) => ({
-    id,
-    name,
-    second: i >= study.firstSamples.length,
+const bars = computed(() => rows.value.map((row, i) => ({
+    ...row,
     // A part that is too small to see makes room for the gap beside it
     segments: layers.value
         .filter(({ shares }) => shares[i] >= 0.0005)

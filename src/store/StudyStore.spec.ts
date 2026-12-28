@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { calls, resetFakes } from "../../tests/unit/analysisFakes";
-import { pathwayPilot } from "../../tests/unit/fakePathwayPilot";
+import { enzymes, pathways, pathwayPilot } from "../../tests/unit/fakePathwayPilot";
 import FakeWorker from "../../tests/unit/FakeWorker";
+import { enzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { AnalysisConfig } from "./AnalysisConfig";
 import { AnalysisStatus } from "./AnalysisStatus";
 import useCustomFilterStore, { FilterType, UNIPROT_ID } from "./CustomFilterStore";
@@ -142,7 +143,7 @@ describe("StudyStore", () => {
 
             expect(lastWorker().received).toEqual({
                 study, first: [0, 1, 2], second: [3, 4, 5],
-                pathways: new Map([["9.9.9.1", ["map1"]], ["9.9.9.2", ["map1"]], ["9.9.9.3", ["map1"]]])
+                pathways: enzymePathways(enzymes, pathways)
             });
             expect(store.lacksPathways).toBe(false);
             expect(store.comparison).toEqual(comparison);

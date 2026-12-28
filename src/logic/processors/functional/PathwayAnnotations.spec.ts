@@ -7,7 +7,8 @@ const peptide = (family: number, ...annotations: string[]) => ({ family, annotat
 describe("enzymePathways", () => {
     it("leaves out the overviews and the human diseases", () => {
         expect(enzymePathways(enzymes, pathways)).toEqual(new Map([
-            ["9.9.9.1", ["map1"]], ["9.9.9.2", ["map1"]], ["9.9.9.3", ["map1"]]
+            ["9.9.9.1", ["map1"]], ["9.9.9.2", ["map1"]], ["9.9.9.3", ["map1"]],
+            ["8.8.8.1", ["map2"]], ["8.8.8.2", ["map2"]], ["8.8.8.3", ["map2"]]
         ]));
     });
 });

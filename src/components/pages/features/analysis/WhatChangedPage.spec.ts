@@ -59,7 +59,7 @@ const studyOf = (...all: StudyPeptide[][]): Study => {
         peptides: rows, nearMisses: new Map(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([PRAUSNITZII, HALLII].map(id => [id, sumOf(rows.filter(({ species }) => species[0] === id))])),
         families: new Map([OSCILLO, LACHNO].map(id => [id, sumOf(rows.filter(({ family }) => family === id))])),
-        totals, microbes: totals
+        totals, measured: totals, microbes: totals
     };
 };
 

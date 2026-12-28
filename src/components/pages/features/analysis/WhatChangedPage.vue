@@ -9,7 +9,7 @@
                 that differ a lot, most changes stay hidden.
             </template>
             <template v-else>
-                <strong>{{ plural(proteins.length, "clear change", "clear changes") }}: {{ directionText }}.</strong>
+                <strong>{{ changesText(proteins) }}</strong>
                 {{ doubledText }} {{ namesText }}
             </template>
         </template>
@@ -44,7 +44,6 @@
 </template>
 
 <script setup lang="ts">
-import * as d3 from "d3";
 import { computed } from "vue";
 import ChangesCard from "@/components/analysis/study/changed/ChangesCard.vue";
 import { changesTable } from "@/components/analysis/study/changed/changesTable";
@@ -56,11 +55,11 @@ import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import useCsvDownload, { tableFileName } from "@/composables/useCsvDownload";
 import type { TableFormat } from "@/composables/useCsvDownload";
-import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changesText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
-import { ANNOTATION_KINDS } from "@/logic/processors/study/ProteinChanges";
+import { ANNOTATION_KINDS, changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind, Makers } from "@/logic/processors/study/ProteinChanges";
-import { formatNumber, plural } from "@/logic/utils/Formatting";
+import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** Which functions there is more or less of, compared with the family that has them. */
@@ -70,16 +69,6 @@ const { download } = useCsvDownload();
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
 const annotations = computed(() => proteins.value.flatMap(({ functions }) => functions));
-
-const directionText = computed(() => {
-    const up = proteins.value.filter(({ isMore }) => isMore).length;
-    const down = proteins.value.length - up;
-    if (up === 0 || down === 0) {
-        return `${proteins.value.length === 1 ? "it goes" : "all go"} ${up > 0 ? "up" : "down"}`;
-    }
-    const goes = (count: number) => `${formatNumber(count)} ${count === 1 ? "goes" : "go"}`;
-    return `${goes(up)} up and ${goes(down)} down`;
-});
 
 const taxa = useTaxonNames(() => [...new Set([
     ...proteins.value.map(({ family }) => family),
@@ -137,14 +126,8 @@ const namesText = computed(() => annotations.value.length === proteins.value.len
     : "One protein often has several names. "
     + `We put the ${formatNumber(annotations.value.length)} names for the same proteins together.`);
 
-const families = computed(() => d3
-    .rollups(
-        proteins.value,
-        all => ({ less: all.filter(({ isMore }) => !isMore).length, more: all.filter(({ isMore }) => isMore).length }),
-        ({ family }) => family
-    )
-    .map(([id, counts]) => ({ id, name: taxa.nameOf(id), ...counts }))
-    .sort((a, b) => b.less + b.more - a.less - a.more));
+const families = computed(() =>
+    changesPerFamily(proteins.value).map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
 
 const tests = computed(() => Object.fromEntries(
     ANNOTATION_KINDS.map(kind => [kind, study.comparison!.annotations[kind].length])

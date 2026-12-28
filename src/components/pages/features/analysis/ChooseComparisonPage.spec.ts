@@ -18,25 +18,14 @@ vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => i
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/changed", name: "mpaStudyChanged", component: {} }]
+    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/overview", name: "mpaStudyOverview", component: {} }]
 });
 
 const study = {
     peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map([[816, []], [853, []]]), families: new Map([[815, []]]),
     animalsAndPlants: new Set()
 };
-const clear = (...annotations: string[]) => annotations.map(annotation => ({ annotation, isClear: true }));
-const comparison = {
-    species: [{ isClear: true }, { isClear: false }],
-    families: [{ isClear: false }],
-    annotations: {
-        // The first enzyme changes in two families
-        EC: [...clear("EC:1.1.1.1", "EC:1.1.1.1", "EC:2.7.7.6"), { annotation: "EC:3.2.1.1", isClear: false }],
-        GO: clear("GO:0005524", "GO:0005737", "GO:0006412"),
-        IPR: clear("IPR:IPR000001", "IPR:IPR000002", "IPR:IPR000003", "IPR:IPR000004"),
-        KEGG: clear("KEGG:map1")
-    }
-};
+const comparison = {};
 
 /** The page of a project with the given groups, each with its number of samples. */
 const openPage = async (groups: Record<string, number>, settings = {}) => {
@@ -71,7 +60,7 @@ describe("ChooseComparisonPage", () => {
         resetFakes();
     });
 
-    it("makes the report of two groups, and tells what changes clearly", async () => {
+    it("makes the report of two groups, and leads to it", async () => {
         const { page } = await openPage({ Healthy: 3, Ill: 4 });
         expect(page.text()).toContain("Gut: 7 samples in 2 groups.");
         expect(report(page).findAll(".report-panel__group").map(group => group.text()))
@@ -93,10 +82,7 @@ describe("ChooseComparisonPage", () => {
 
         expect(focused()).toBe("What we found");
         expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family");
-        expect(report(page).findAll("tr").map(row => row.findAll("th, td").map(cell => cell.text()))).toEqual([
-            ["Species", "1"], ["Families", "0"], ["Enzymes", "2"], ["GO terms", "3"], ["InterPro entries", "4"],
-            ["Pathways", "1"]
-        ]);
+        expect(report(page).get("a").attributes("href")).toBe("/overview");
         expect(button(page, "Make the report")).toBeUndefined();
     });
 
@@ -159,7 +145,6 @@ describe("ChooseComparisonPage", () => {
         await click(page, "Make the report");
         await answer(study);
         expect(report(page).text()).toContain("What we found");
-        expect(report(page).find("table").exists()).toBe(false);
 
         await boxes[5].setValue(false);
         await boxes[4].setValue(true);
@@ -169,7 +154,7 @@ describe("ChooseComparisonPage", () => {
         await click(page, "Make the report");
         await answer(comparison);
         expect(FakeWorker.started).toHaveLength(2);
-        expect(report(page).find("table").exists()).toBe(true);
+        expect(report(page).text()).toContain("What we found");
 
         for (const box of boxes.slice(0, 3)) {
             await box.setValue(false);

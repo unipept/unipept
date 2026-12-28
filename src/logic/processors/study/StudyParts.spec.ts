@@ -13,6 +13,7 @@ const study: Study = {
     ownPeptides: new Map(),
     animalsAndPlants: new Set([9606, 9604]),
     totals: row(100, 100, 100, 100),
+    measured: row(100, 100, 100, 100),
     microbes: row(50, 80, 100, 0)
 };
 

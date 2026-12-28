@@ -14,11 +14,20 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await report.getByRole('button', {name: 'Make the report'}).click();
     await expect(report.getByRole('heading', {name: 'What we found'})).toBeVisible({timeout: 120000});
-    await expect(report.getByRole('row', {name: /^Families [1-9]/})).toBeVisible();
 
-    await report.getByRole('link', {name: 'See what changed'}).click();
-    await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
+    await report.getByRole('link', {name: 'See the report'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/overview/);
     const answer = (title: string) => page.getByRole('heading', {name: title}).locator('+ p');
+    await expect(answer('Healthy compared with Ill')).toHaveText(/[1-9]\d* of the \d+ pathways changes? clearly\. .* of all microbes\./);
+    const bars = page.getByRole('img', {name: /^Healthy: /});
+    await expect(bars).toBeVisible();
+    // The whole card is a link, also its picture
+    await bars.click({force: true});
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
+
+    await page.getByRole('link', {name: 'Overview'}).click();
+    await page.getByRole('link', {name: 'What changed?'}).last().click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
     await expect(answer('What changed?')).toHaveText(/[1-9]\d* clear changes?: .* go(es)? (up|down)\..* names for the same proteins together\./);
     const changes = page.getByRole('table').last();
     await expect(changes.getByRole('heading', {name: 'How large is it?'})).toBeVisible();

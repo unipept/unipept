@@ -86,6 +86,17 @@ describe("analyseStudy", () => {
         expect(peptides.some(({ sequence }) => nearMisses.has(sequence))).toBe(false);
     });
 
+    it("tells how much was measured, also of peptides without a match", async () => {
+        mockStudyApi();
+
+        const { totals, measured } = await analyse({
+            samples: [...studySamples()].map(sample => new Map([...sample, ["NEVERMATCHED", 2], ["TINY", 4]]))
+        });
+
+        const unmatched = sum(madeUpStudy.nearMisses.map(({ amounts }) => amounts));
+        expect(sum([measured])).toBeCloseTo(sum([totals]) + unmatched + 2 * totals.length, 6);
+    });
+
     it("looks up the taxa of the matches and of the near misses", async () => {
         const { requests } = mockStudyApi();
 
