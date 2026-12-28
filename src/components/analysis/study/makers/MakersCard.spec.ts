@@ -90,6 +90,10 @@ describe("MakersCard", () => {
     it("opens the details of one pathway or microbe at a time", async () => {
         const { page } = await mount({});
         const details = () => page.findAll("tbody td[colspan]").map(text);
+        expect(openedDetails(page)).toEqual([]);
+        expect(details()).toEqual([]);
+
+        await toggleDetails(page, "Clear 1");
         expect(openedDetails(page)).toEqual(["Clear 1"]);
         expect(details()).toEqual(["About Clear 1"]);
 
