@@ -42,8 +42,8 @@
                         <button
                             type="button"
                             :class="['ui-link', { 'makers-card__species': kind === 'species' }]"
-                            :aria-pressed="chosen === id"
-                            @click="chosen = id"
+                            :aria-expanded="opened === id"
+                            @click="toggle(id)"
                         >
                             {{ shortName(name) }}
                         </button>
@@ -64,6 +64,16 @@
                     </th>
                 </tr>
             </thead>
+            <tbody v-if="openedMicrobe">
+                <tr>
+                    <td :colspan="width">
+                        <slot
+                            name="microbe"
+                            :microbe="openedMicrobe"
+                        />
+                    </td>
+                </tr>
+            </tbody>
             <tbody
                 v-for="{ pathway, parts } of table.rows"
                 :key="pathway.key"
@@ -73,8 +83,8 @@
                         <button
                             type="button"
                             class="ui-link"
-                            :aria-pressed="chosen === pathway.key"
-                            @click="chosen = pathway.key"
+                            :aria-expanded="opened === pathway.key"
+                            @click="toggle(pathway.key)"
                         >
                             {{ pathway.name }}
                         </button>
@@ -96,6 +106,15 @@
                         <share-change
                             :averages="pathway.averages"
                             :change="pathway.change"
+                        />
+                    </td>
+                </tr>
+                <tr v-if="opened === pathway.key">
+                    <td :colspan="width">
+                        <slot
+                            name="pathway"
+                            :pathway="pathway"
+                            :kind="kind"
                         />
                     </td>
                 </tr>
@@ -160,8 +179,12 @@ const props = defineProps<{
     families: ShownFamily[];
 }>();
 
-/** The pathway, or the species or family, that the user chose. */
-const chosen = defineModel<string | NcbiId>("chosen", { required: true });
+defineSlots<{
+    /** The details of a pathway, below its row. */
+    pathway: (props: { pathway: ShownPathway, kind: MicrobeKind }) => unknown;
+    /** The details of a species or family, below its name. */
+    microbe: (props: { microbe: ShownSpecies | ShownFamily }) => unknown;
+}>();
 
 const study = useStudyStore();
 
@@ -191,6 +214,13 @@ const shown = computed(() => showsAll.value ? all.value : all.value.slice(0, FIR
 const view = computed(() => `${rows.value} ${kind.value}`);
 
 const table = computed(() => makerRows(shown.value, kind.value, columns.value));
+/** The number of columns: the name, the microbes, the rest and the sum. */
+const width = computed(() => columns.value.length + (table.value.hasRest ? 3 : 2));
+
+/** The pathway, or the species or family, with its details open. */
+const opened = ref<string | NcbiId | undefined>(all.value[0]?.key);
+const openedMicrobe = computed(() => columns.value.find(({ id }) => id === opened.value));
+const toggle = (name: string | NcbiId) => opened.value = opened.value === name ? undefined : name;
 
 interface LegendItem {
     text: string;

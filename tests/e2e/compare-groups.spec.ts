@@ -50,9 +50,8 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(page.getByRole('img', {name: /, (not )?clear$/}).first()).toBeVisible();
     const pathway = page.getByRole('row').nth(1).getByRole('button');
     await pathway.click();
-    const chosen = page.getByRole('region', {name: 'Chosen pathway, species or family'});
-    await expect(chosen.getByRole('heading', {name: await pathway.innerText()})).toBeVisible();
-    await expect(chosen.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
+    await expect(pathway).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('row').nth(2).getByRole('heading', {name: 'Who makes it'})).toBeVisible();
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);

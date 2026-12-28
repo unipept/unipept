@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { h, nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import { click, text } from "../../../../../tests/unit/studyReport";
 import mountComponent, { choose, type Page } from "../../../../../tests/unit/mountComponent";
@@ -22,8 +22,10 @@ const pathways = (name: string, count: number) => Array.from({ length: count }, 
     makers: { species: new Map([1, 2, 7].map(id => [id, { microbe: id, pathway: name, averages: [0, id / 100] }])), family: new Map() }
 }));
 const mount = (props: object) => mountComponent(MakersCard, {
-    chosen: 1, pathways: pathways("Large", 12), clear: pathways("Clear", 9), species: microbes("Species", 7),
+    pathways: pathways("Large", 12), clear: pathways("Clear", 9), species: microbes("Species", 7),
     families: microbes("Family", 2), ...props
+}, {
+    pathway: ({ pathway }) => h("p", `About ${pathway.name}`), microbe: ({ microbe }) => h("p", `About ${microbe.name}`)
 });
 const rows = (page: Page) => page.findAll("tbody th").map(text);
 const buttons = (page: Page) => page.findAll("button").map(button => button.text());
@@ -85,13 +87,21 @@ describe("MakersCard", () => {
         expect(page.get(".report-card__footer").text()).not.toContain("These are");
     });
 
-    it("gives the pathway or the microbe that the user clicks on", async () => {
-        const { page, props } = await mount({ "onUpdate:chosen": (id: unknown) => props.chosen = id });
+    it("opens the details of one pathway or microbe at a time", async () => {
+        const { page } = await mount({});
+        const opened = () => page.findAll("table [aria-expanded=true]").map(text);
+        const details = () => page.findAll("tbody td[colspan]").map(text);
+        expect(opened()).toEqual(["Clear 1"]);
+        expect(details()).toEqual(["About Clear 1"]);
 
         await click(page, "Species 2");
-        expect(props.chosen).toBe(2);
+        expect(opened()).toEqual(["Species 2"]);
+        expect(details()).toEqual(["About Species 2"]);
         await click(page, "Clear 3");
-        expect(props.chosen).toBe("Clear 3");
-        expect(page.findAll("table [aria-pressed=true]").map(text)).toEqual(["Clear 3"]);
+        expect(opened()).toEqual(["Clear 3"]);
+        expect(details()).toEqual(["About Clear 3"]);
+        await click(page, "Clear 3");
+        expect(opened()).toEqual([]);
+        expect(details()).toEqual([]);
     });
 });
