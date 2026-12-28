@@ -8,14 +8,17 @@
                 <change-mark :more="change.main.change > 0" />
                 {{ timesText(...change.main.averages, groups) }}
             </template>
-            <template #note>
-                The test looks at the typical peptide, so that one large peptide cannot decide alone.
-                <template v-if="change.mostOf">Nearly all of the pathway {{ change.mostOf }} is this one enzyme here.</template>
+            <template
+                v-if="change.mostOf"
+                #note
+            >
+                Nearly all of the pathway {{ change.mostOf }} is this one enzyme here.
             </template>
         </detail-block>
         <chance-details
             :change="change.main"
             :tests="tests"
+            typical="peptide"
         >
             <template v-if="familyChanges">
                 The whole family is {{ sizeText(change.main.familyChange) }} too. A change inside such a family is less

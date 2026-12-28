@@ -102,8 +102,9 @@
         </div>
 
         <template #sure>
-            At least 1.5 times more or less, and too rare to be chance. Every page first says how large a change is. Open
-            the details to see how rare it is.
+            At least 1.5 times more or less, and too rare to be chance: Welch’s t-test gives a p-value of at most
+            {{ ERROR_RATE }}, after the correction of Benjamini and Hochberg for the number of tests. The averages must show
+            the change too. Open the details of a change to see its numbers.
         </template>
     </study-page>
 </template>
@@ -126,6 +127,7 @@ import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
 import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
 import { changesText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";

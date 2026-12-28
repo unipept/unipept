@@ -123,7 +123,7 @@ describe("WhichStepsPage", () => {
         expect(step(page)).toMatch(/\b9\.9\.9\.2$/);
         expect(pressed()).toEqual(["9.9.9.2"]);
         expect(text(chosen(page))).toContain("Syrup ↔ Caramel");
-        expect(text(chosen(page))).toMatch(/of the protein of all microbes: .* times more\. .*Measured with 11 peptides\. The p-value is /);
+        expect(text(chosen(page))).toMatch(/of the protein of all microbes: .* times more\. .*Measured with 11 peptides\. We test whether it changes more than 1\.2 times, .* It is [<\d]/);
         expect(text(chosen(page))).not.toContain("The picture shows this enzyme once");
 
         await page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.3"))!.trigger("click");
@@ -204,6 +204,15 @@ describe("WhichStepsPage", () => {
         expect(grown.classes("step-button--unsure")).toBe(false);
         expect(stepAnswer(page)).toBe("Yes, there is clearly more");
         expect(makers(page)[0].at(-1)).toBe("too little to test");
+    });
+
+    it("says so when a family changes too much itself to compare its enzymes", async () => {
+        const page = await openReport(WhichStepsPage, studyOf(
+            peptides(60, PRAUSNITZII, [2000, 2010, 1990, 2000, 1990, 2010]), peptides(60, HALLII, [100, 101, 99, 1000, 1010, 990]),
+            ...SUGARS.map(enzyme => peptides(5, HALLII, [100, 101, 99, 1000, 1010, 990], enzyme))
+        ));
+
+        expect(makers(page)[0].at(-1)).toBe("not compared: the family itself changes too much");
     });
 
     it("gives a step that only seems to change an open mark", async () => {

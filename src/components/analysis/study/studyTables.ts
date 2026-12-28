@@ -7,6 +7,7 @@ import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
+import { TESTED_TIMES } from "@/logic/processors/study/EnzymeShares";
 import { mainMicrobes, reasonText } from "@/logic/processors/study/ReasonWords";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 
@@ -19,7 +20,8 @@ export const numberCell = (value: number): string => `${Number(value.toPrecision
 const shareTitles = ({ firstGroup, secondGroup }: ComparedGroups, whole: string) =>
     [firstGroup, secondGroup].map(group => `Part of ${whole} in ${group!.name}`);
 
-const CHANGE_TITLES = ["Change (log2)", "p-value", "Corrected p-value"];
+const changeTitles = (compared: "sample" | "peptide", pValue = "p-value") =>
+    [`Change of the typical ${compared} (log2)`, pValue, "Corrected p-value"];
 /** Without a result there was too little to test. */
 const changeCells = (change?: Pick<AmountChange<unknown>, "change" | "pValue" | "correctedPValue">) =>
     change ? [change.change, change.pValue, change.correctedPValue].map(numberCell) : ["", "", ""];
@@ -32,7 +34,7 @@ export const taxaTable = (
     whole: string,
     names: ComparedGroups
 ): Table => [
-    ["Name", "Taxon ID", "Family", ...shareTitles(names, whole), ...CHANGE_TITLES, ...sampleNames(names)],
+    ["Name", "Taxon ID", "Family", ...shareTitles(names, whole), ...changeTitles("sample"), ...sampleNames(names)],
     ...taxa.map(({ name, id, familyName = "", averages, change, first, second }) => [
         name, `${id}`, familyName, ...averages.map(numberCell), ...changeCells(change), ...[...first, ...second].map(numberCell)
     ])
@@ -57,7 +59,7 @@ export const familyChangesTable = (families: ShownFamilyChanges[]): Table => [
 
 export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
     [
-        "Pathway", "Code", "Pathways with the same proteins", ...shareTitles(names, "all microbes"), ...CHANGE_TITLES, "Reason",
+        "Pathway", "Code", "Pathways with the same proteins", ...shareTitles(names, "all microbes"), ...changeTitles("sample"), "Reason",
         "Mostly by number of", "Mostly made by"
     ],
     ...reasons.map(reason => {
@@ -72,7 +74,7 @@ export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => str
 
 /** Every pathway with a row for all microbes together, and one for every species and family that makes a part of it. */
 export const makersTable = (pathways: ShownPathway[], nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
-    ["Pathway", "Code", "Made by", "Rank", ...shareTitles(names, "all microbes"), ...CHANGE_TITLES],
+    ["Pathway", "Code", "Made by", "Rank", ...shareTitles(names, "all microbes"), ...changeTitles("sample")],
     ...pathways.flatMap(({ name, key, averages, change, makers }) => [
         { maker: "All microbes", rank: "", averages, change },
         ...(["family", "species"] as const).flatMap(rank => [...makers[rank].values()]
@@ -82,7 +84,7 @@ export const makersTable = (pathways: ShownPathway[], nameOf: (id: NcbiId) => st
 ];
 
 export const stepsTable = (steps: ShownEnzyme[], nameOf: (enzyme: string) => string, names: ComparedGroups): Table => [
-    ["EC number", "Name", "Peptides", ...shareTitles(names, "all microbes"), ...CHANGE_TITLES, ...sampleNames(names)],
+    ["EC number", "Name", "Peptides", ...shareTitles(names, "all microbes"), ...changeTitles("sample", `p-value of more than ${TESTED_TIMES} times`), ...sampleNames(names)],
     ...steps.map(({ number, peptides, averages, change, first, second }) => [
         number, nameOf(number), `${peptides}`, ...averages.map(numberCell), ...changeCells(change),
         ...[...first, ...second].map(numberCell)
@@ -95,7 +97,7 @@ export function stepMakersTable(
 ): Table {
     const own = new Map(inFamilies.map(result => [result.family, result]));
     return [
-        ["Name", "Rank", ...shareTitles(names, "all microbes"), ...shareTitles(names, "the family itself"), ...CHANGE_TITLES],
+        ["Name", "Rank", ...shareTitles(names, "all microbes"), ...shareTitles(names, "the family itself"), ...changeTitles("peptide")],
         ...families.map(({ microbe, averages }) => {
             const result = own.get(microbe);
             return [

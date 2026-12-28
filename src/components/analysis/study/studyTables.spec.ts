@@ -19,8 +19,10 @@ const records = ([titles, ...rows]: Table) => rows.map(row => {
     expect(row).toHaveLength(titles.length);
     return Object.fromEntries(titles.map((title, i) => [title, row[i]]));
 });
-const TESTED = { "Change (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
-const UNTESTED = { "Change (log2)": "", "p-value": "", "Corrected p-value": "" };
+const TESTED = { "Change of the typical sample (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
+const UNTESTED = { "Change of the typical sample (log2)": "", "p-value": "", "Corrected p-value": "" };
+const TESTED_IN_FAMILY = { "Change of the typical peptide (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
+const UNTESTED_IN_FAMILY = { "Change of the typical peptide (log2)": "", "p-value": "", "Corrected p-value": "" };
 const OF_MICROBES = { "Part of all microbes in Healthy": "0.25", "Part of all microbes in Ill": "0.5" };
 const PER_SAMPLE = { "A (Healthy)": "0.25", "A (Ill)": "0.5" };
 
@@ -91,14 +93,15 @@ describe("the tables of a study", () => {
         } as unknown as ShownEnzyme;
 
         expect(records(stepsTable([enzyme], nameOf, names))).toEqual([{
-            "EC number": "1.1.1.1", Name: "Name of 1.1.1.1", Peptides: "12", ...OF_MICROBES, ...TESTED, ...PER_SAMPLE
+            "EC number": "1.1.1.1", Name: "Name of 1.1.1.1", Peptides: "12", ...OF_MICROBES, ...PER_SAMPLE,
+            "Change of the typical sample (log2)": "1", "p-value of more than 1.2 times": "0.01", "Corrected p-value": "0.02"
         }]);
         const own = (first: string, second: string) =>
             ({ "Part of the family itself in Healthy": first, "Part of the family itself in Ill": second });
         expect(records(stepMakersTable(enzyme, nameOf, names))).toEqual([
-            { Name: "Name of 8", Rank: "family", ...OF_MICROBES, ...own("0.1", "0.2"), ...TESTED },
-            { Name: "Name of 9", Rank: "family", ...OF_MICROBES, ...own("", ""), ...UNTESTED },
-            { Name: "Name of 7", Rank: "species", ...OF_MICROBES, ...own("", ""), ...UNTESTED }
+            { Name: "Name of 8", Rank: "family", ...OF_MICROBES, ...own("0.1", "0.2"), ...TESTED_IN_FAMILY },
+            { Name: "Name of 9", Rank: "family", ...OF_MICROBES, ...own("", ""), ...UNTESTED_IN_FAMILY },
+            { Name: "Name of 7", Rank: "species", ...OF_MICROBES, ...own("", ""), ...UNTESTED_IN_FAMILY }
         ]);
     });
 });

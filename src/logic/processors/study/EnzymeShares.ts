@@ -38,8 +38,8 @@ export interface EnzymeShare extends SampleShares {
     inFamilies: EnzymeOfFamily[];
 }
 
-/** A change that is smaller does not count. It is a logarithm. */
-const MARGIN = Math.log2(1.2);
+/** The test is whether an enzyme changes more than this. */
+export const TESTED_TIMES = 1.2;
 
 interface EnzymeSharesInput {
     community: MicrobePathways;
@@ -64,7 +64,7 @@ export function enzymeShares({ community, changes, peptides, first, second }: En
     );
     const amounts = new Map([...holders].map(([enzyme, own]) =>
         [enzyme, addUp(own[0].peptide.amounts.length, own.map(({ peptide }) => peptide.amounts))]));
-    const tested = new Map(comparison.changes(amounts, MARGIN).map(({ key, ...change }) => [key, change]));
+    const tested = new Map(comparison.changes(amounts, Math.log2(TESTED_TIMES)).map(({ key, ...change }) => [key, change]));
     const inFamilies = d3.group(withFamilyShares(changes, peptides, first, second), ({ annotation }) => annotation);
 
     return [...holders].map(([key, own]): EnzymeShare => {
