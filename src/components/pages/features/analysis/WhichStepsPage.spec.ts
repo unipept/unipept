@@ -370,7 +370,7 @@ describe("WhichStepsPage", () => {
         expect(answer(small)).toContain("The groups are too small to tell which changes are clear.");
         expect(facts(small)).toEqual(["Sugar for later: 11% → 14%"]);
         expect(small.find(".study-page__sure").exists()).toBe(false);
-        expect(small.get(".report-card").text()).not.toMatch(/clear/);
+        expect(small.text()).toContain("The groups are too small to test");
     });
 
     it("says so when there are too few enzymes", async () => {
