@@ -1,24 +1,44 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Study } from "./StudyAnalysis";
 
-/** The share that a species or family has of every compared sample. */
-export interface TaxonPart {
-    id: NcbiId;
+/** The share that something has of a total, in every compared sample. */
+export interface SampleShares {
     first: number[];
     second: number[];
     /** The average of each group. */
     averages: [number, number];
 }
 
+/** The share that a species, or a taxon of another rank, has of every compared sample. */
+export interface TaxonPart extends SampleShares {
+    id: NcbiId;
+}
+
 export interface StudyParts {
     /** The microbes, as a share of all microbes, the largest one first. */
     species: TaxonPart[];
     families: TaxonPart[];
+    otherRanks: Record<OtherRank, TaxonPart[]>;
     /** What is no microbe, as a share of the whole sample. */
     animalsAndPlants: { species: TaxonPart[], families: TaxonPart[] };
     /** The microbes together, as a share of the whole sample. Its id is 0. */
     microbes: TaxonPart;
+}
+
+/**
+ * The share of the amounts in the totals. It is 0 in a sample without a total.
+ *
+ * @param first the places of the samples of the first group in both lists
+ */
+export function sampleShares(
+    amounts: ArrayLike<number>, totals: ArrayLike<number>, first: number[], second: number[]
+): SampleShares {
+    const [ofFirst, ofSecond] = [first, second].map(samples =>
+        samples.map(sample => totals[sample] > 0 ? amounts[sample] / totals[sample] : 0));
+    return { first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
 }
 
 /**
@@ -27,12 +47,8 @@ export interface StudyParts {
  * @param first the places of the samples of the first group in the study
  */
 export function studyParts(study: Study, first: number[], second: number[]): StudyParts {
-    const partOf = (id: NcbiId, amounts: Float64Array, totals: Float64Array): TaxonPart => {
-        const shares = (samples: number[]) =>
-            samples.map(sample => totals[sample] > 0 ? amounts[sample] / totals[sample] : 0);
-        const [ofFirst, ofSecond] = [shares(first), shares(second)];
-        return { id, first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
-    };
+    const partOf = (id: NcbiId, amounts: Float64Array, totals: Float64Array): TaxonPart =>
+        ({ id, ...sampleShares(amounts, totals, first, second) });
     const partsOf = (rows: Map<NcbiId, Float64Array>, areMicrobes: boolean) => [...rows]
         .filter(([id]) => study.animalsAndPlants.has(id) !== areMicrobes)
         .map(([id, amounts]) => partOf(id, amounts, areMicrobes ? study.microbes : study.totals))
@@ -42,6 +58,8 @@ export function studyParts(study: Study, first: number[], second: number[]): Stu
     return {
         species: partsOf(study.species, true),
         families: partsOf(study.families, true),
+        otherRanks: Object.fromEntries(OTHER_RANKS.map(rank =>
+            [rank, partsOf(study.otherRanks[rank], true)])) as StudyParts["otherRanks"],
         animalsAndPlants: { species: partsOf(study.species, false), families: partsOf(study.families, false) },
         microbes: partOf(0, study.microbes, study.totals)
     };

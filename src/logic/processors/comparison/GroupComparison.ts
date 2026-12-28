@@ -6,7 +6,7 @@ import type { TestResult } from "./Statistics";
 /** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
 const MIN_CHANGE = Math.log2(1.5);
 /** At most this share of the changes that pass the test is expected to be there by chance. */
-const ERROR_RATE = 0.05;
+export const ERROR_RATE = 0.05;
 /** Added to every amount, because nothing has no logarithm. */
 const SMALL_AMOUNT = 0.5;
 

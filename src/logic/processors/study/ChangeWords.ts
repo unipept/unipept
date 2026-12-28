@@ -12,6 +12,9 @@ export function shareText(share: number): string {
     return share < SMALLEST_SHARE ? "<0.01%" : `${twoDigits(100 * share)}%`;
 }
 
+/** "F. prausnitzii" for "Faecalibacterium prausnitzii". Names of another form, such as "Prevotella sp. 1", stay whole. */
+export const shortName = (species: string): string => species.replace(/^([A-Z])[a-z]+ (?=[a-z-]+$)/, "$1. ");
+
 /** How much more or less there is in the second group, for example "1.5 times more" or "only in Healthy". */
 export function timesText(first: number, second: number, [firstGroup, secondGroup]: [string, string]): string {
     if (first === 0 && second === 0) {
@@ -36,6 +39,14 @@ export function sizeText(change: number): string {
     // From 1.5 times on, a change can be clear. So what is just below it is not written as 1.5
     const isJustTooSmall = times >= 1.45 && times < 1.495;
     return `${Number(times.toFixed(isJustTooSmall ? 2 : 1))} times ${direction}`;
+}
+
+/** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
+export function gainText([first, second]: [number, number]): string {
+    if (second > first) {
+        return first === 0 ? "is new" : "gains most";
+    }
+    return second === 0 ? "disappears" : second < first / 5 ? "almost disappears" : "loses most";
 }
 
 /** What a species can really be, given the number of peptides that match no other species in UniProtKB. */

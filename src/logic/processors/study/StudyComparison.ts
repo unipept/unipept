@@ -1,6 +1,8 @@
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import GroupComparison from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Study } from "./StudyAnalysis";
 
 export interface StudyComparisonInput {
@@ -16,6 +18,8 @@ export interface StudyComparison {
     families: AmountChange<NcbiId>[];
     /** How much a family changes next to the family in the middle, or next to the other one of two families. */
     familiesNextToMiddle: AmountChange<NcbiId>[];
+    /** The same for the other ranks. Every rank is a list of tests of its own. */
+    otherRanks: Record<OtherRank, { changes: AmountChange<NcbiId>[], nextToMiddle: AmountChange<NcbiId>[] }>;
     /** How much the annotations change, compared with the family that has them. */
     annotations: Record<"EC" | "GO" | "IPR", AnnotationChange[]>;
 }
@@ -39,6 +43,10 @@ export function compareStudy({ study, first, second }: StudyComparisonInput): St
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
         familiesNextToMiddle: ofMicrobes?.changesNextToMiddle(families) ?? [],
+        otherRanks: Object.fromEntries(OTHER_RANKS.map(rank => [rank, {
+            changes: ofMicrobes?.changes(study.otherRanks[rank]) ?? [],
+            nextToMiddle: ofMicrobes?.changesNextToMiddle(study.otherRanks[rank]) ?? []
+        }])) as StudyComparison["otherRanks"],
         annotations: { EC: beyondFamily("EC:"), GO: beyondFamily("GO:"), IPR: beyondFamily("IPR:") }
     };
 }
