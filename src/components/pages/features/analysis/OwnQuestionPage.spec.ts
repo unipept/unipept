@@ -6,9 +6,8 @@ import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
 import type { Page } from "../../../../../tests/unit/mountComponent";
-import mountComponent from "../../../../../tests/unit/mountComponent";
 import {
-    BACTEROIDACEAE, click, fakeNames, HALLII, HUMAN, openReport, peptides, PRAUSNITZII, studyOf, text
+    BACTEROIDACEAE, click, fakeNames, HALLII, HUMAN, openPage, openReport, peptides, PRAUSNITZII, studyOf, text
 } from "../../../../../tests/unit/studyReport";
 import useStudyStore from "@/store/StudyStore";
 import OwnQuestionPage from "./OwnQuestionPage.vue";
@@ -40,7 +39,7 @@ const card = (page: Page) => page.get("[aria-label='The answer']");
 const headline = (page: Page) => text(card(page).get("h2"));
 const listed = (page: Page) => page.findAll("[aria-labelledby=your-questions] li button")
     .map(button => [text(button), button.attributes("aria-pressed")]);
-const limits = (page: Page) => page.findAll("[aria-labelledby=stricter] dl > div")
+const limits = (page: Page) => page.findAll(".question-limits > div")
     .map(row => [text(row.get("dt")), text(row.get("dd"))]);
 
 const select = (page: Page, label: string) =>
@@ -75,7 +74,7 @@ describe("OwnQuestionPage", () => {
         const page = await openReport(OwnQuestionPage, study());
 
         expect(text(card(page))).toBe("Your answer appears here.");
-        expect(text(page.get("[aria-labelledby=your-questions]"))).toBe("Your questionsNone yet.");
+        expect(page.find("[aria-labelledby=your-questions]").exists()).toBe(false);
         expect(limits(page)).toEqual([
             ["1 question", "1 in 20 studies"], ["2 questions", "1 in 40 studies"], ["3 questions", "1 in 60 studies"],
             ["all 6 enzymes at once", "1 in 60 studies"]
@@ -195,8 +194,7 @@ describe("OwnQuestionPage", () => {
         await page.findAll("[aria-labelledby=your-questions] li button")[2].trigger("click");
         expect(limits(page)[3]).toEqual(["4 questions (you now)", "1 in 80 studies"]);
 
-        const { wrapper: later } = await mountComponent(OwnQuestionPage);
-        await flushPromises();
+        const { wrapper: later } = await openPage(OwnQuestionPage);
         expect(later.findAll("[aria-labelledby=your-questions] li")).toHaveLength(4);
         // The form has the question that was shown last
         expect(later.findAll("form button").map(text).slice(0, 3))
@@ -204,6 +202,7 @@ describe("OwnQuestionPage", () => {
 
         await click(page, "Clear my questions");
         expect(text(card(page))).toBe("Your answer appears here.");
+        expect(page.find("[aria-labelledby=your-questions]").exists()).toBe(false);
     });
 
     it("forgets the questions about other groups", async () => {
@@ -224,7 +223,7 @@ describe("OwnQuestionPage", () => {
 
         expect(text(page.get(".study-page__answer"))).toContain("three samples");
         expect(page.find("form").exists()).toBe(false);
-        expect(page.find(".asked-questions").exists()).toBe(false);
+        expect(page.find(".question-limits").exists()).toBe(false);
     });
 
     it("says so when there is nothing to ask about", async () => {

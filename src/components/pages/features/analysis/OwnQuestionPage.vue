@@ -27,14 +27,12 @@
                     :answer="answers.find(({ question }) => question === asked.shown)"
                     :groups="[study.firstGroup!.name, study.secondGroup!.name]"
                 />
+                <asked-questions
+                    v-if="answers.length > 0"
+                    :answers="answers"
+                />
+                <question-limits :asked="answers.length" />
             </template>
-        </template>
-
-        <template
-            v-if="familyCount > 0 && !isLoading"
-            #aside
-        >
-            <asked-questions :answers="answers" />
         </template>
 
         <template
@@ -53,6 +51,7 @@ import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import AnswerCard from "@/components/analysis/study/question/AnswerCard.vue";
 import AskedQuestions from "@/components/analysis/study/question/AskedQuestions.vue";
 import QuestionForm from "@/components/analysis/study/question/QuestionForm.vue";
+import QuestionLimits from "@/components/analysis/study/question/QuestionLimits.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import useStudyQuestions from "@/composables/study/useStudyQuestions";
 import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
