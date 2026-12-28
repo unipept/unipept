@@ -7,6 +7,8 @@ export const TOO_SMALL_TEXT =
 /** Below this p-value, only that it is smaller is given. */
 const SMALLEST_P_VALUE = 1e-4;
 const SMALLEST_SHARE = 1e-4;
+/** A smaller change is written as "about the same". It is a logarithm. */
+const SMALLEST_CHANGE = Math.log2(1.05);
 
 /** A share as a percentage with two digits that matter, for example 46%, 2.7% or 0.41%. */
 export function shareText(share: number): string {
@@ -66,13 +68,27 @@ export function identityText(ownPeptides: number): string {
         : "Cannot be told apart from a close relative";
 }
 
-/** Whether a change is clear. There is no result when there is too little to test. */
-export function verdictText(result?: { isClear: boolean }): string {
+/**
+ * Whether a change is clear.
+ *
+ * @param result there is none when there is too little to test
+ * @param averages those of both groups, when they are beside this text. They can go the other way than the typical sample
+ */
+export function verdictText(result?: { change: number, isClear: boolean }, averages?: [number, number]): string {
     if (!result) {
         return "too little to test";
     }
-    return result.isClear ? "clear" : "not clear";
+    if (result.isClear) {
+        return "clear";
+    }
+    return averages && isOpposite(result.change, Math.log2(averages[1] / averages[0]))
+        ? "not clear: the samples do not agree"
+        : "not clear";
 }
+
+/** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */
+const isOpposite = (one: number, other: number): boolean =>
+    one * other < 0 && Math.min(Math.abs(one), Math.abs(other)) >= SMALLEST_CHANGE;
 
 /** A number with its name, for a list. */
 export interface Fact {
