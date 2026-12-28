@@ -213,6 +213,9 @@ describe("WhoIsTherePage", () => {
 
     it("tells more about the species that the user chooses", async () => {
         const page = await openReport(study);
+        expect(openedDetails(page)).toEqual([]);
+
+        await toggleDetails(page, "Faecalibacterium prausnitzii");
         expect(openedDetails(page)).toEqual(["Faecalibacterium prausnitzii"]);
         expect(text(details(page))).toContain("200 peptides match only this species.");
         expect(text(details(page))).toContain("We tested 3 species at once.");
@@ -332,6 +335,7 @@ describe("WhoIsTherePage", () => {
         expect(text(small.get(".study-page__answer"))).toBe(
             "2 species and 2 families. The groups are too small to tell which changes are clear.");
         expect(rows(small, "microbes")[0][1]).toBe("10% → 90%9 times more");
+        await toggleDetails(small, "Faecalibacterium prausnitzii");
         expect(text(details(small))).toContain("We cannot tell. That needs at least three samples in each group.");
     });
 
@@ -341,6 +345,7 @@ describe("WhoIsTherePage", () => {
         }));
 
         expect(rows(page, "microbes")[1][1]).toBe("0.11% → 0%only in Healthy, too little to test");
+        await toggleDetails(page, "Faecalibacterium prausnitzii");
         expect(text(details(page))).toContain("We tested 1 species at once.");
         await toggleDetails(page, "Anaerobutyricum hallii");
         expect(text(details(page))).toContain("There is too little of it in both groups to tell.");
