@@ -14,6 +14,10 @@
         </template>
 
         <pathways-missing />
+        <left-out-families
+            v-if="!isLoading"
+            :families="leftOut"
+        />
         <template v-if="proteins.length > 0">
             <p
                 v-if="isLoading"
@@ -47,6 +51,7 @@ import { computed } from "vue";
 import ChangesCard from "@/components/analysis/study/changed/ChangesCard.vue";
 import { changesTable } from "@/components/analysis/study/changed/changesTable";
 import FamilyBalance from "@/components/analysis/study/changed/FamilyBalance.vue";
+import LeftOutFamilies from "@/components/analysis/study/changed/LeftOutFamilies.vue";
 import type { ShownChange, ShownMakers } from "@/components/analysis/study/changed/ShownChange";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
@@ -69,7 +74,7 @@ const proteins = computed(() => study.comparison?.proteins ?? []);
 const annotations = computed(() => proteins.value.flatMap(({ functions }) => functions));
 
 const taxa = useTaxonNames(() => [...new Set([
-    ...proteins.value.map(({ family }) => family),
+    ...[...proteins.value, ...study.comparison?.familiesLeftOut ?? []].map(({ family }) => family),
     ...annotations.value.flatMap(({ makers: { first, second } }) => [first, second])
 ])].filter(id => id !== undefined));
 const functions = useFunctionNames(() => [...new Set(
@@ -125,6 +130,9 @@ const facts = computed((): StudyFact[] => {
 
 const families = computed(() =>
     changesPerFamily(proteins.value).map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
+
+const leftOut = computed(() => study.comparison?.familiesLeftOut.map(({ family, change }) =>
+    ({ name: taxa.nameOf(family), change })) ?? []);
 
 const tests = computed(() => Object.fromEntries(
     ANNOTATION_KINDS.map(kind => [kind, study.comparison!.annotations[kind].length])

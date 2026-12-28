@@ -18,7 +18,7 @@ export const numberCell = (value: number): string => `${Number(value.toPrecision
 const shareTitles = ({ firstGroup, secondGroup }: ComparedGroups, whole: string) =>
     [firstGroup, secondGroup].map(group => `Part of ${whole} in ${group!.name}`);
 
-const CHANGE_TITLES = ["Change (log2)", "p-value", "Corrected p-value"];
+const CHANGE_TITLES = ["Change of the typical sample (log2)", "p-value", "Corrected p-value"];
 /** Without a result there was too little to test. */
 const changeCells = (change?: Pick<AmountChange<unknown>, "change" | "pValue" | "correctedPValue">) =>
     change ? [change.change, change.pValue, change.correctedPValue].map(numberCell) : ["", "", ""];

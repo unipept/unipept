@@ -1,5 +1,8 @@
 <template>
-    <detail-block :title="title">
+    <detail-block
+        :title="title"
+        :facts="change ? [{ name: 'The typical sample', value: sizeText(change.change) }] : []"
+    >
         <template #answer>
             <change-mark
                 v-if="change?.isClear"
@@ -26,7 +29,7 @@ import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
-import { shareText, timesText } from "@/logic/processors/study/ChangeWords";
+import { shareText, sizeText, timesText } from "@/logic/processors/study/ChangeWords";
 import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 

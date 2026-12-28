@@ -13,7 +13,7 @@
             {{ times }}<span
                 v-if="study.canTest"
                 :class="{ 'd-sr-only': change?.isClear }"
-            >, {{ verdictText(change) }}</span>
+            >, {{ verdictText(change, averages) }}</span>
         </span>
     </span>
 </template>
