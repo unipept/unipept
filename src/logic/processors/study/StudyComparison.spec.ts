@@ -36,6 +36,17 @@ describe("compareStudy", () => {
         expect(species.filter(({ isClear }) => isClear).map(({ key }) => key)).toEqual([166486, 821]);
     });
 
+    it("finds what changes at the other ranks, for each rank apart", () => {
+        const { families, familiesNextToMiddle, otherRanks: { genus, phylum } } = compareStudy({
+            // These are the numbers of the families, so that the answers are known
+            study: { ...study, otherRanks: { ...study.otherRanks, genus: study.families } }, first: [0, 1, 2], second: [3, 4, 5]
+        });
+
+        expect(genus).toEqual({ changes: families, nextToMiddle: familiesNextToMiddle });
+        expect(phylum.changes.map(({ key }) => key).sort((a, b) => a - b)).toEqual([976, 1239]);
+        expect(phylum.nextToMiddle).toHaveLength(2);
+    });
+
     it("compares microbes as a share of all microbes, without animals and plants", () => {
         const input = { first: [0, 1, 2], second: [3, 4, 5] };
         const withoutFamily = { ...study, families: new Map([...study.families].filter(([id]) => id !== 815)) };
@@ -59,6 +70,7 @@ describe("compareStudy", () => {
         const comparison = compareStudy({ study: { ...study, microbes }, first: [0, 1, 2], second: [3, 4, 5] });
 
         expect(comparison).toMatchObject({ species: [], families: [], familiesNextToMiddle: [] });
+        expect(comparison.otherRanks.phylum).toEqual({ changes: [], nextToMiddle: [] });
         expect(comparison.annotations.EC).not.toEqual([]);
     });
 

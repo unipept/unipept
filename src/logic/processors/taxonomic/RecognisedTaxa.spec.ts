@@ -108,6 +108,12 @@ describe("RecognisedTaxa", () => {
             expect(recognised(peptides(100, 1)).isRecognisedFamily(100)).toBe(false);
         });
 
+        it("tells which recognised families a peptide can come from", () => {
+            const taxa = recognised([...peptides(5, 1, 3), ...peptides(5, 4, 7), ...peptides(4, 5)]);
+
+            expect(taxa.recognisedFamilies([1, 3, 4, 5, NOT_IN_ONTOLOGY])).toEqual(new Set([100, 101]));
+        });
+
         it("needs a tenth of the peptides of the largest family in the same phylum", () => {
             // The near misses make species 4 and 5 stand-ins, so their peptides have no recognised species
             const small = [...peptides(6, 4), ...peptides(6, 5)];

@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
+import TaxonRanks from "@/logic/ontology/taxonomic/TaxonRanks";
+import { rankAmounts } from "./RankAmounts";
+
+const FIRMICUTES = 1239, CLOSTRIDIA = 186801, EUBACTERIALES = 186802, LACHNO = 186803, OSCILLO = 216572;
+const BACTEROIDOTA = 976, BACTEROIDACEAE = 815, BACTEROIDES = 816, HOMINIDAE = 9604;
+const taxon = (id: number, ranks: Record<string, number>) => ({
+    id, lineage: Object.values(NcbiRank).map(rank => ranks[rank] ?? 0)
+});
+const clostridia = { order: EUBACTERIALES, class: CLOSTRIDIA, phylum: FIRMICUTES };
+const taxa = [
+    taxon(817, { species: 817, genus: BACTEROIDES, family: BACTEROIDACEAE, phylum: BACTEROIDOTA }),
+    taxon(820, { species: 820, genus: BACTEROIDES, family: BACTEROIDACEAE, phylum: BACTEROIDOTA }),
+    taxon(166486, { species: 166486, genus: 841, family: LACHNO, ...clostridia }),
+    taxon(OSCILLO, { family: OSCILLO, ...clostridia }),
+    taxon(9606, { species: 9606, genus: 9605, family: HOMINIDAE, order: 9443, class: 40674, phylum: 7711, kingdom: 33208 })
+];
+const ranks = new TaxonRanks(taxa);
+const none = new Map<number, Float64Array>();
+const peptide = (families: number[], ...amounts: number[]) => ({ families: new Set(families), amounts: Float64Array.from(amounts) });
+
+describe("rankAmounts", () => {
+    it("adds up the species of every rank", () => {
+        const species = new Map([
+            [817, Float64Array.of(1, 2)], [820, Float64Array.of(10, 20)], [166486, Float64Array.of(5, 0)]
+        ]);
+
+        expect(rankAmounts(ranks, taxa, species, [])).toEqual({
+            genus: new Map([[BACTEROIDES, Float64Array.of(11, 22)], [841, Float64Array.of(5, 0)]]),
+            // The first two species have no order and no class
+            order: new Map([[EUBACTERIALES, Float64Array.of(5, 0)]]),
+            class: new Map([[CLOSTRIDIA, Float64Array.of(5, 0)]]),
+            phylum: new Map([[BACTEROIDOTA, Float64Array.of(11, 22)], [FIRMICUTES, Float64Array.of(5, 0)]])
+        });
+    });
+
+    it("counts a peptide without a species where all its families are together", () => {
+        const { genus, order, phylum } = rankAmounts(ranks, taxa, none, [
+            peptide([LACHNO, OSCILLO], 3, 4), peptide([OSCILLO], 10, 10), peptide([LACHNO], 0, 0), peptide([LACHNO, BACTEROIDACEAE], 100, 100), peptide([], 7, 7)
+        ]);
+
+        expect(genus.size).toBe(0);
+        expect(order).toEqual(new Map([[EUBACTERIALES, Float64Array.of(13, 14)]]));
+        expect(phylum).toEqual(new Map([[FIRMICUTES, Float64Array.of(13, 14)]]));
+    });
+
+    it("leaves out animals and plants, and what they share with microbes", () => {
+        const result = rankAmounts(ranks, taxa, new Map([[9606, Float64Array.of(5)]]), [
+            peptide([HOMINIDAE], 1), peptide([HOMINIDAE, LACHNO], 1)
+        ]);
+
+        expect(Object.values(result).map(rows => rows.size)).toEqual([0, 0, 0, 0]);
+    });
+
+    it("leaves the amounts of the species as they are", () => {
+        const species = new Map([[817, Float64Array.of(1)], [820, Float64Array.of(10)]]);
+
+        rankAmounts(ranks, taxa, species, []);
+
+        expect([...species.values()]).toEqual([Float64Array.of(1), Float64Array.of(10)]);
+    });
+});
