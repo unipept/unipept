@@ -1,6 +1,6 @@
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import GroupComparison from "@/logic/processors/comparison/GroupComparison";
-import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import type { AmountChange, AnnotationChange, FamilyChange } from "@/logic/processors/comparison/GroupComparison";
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
@@ -34,6 +34,8 @@ export interface StudyComparison {
     organisms: Record<AmountRank, AmountChange<NcbiId>[]>;
     /** How much the annotations of the microbes change, compared with the family that has them. */
     annotations: Record<AnnotationKind, AnnotationChange[]>;
+    /** The families that change too much themselves to compare their annotations, the one with the most protein first. */
+    familiesLeftOut: FamilyChange[];
     /** The annotations that change clearly, with those of the same proteins together. */
     proteins: ProteinChange[];
     /** Why the pathways of all microbes together change. */
@@ -71,6 +73,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         }])) as StudyComparison["otherRanks"],
         organisms: mapRanks(organismRows(study), rows => comparison.changes(rows)),
         annotations,
+        familiesLeftOut: comparison.familiesThatChangeMost(peptides),
         proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
         pathways: pathwayReasons({ study, pathways, first, second, amountsPerSpecies })
     };

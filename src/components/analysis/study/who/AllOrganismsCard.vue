@@ -257,7 +257,7 @@ const sharesOf = ({ averages }: OrganismNode["extra"]) => averages.map(shareText
 const tooltipText = ({ extra }: { extra?: OrganismNode["extra"] }) => {
     const groups: [string, string] = [study.firstGroup!.name, study.secondGroup!.name];
     // Only the domains have no test
-    const verdict = extra!.rank === "domain" || extra!.rank === "root" ? "" : `, ${verdictText(extra!.change)}`;
+    const verdict = extra!.rank === "domain" || extra!.rank === "root" ? "" : `, ${verdictText(extra!.change, extra!.averages)}`;
     return `${extra!.rank === "root" ? "" : `${extra!.rank}, `}${sharesOf(extra!)} of the whole sample<br/>`
         + timesText(...extra!.averages, groups) + verdict;
 };

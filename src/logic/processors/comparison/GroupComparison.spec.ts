@@ -1,3 +1,4 @@
+import * as d3 from "d3";
 import { describe, expect, it } from "vitest";
 import GroupComparison from "./GroupComparison";
 import type { FamilyPeptide } from "./GroupComparison";
@@ -43,6 +44,21 @@ describe("GroupComparison.changes", () => {
         expect(change.pValue).toBeCloseTo(pValue, 3);
         expect(change.change).toBeGreaterThan(1);
         expect(change.isClear).toBe(isClear);
+    });
+
+    it("needs an average share that changes at least half as much", () => {
+        // Nine samples of the first group have less than the second group, and the tenth decides the average
+        const compareWith = (largest: number) => new GroupComparison(
+            Array(20).fill(10_000), d3.range(10), d3.range(10, 20)
+        ).changes([["row", [20, 21, 19, 22, 20, 18, 21, 20, 19, largest, 60, 61, 59, 62, 58, 60, 61, 59, 60, 60]]])[0];
+
+        expect(compareWith(150).isClear).toBe(true);
+        for (const largest of [250, 450]) {
+            const change = compareWith(largest);
+            expect(change.change).toBeGreaterThan(1);
+            expect(change.correctedPValue).toBeLessThan(0.05);
+            expect(change.isClear).toBe(false);
+        }
     });
 
     it("adds half a spectrum to every amount, in a sample of average size", () => {
@@ -130,8 +146,8 @@ describe("GroupComparison.beyondFamily", () => {
         });
         return { family: FAMILY, annotations, amounts };
     });
-    const compare = (peptides: FamilyPeptide[]) =>
-        new GroupComparison(Array(8).fill(10_000), [0, 1, 2, 3], [4, 5, 6, 7]).beyondFamily(peptides);
+    const comparison = new GroupComparison(Array(8).fill(10_000), [0, 1, 2, 3], [4, 5, 6, 7]);
+    const compare = (peptides: FamilyPeptide[]) => comparison.beyondFamily(peptides);
 
     it.each([0.5, 1, 5])("does not report an enzyme that follows its family, with %f times as much", family => {
         const [change, ...others] = compare(familyWith({ family }));
@@ -150,7 +166,7 @@ describe("GroupComparison.beyondFamily", () => {
 
     it("does not let one large peptide decide", () => {
         const peptides = familyWith({});
-        peptides[0].amounts = [20, 21, 20, 21, 10_000, 10_100, 10_000, 10_100];
+        peptides[0].amounts = [20, 21, 20, 21, 4000, 4100, 4000, 4100];
         expect(compare(peptides)[0].isClear).toBe(false);
     });
 
@@ -189,6 +205,17 @@ describe("GroupComparison.beyondFamily", () => {
         expect(compareWith(200).isClear).toBe(false);
     });
 
+    it("needs the average share of the family to change at least half as much", () => {
+        // In one sample of the first group, a peptide without the enzyme is hardly there. So the enzyme is most of the family
+        const compareWith = (sizeOfOther: number) => {
+            const peptides = familyWith({ enzyme: 3 });
+            peptides[69].amounts = [sizeOfOther, sizeOfOther, sizeOfOther, 0, sizeOfOther, sizeOfOther, sizeOfOther, sizeOfOther];
+            return compare(peptides)[0];
+        };
+        expect(compareWith(1000)).toMatchObject({ change: compareWith(100_000).change, isClear: true });
+        expect(compareWith(100_000).isClear).toBe(false);
+    });
+
     it("needs a lower p-value when there is more to compare", () => {
         const peptides = familyWith({ enzyme: 3 });
         for (const peptide of peptides.slice(0, 10)) {
@@ -217,15 +244,39 @@ describe("GroupComparison.beyondFamily", () => {
     it.each([
         { inGroup: "first", samples: [0, 1, 2, 3] }, { inGroup: "second", samples: [4, 5, 6, 7] }
     ])("leaves out a family that is almost absent in the $inGroup group", ({ samples }) => {
+        // There are 20 of the family in the other group, so that it does not change more than 5 times
         const compareWith = (average: number) => compare(familyWith({}).map((peptide, i) => ({
             ...peptide,
-            // Only the last peptide is there, in one of the samples
-            amounts: Array.from(peptide.amounts, (amount, sample) =>
-                !samples.includes(sample) ? amount : i === 69 && sample === samples[0] ? 4 * average : 0)
+            // Only the last peptide is there
+            amounts: Array.from(peptide.amounts, (_, sample) =>
+                !samples.includes(sample) ? i < 10 ? 2 : 0.01 : i === 69 ? average : 0)
         })));
         expect(compareWith(0)).toEqual([]);
         expect(compareWith(4.9)).toEqual([]);
         expect(compareWith(5)).toHaveLength(1);
+    });
+
+    it("leaves out a family that itself changes more than 5 times, and names it", () => {
+        const compareWith = (family: number) => {
+            const peptides = [...familyWith({ enzyme: 3 }).map(peptide => ({ ...peptide, family: 541000 })), ...familyWith({ family })];
+            return {
+                compared: new Set(compare(peptides).map(change => change.family)),
+                leftOut: comparison.familiesThatChangeMost(peptides).map(({ family, change }) => [family, change.toFixed(1)])
+            };
+        };
+        expect(compareWith(4.9)).toEqual({ compared: new Set([541000, FAMILY]), leftOut: [] });
+        expect(compareWith(5.2)).toEqual({ compared: new Set([541000]), leftOut: [[FAMILY, "2.4"]] });
+        expect(compareWith(0.19)).toEqual({ compared: new Set([541000]), leftOut: [[FAMILY, "-2.4"]] });
+    });
+
+    it("names the left out families with enough peptides, also when they are only in one group, the largest first", () => {
+        const small = familyWith({ family: 0 }), large = familyWith({ family: 100 }).map(peptide => ({ ...peptide, family: 541000 }));
+        const unseen = { family: FAMILY, annotations: [], amounts: Array(8).fill(0) };
+
+        expect(comparison.familiesThatChangeMost([...small.slice(0, 50), ...large]).map(({ family }) => family))
+            .toEqual([541000, FAMILY]);
+        expect(comparison.familiesThatChangeMost([...small.slice(0, 49), unseen, ...large]).map(({ family }) => family))
+            .toEqual([541000]);
     });
 
     it("measures the change without the peptides that are hardly seen", () => {

@@ -62,7 +62,7 @@ const studyOf = (...all: StudyPeptide[][]): Study => {
         peptides: rows, nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([PRAUSNITZII, HALLII].map(id => [id, sumOf(rows.filter(({ species }) => species[0] === id))])),
         families: new Map([OSCILLO, LACHNO].map(id => [id, sumOf(rows.filter(({ family }) => family === id))])),
-        totals, microbes: totals
+        totals, measured: totals, microbes: totals
     };
 };
 
@@ -102,6 +102,9 @@ const changes = (page: Page) => page.findAll(".changes-card__table tbody").map(b
 });
 const details = (page: Page) => page.findAll(".detail-columns").map(text);
 
+/** What the page says about the families that it does not compare. */
+const notCompared = (page: Page) => page.findAll(".ui-callout").map(text).filter(line => line.startsWith("Not compared:"));
+
 describe("WhatChangedPage", () => {
     beforeEach(() => {
         setActivePinia(createPinia());
@@ -120,6 +123,24 @@ describe("WhatChangedPage", () => {
             vi.spyOn(ontology, update).mockImplementation(async codes => codes.filter(code => FUNCTIONS[code]).forEach(code =>
                 (ontology[definitions] as Map<string, unknown>).set(code, { code, name: FUNCTIONS[code], namespace: "" })));
         }
+    });
+
+    const disappearing = (id: number, second = 0) => {
+        TAXA[id] = `Family ${id}`;
+        return peptides(60, id, [], [100, 101, 99, second, second, second]);
+    };
+
+    it("names a family that changes too much to compare, also when nothing else changes", async () => {
+        const rest = "A family that changes more than 5 times itself has too little protein left in one of the groups.";
+        const page = await openReport(studyOf(disappearing(1)));
+        expect(answer(page)).toContain("No clear changes.");
+        expect(notCompared(page)).toEqual([`Not compared: Family 1 (more than 10 times less). ${rest}`]);
+    });
+
+    it("names the largest five of the families that change too much", async () => {
+        const page = await openReport(studyOf(...[1, 2, 3, 4, 5, 6, 7].map(id => disappearing(id, id / 100))));
+        expect(notCompared(page)[0])
+            .toMatch(/^Not compared: Family 7 .*, Family 3 \(more than 10 times less\) and 2 other families\. /);
     });
 
     it("answers how many proteins change, and shows each on one line", async () => {

@@ -17,8 +17,8 @@ const records = ([titles, ...rows]: Table) => rows.map(row => {
     expect(row).toHaveLength(titles.length);
     return Object.fromEntries(titles.map((title, i) => [title, row[i]]));
 });
-const TESTED = { "Change (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
-const UNTESTED = { "Change (log2)": "", "p-value": "", "Corrected p-value": "" };
+const TESTED = { "Change of the typical sample (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
+const UNTESTED = { "Change of the typical sample (log2)": "", "p-value": "", "Corrected p-value": "" };
 const OF_MICROBES = { "Part of all microbes in Healthy": "0.25", "Part of all microbes in Ill": "0.5" };
 const PER_SAMPLE = { "A (Healthy)": "0.25", "A (Ill)": "0.5" };
 
