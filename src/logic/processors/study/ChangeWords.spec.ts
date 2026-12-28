@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceText, correctionText, identityText, partText, reasonChanceText, shareText, sizeText, timesText, verdictText
+    chanceText, correctionText, identityText, marginChanceText, partText, reasonChanceText, shareText, sizeText, timesText,
+    verdictText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -58,6 +59,13 @@ describe("correctionText", () => {
 describe("reasonChanceText", () => {
     it("tells how rare a difference between two equal reasons is", () => {
         expect(reasonChanceText(0.0056)).toBe("If both reasons were equally large, a difference like this would come up "
+            + "in about 1 of 180 studies (p\u00a0=\u00a00.0056).");
+    });
+});
+
+describe("marginChanceText", () => {
+    it("tells how rare a difference is when the real one is small", () => {
+        expect(marginChanceText(0.0056)).toBe("If the real difference were 1.2 times, a difference like this would come up "
             + "in about 1 of 180 studies (p\u00a0=\u00a00.0056).");
     });
 });

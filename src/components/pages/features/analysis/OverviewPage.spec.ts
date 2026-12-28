@@ -60,6 +60,7 @@ describe("OverviewPage", () => {
                 + "the other one, it is both at once.", "/mpa/result/study/why"],
             ["Who does what?", "F. prausnitzii makes 100% of what was added. A. hallii made 100% of what was lost.",
                 "/mpa/result/study/makers"],
+            ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"],
             ["Who is there?", "2 species and 2 families. F. prausnitzii gains most, A. hallii loses most.",
                 "/mpa/result/study/who"]
         ]);
@@ -85,6 +86,15 @@ describe("OverviewPage", () => {
         expect(cells("Who does what?").map(([name]) => name)).toEqual(["Sugar for later", "Energy from food"]);
         expect(card(page, "Who does what?").findAll("[role=img]").map(discs => discs.attributes("aria-label")))
             .toEqual(["1.2% → 30%, clear", "15% → 4.1%, clear"]);
+        const pathway = card(page, "Which steps change?").get(".small-pathway");
+        expect(pathway.findAll(".small-pathway__step--clear")).toHaveLength(3);
+        expect(pathway.findAll(".small-pathway__more")).toHaveLength(3);
+        // Two bars with one part for each of the steps
+        expect(pathway.findAll("rect[fill]").map(bar => bar.attributes("fill"))).toEqual(Array(6).fill("var(--ui-taxon-1)"));
+        // The upper bars are for the healthy people
+        const [upper, lower] = pathway.findAll("rect[fill]").map(bar => Number(bar.attributes("width")));
+        expect(lower).toBe(154);
+        expect(upper / lower).toBeCloseTo(0.04, 2);
         expect(card(page, "Who is there?").findAll("[role=img]").map(bar => bar.attributes("aria-label"))).toEqual([
             "Healthy: Faecalibacterium prausnitzii 22%, Anaerobutyricum hallii 78%",
             "Ill: Faecalibacterium prausnitzii 79%, Anaerobutyricum hallii 21%"
@@ -123,6 +133,14 @@ describe("OverviewPage", () => {
             + "100% of the protein in Healthy and 100% in Ill.");
     });
 
+    it("has no picture of a pathway of which most enzymes have no place", async () => {
+        const enzymes = [1, 2, 3].map(i => peptides(5, HALLII, EQUAL, `EC:7.7.7.${i}`));
+        const page = await openReport(OverviewPage, studyOf(peptides(60, HALLII, EQUAL), ...enzymes));
+
+        expect(cardAnswer(page, "Which steps change?")).toBe("Vitamins: None of its 1 steps changes clearly.");
+        expect(card(page, "Which steps change?").find("svg").exists()).toBe(false);
+    });
+
     it("tells which family gains most when no species is known", async () => {
         const page = await openReport(OverviewPage, studyOf(
             peptides(60, BACTEROIDACEAE, MORE), peptides(60, HALLII, LESS).map(peptide => ({ ...peptide, species: [] }))
@@ -130,6 +148,7 @@ describe("OverviewPage", () => {
 
         expect(page.find(".study-page__answer em").exists()).toBe(false);
         expect(answer(page)).toBe("Bacteroidaceae gains most, from 25% to 75% of all microbes.");
+        expect(cardAnswer(page, "Which steps change?")).toBe("There are too few enzymes.");
         expect(cardAnswer(page, "Who is there?"))
             .toBe("No species and 2 families. Bacteroidaceae gains most, Lachnospiraceae loses most.");
         expect(card(page, "Who is there?").find("li").exists()).toBe(false);
@@ -155,6 +174,7 @@ describe("OverviewPage", () => {
         expect(page.get(".ui-callout").text()).toContain("The pathways could not be loaded");
         expect(cardAnswer(page, "Why did it change?")).toBe("The pathways could not be loaded.");
         expect(cardAnswer(page, "Who does what?")).toBe("The pathways could not be loaded.");
+        expect(cardAnswer(page, "Which steps change?")).toBe("The steps could not be loaded.");
 
         pathwayPilot.failing = false;
         await click(page, "Try again");

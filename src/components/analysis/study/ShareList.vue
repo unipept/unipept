@@ -1,10 +1,20 @@
 <template>
     <ul class="share-list">
         <li
-            v-for="{ id, name, isSpecies, averages, change } of items.slice(0, ROWS)"
+            v-for="{ id, name, isSpecies, color, averages, change } of items.slice(0, ROWS)"
             :key="id"
         >
-            <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+            <span
+                v-if="color"
+                class="share-list__color"
+                :style="{ background: color }"
+            />
+            <component
+                :is="isSpecies ? 'em' : 'span'"
+                class="share-list__name"
+            >
+                {{ name }}
+            </component>
             <span class="share-list__shares">
                 <change-mark
                     v-if="change?.isClear"
@@ -32,6 +42,8 @@ defineProps<{
         id: string | number;
         name: string;
         isSpecies?: boolean;
+        /** Its colour in the pictures of the page. */
+        color?: string;
         averages: [number, number];
         change?: { change: number, isClear: boolean };
     }[];
@@ -58,6 +70,19 @@ const ROWS = 5;
     border-top: 1px solid var(--ui-border);
     font-size: 14px;
     line-height: 19px;
+}
+
+.share-list__color {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-right: -4px;
+    border-radius: 3px;
+}
+
+.share-list__name {
+    flex: 1;
+    min-width: 0;
 }
 
 .share-list__shares {

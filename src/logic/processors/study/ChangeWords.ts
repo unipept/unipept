@@ -99,6 +99,12 @@ export function reasonChanceText(pValue: number): string {
         + `${studiesText(pValue)} (${pValueText(pValue)}).`;
 }
 
+/** How often chance gives a difference that is at least this large, when what is really there differs 1.2 times. */
+export function marginChanceText(pValue: number): string {
+    return "If the real difference were 1.2 times, a difference like this would come up "
+        + `${studiesText(pValue)} (${pValueText(pValue)}).`;
+}
+
 /** A part of a change of the share, for example "+1.8 of every 100 proteins". */
 export function partText(part: number): string {
     if (Math.abs(part) < SMALLEST_SHARE) {
@@ -126,7 +132,7 @@ function studiesText(pValue: number): string {
 }
 
 /** On one line, and with more digits when the value is so close to the limit of 0.05 that it would look the same. */
-function pValueText(pValue: number): string {
+export function pValueText(pValue: number): string {
     if (pValue < SMALLEST_P_VALUE) {
         return `p\u00a0<\u00a0${SMALLEST_P_VALUE}`;
     }

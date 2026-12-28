@@ -214,7 +214,7 @@ const pinInPlace = (element: Element) => {
 
 /* The controls in a row of their own: the first on the left, a filter that grows, and the icon buttons on the right. */
 .report-card__head--stacked {
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: stretch;
 }
 

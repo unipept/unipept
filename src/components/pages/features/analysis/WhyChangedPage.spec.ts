@@ -78,7 +78,7 @@ const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pi
 const answerComparison = async (pathways: PathwayReasons) => {
     const comparison: StudyComparison = {
         species: [], families: [], familiesNextToMiddle: [], annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
-        proteins: [], pathways, makers: { pathways: [], species: [], families: [] }
+        proteins: [], pathways, makers: { pathways: [], species: [], families: [] }, enzymes: []
     };
     FakeWorker.started.at(-1)!.answer(comparison);
     await flushPromises();

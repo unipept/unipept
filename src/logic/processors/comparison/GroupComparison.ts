@@ -99,10 +99,11 @@ export default class GroupComparison {
      * species and the annotations in separate calls, because the number of rows decides which changes are clear.
      *
      * @param rows for everything to compare its amount in each sample
+     * @param margin a change that is not larger does not count. It is a logarithm
      * @returns the changes, the most certain one first
      */
-    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
-        return judge(this.levels(rows).map(({ levels, ...row }) => ({ ...row, ...this.test(levels) })));
+    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>, margin = 0): AmountChange<K>[] {
+        return judge(this.levels(rows).map(({ levels, ...row }) => ({ ...row, ...this.test(levels, margin) })));
     }
 
     /**
@@ -202,8 +203,8 @@ export default class GroupComparison {
         return result;
     }
 
-    private test(values: number[]): TestResult {
-        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length));
+    private test(values: number[], margin = 0): TestResult {
+        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length), margin);
     }
 
     /** The average of each group. */

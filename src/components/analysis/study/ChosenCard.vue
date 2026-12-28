@@ -8,6 +8,7 @@
         <div>
             <p class="ui-label">{{ kind }}</p>
             <h2 :class="{ 'chosen-card__species': kind === 'species' }">{{ name }}</h2>
+            <slot name="about" />
         </div>
 
         <div class="chosen-card__amount">
@@ -28,7 +29,7 @@
         <div class="chosen-card__chance">
             <h3>Can it be chance?</h3>
             <template v-if="change">
-                <p>{{ chanceText(change.pValue) }}</p>
+                <p>{{ explain(change.pValue) }}</p>
                 <p>{{ correctionText(tests, change.correctedPValue) }}</p>
                 <p v-if="!change.isClear && change.correctedPValue <= 0.05">
                     It is not clear, because it is less than 1.5 times more or less.
@@ -50,8 +51,9 @@ import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
 /** More about what the user chose in the cards of a page: its share in every sample, and whether it changes clearly. */
-const props = defineProps<{
-    kind: "species" | "family" | "pathway";
+const props = withDefaults(defineProps<{
+    /** The label above the name, such as "species". A species is in italics. */
+    kind: string;
     name: string;
     shares: SampleShares;
     /** The result of the test. Not there when there is too little of it, or when the groups are too small. */
@@ -59,7 +61,12 @@ const props = defineProps<{
     /** What was tested together with it, for example "4 species". */
     tests: string;
     label: string;
-}>();
+    /** Says in words what the p-value means. */
+    explain?: (pValue: number) => string;
+}>(), {
+    change: undefined,
+    explain: chanceText
+});
 
 const study = useStudyStore();
 

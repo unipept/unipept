@@ -54,6 +54,18 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(chosen.getByRole('heading', {name: await pathway.innerText()})).toBeVisible();
     await expect(chosen.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
 
+    await page.getByRole('link', {name: 'Which steps change?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/steps/);
+    await expect(answer('Which steps change?')).toHaveText(/ of the protein of all microbes, .* of its \d+ steps changes? clearly\./);
+    const step = page.getByRole('button', {name: /^\d+\.\d+\.\d+\.\d+/, pressed: false}).first();
+    const enzyme = (await step.innerText()).split('\n')[0];
+    await step.click();
+    const chosenStep = page.getByRole('region', {name: 'Chosen step'});
+    await expect(chosenStep.getByText(`Step ${enzyme}`)).toBeVisible();
+    await expect(chosenStep.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
+    await page.getByRole('button', {name: 'KEGG map', exact: true}).click();
+    await expect(page.locator('.kegg-map img')).toBeVisible();
+
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
     await expect(answer('Who is there?')).toHaveText(/[1-9]\d* species and [1-9]\d* famil(y|ies)\..* of all microbes\./);

@@ -4,6 +4,8 @@ import type { AmountChange, AnnotationChange } from "@/logic/processors/comparis
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
+import { enzymeShares } from "./EnzymeShares";
+import type { EnzymeShare } from "./EnzymeShares";
 import { microbePathways } from "./MicrobePathways";
 import { pathwayMakers } from "./PathwayMakers";
 import type { PathwayMakers } from "./PathwayMakers";
@@ -36,6 +38,8 @@ export interface StudyComparison {
     pathways: PathwayReasons;
     /** Who makes the pathways. */
     makers: PathwayMakers;
+    /** The enzymes of all microbes together. */
+    enzymes: EnzymeShare[];
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -67,6 +71,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         annotations,
         proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
         pathways: community ? pathwayReasons(community, first, second) : { tested: 0, reasons: [] },
-        makers: community ? pathwayMakers(community) : { pathways: [], species: [], families: [] }
+        makers: community ? pathwayMakers(community) : { pathways: [], species: [], families: [] },
+        enzymes: community ? enzymeShares({ community, changes: annotations.EC, peptides, first, second }) : []
     };
 }

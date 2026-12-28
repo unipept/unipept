@@ -62,6 +62,27 @@
                 />
             </overview-card>
             <overview-card
+                title="Which steps change?"
+                icon="mdi-transit-connection-variant"
+                page="mpaStudySteps"
+            >
+                <template #answer>
+                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
+                    <template v-else-if="study.lacksPathways || steps.hasFailed.value">The steps could not be loaded.</template>
+                    <template v-else-if="!steps.pathway.value">There are too few enzymes.</template>
+                    <template v-else-if="steps.graph.value">
+                        {{ steps.pathway.value.name }}{{ steps.steps.value.length > 0 ? `: ${steps.stepsText.value}` : "." }}
+                    </template>
+                </template>
+                <small-pathway
+                    v-if="stepsDrawing && !taxa.isLoading.value"
+                    :drawing="stepsDrawing"
+                    :enzymes="steps.enzymes.value"
+                    :kind="steps.kind.value"
+                    :colors="taxonColors(steps.kind.value === 'species' ? species : families)"
+                />
+            </overview-card>
+            <overview-card
                 title="Who is there?"
                 icon="mdi-bacteria-outline"
                 page="mpaStudyWho"
@@ -97,11 +118,15 @@ import GroupSpecies from "@/components/analysis/study/overview/GroupSpecies.vue"
 import OverviewCard from "@/components/analysis/study/overview/OverviewCard.vue";
 import PathwayMakers from "@/components/analysis/study/overview/PathwayMakers.vue";
 import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue";
+import SmallPathway from "@/components/analysis/study/overview/SmallPathway.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
+import { taxonColors } from "@/components/analysis/study/taxonColors";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
+import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
+import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
 import { changesText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import { reasonsSummary } from "@/logic/processors/study/ReasonWords";
@@ -125,6 +150,12 @@ const title = computed(() => study.firstGroup && study.secondGroup
 const taxa = useStudyTaxa();
 const { species, families, growth, loss } = taxa;
 const makers = useStudyMakers();
+const steps = useStudySteps();
+/** A picture that is much wider than high, for the shape of a card. */
+const STEPS_SIZE = { width: 1250, height: 420 };
+const stepsDrawing = computed(() => steps.graph.value && steps.places.value.isEnough
+    ? drawPathway(steps.graph.value, steps.enzymes.value, STEPS_SIZE)
+    : undefined);
 const largest = computed(() => growth.value ?? loss.value);
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
