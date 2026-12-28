@@ -27,6 +27,13 @@ describe("ControlPager", () => {
         expect(next.attributes()).toHaveProperty("disabled");
     });
 
+    it("can name what the rows are, also in its buttons", async () => {
+        const { page } = await mountComponent(ControlPager, { modelValue: 1, total: 12, size: 5, rows: "species" });
+
+        expect(page.get(".control-pager__range").text()).toBe("1–5 of 12 species");
+        expect(page.findAll("button").map(button => button.attributes("aria-label"))).toEqual(["Previous species", "Next species"]);
+    });
+
     it("formats large numbers", async () => {
         expect((await mountPager(2, 10000)).range()).toMatch(/^6–10 of 10\s000$/);
     });

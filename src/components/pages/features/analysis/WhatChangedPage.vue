@@ -1,16 +1,15 @@
 <template>
-    <study-page title="What changed?">
+    <study-page
+        title="What changed?"
+        :facts="facts"
+    >
         <template #answer>
             <template v-if="!study.canTest">
-                The groups are too small to tell which changes are clear. That needs at least three samples in each group.
+                {{ TOO_SMALL_TEXT }}
             </template>
             <template v-else-if="proteins.length === 0">
                 <strong>No clear changes.</strong> That does not mean that nothing changes. With few samples, or samples
                 that differ a lot, most changes stay hidden.
-            </template>
-            <template v-else>
-                <strong>{{ plural(proteins.length, "clear change", "clear changes") }}: {{ directionText }}.</strong>
-                {{ doubledText }} {{ namesText }}
             </template>
         </template>
 
@@ -42,7 +41,7 @@
                     :changes="changes"
                     :tests="tests"
                     :groups="groups"
-                    :save="save"
+                    :table="() => changesTable(changes, groups)"
                 />
             </template>
         </template>
@@ -64,14 +63,15 @@ import ChangesCard from "@/components/analysis/study/changed/ChangesCard.vue";
 import { changesTable } from "@/components/analysis/study/changed/changesTable";
 import FamilyBalance from "@/components/analysis/study/changed/FamilyBalance.vue";
 import type { ShownChange, ShownMakers } from "@/components/analysis/study/changed/ShownChange";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
-import useCsvDownload, { tableFileName } from "@/composables/useCsvDownload";
-import type { TableFormat } from "@/composables/useCsvDownload";
+import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
-import { ANNOTATION_KINDS } from "@/logic/processors/study/ProteinChanges";
+import { changeSize } from "@/logic/processors/study/StudyParts";
+import { ANNOTATION_KINDS, changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind, Makers } from "@/logic/processors/study/ProteinChanges";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -79,7 +79,6 @@ import useStudyStore from "@/store/StudyStore";
 /** Which functions there is more or less of, compared with the family that has them. */
 
 const study = useStudyStore();
-const { download } = useCsvDownload();
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
 const annotations = computed(() => proteins.value.flatMap(({ functions }) => functions));
@@ -118,7 +117,6 @@ const makersOf = ({ first, second, isUnknown }: Makers): ShownMakers => {
     return known.length > 0 ? known : "several";
 };
 
-const sizeOf = ({ main: { averages: [first, second] } }: ShownChange) => Math.abs(second - first);
 const changes = computed(() => proteins.value
     .map((change): ShownChange => {
         const main = mainFunction(change, functions.definitionOf);
@@ -134,36 +132,26 @@ const changes = computed(() => proteins.value
             makers: makersOf(main.makers)
         };
     })
-    .sort((a, b) => sizeOf(b) - sizeOf(a)));
+    .sort((a, b) => changeSize(b.main) - changeSize(a.main)));
 
-const doubledText = computed(() => {
-    if (isLoading.value || changes.value.length < 2) {
-        return "";
-    }
-    const doubled = changes.value.filter(({ main: { averages: [first, second] } }) =>
-        Math.max(first, second) >= 2 * Math.min(first, second)).length;
-    const count = doubled === 0 ? "None" : doubled === changes.value.length ? "All" : formatNumber(doubled);
-    return `${count} of them ${doubled < 2 ? "is" : "are"} 2 times or more.`;
+const facts = computed((): StudyFact[] => {
+    const up = proteins.value.filter(({ isMore }) => isMore).length;
+    const large = proteins.value.filter(change => {
+        const [first, second] = mainFunction(change, functions.definitionOf).averages;
+        return Math.max(first, second) >= 2 * Math.min(first, second);
+    }).length;
+    return proteins.value.length === 0 ? [] : [
+        { title: "Clear changes", value: formatNumber(proteins.value.length) },
+        { title: "Go up", value: formatNumber(up), isMore: true },
+        { title: "Go down", value: formatNumber(proteins.value.length - up), isMore: false },
+        ...isLoading.value ? [] : [{ title: "2 times or more", value: formatNumber(large) }]
+    ];
 });
 
-const namesText = computed(() => annotations.value.length === proteins.value.length ? ""
-    : "One protein often has several names. "
-    + `We put the ${formatNumber(annotations.value.length)} names for the same proteins together.`);
-
-const families = computed(() => d3
-    .rollups(
-        proteins.value,
-        all => ({ less: all.filter(({ isMore }) => !isMore).length, more: all.filter(({ isMore }) => isMore).length }),
-        ({ family }) => family
-    )
-    .map(([id, counts]) => ({ id, name: taxa.nameOf(id), ...counts }))
-    .sort((a, b) => b.less + b.more - a.less - a.more));
+const families = computed(() =>
+    changesPerFamily(proteins.value).map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
 
 const tests = computed(() => Object.fromEntries(
     ANNOTATION_KINDS.map(kind => [kind, study.comparison!.annotations[kind].length])
 ) as Record<AnnotationKind, number>);
-
-const save = (format: TableFormat) => download(
-    changesTable(changes.value, groups.value), tableFileName("unipept_changes_table", format), format.separator
-);
 </script>

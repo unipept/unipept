@@ -1,5 +1,9 @@
 import { formatNumber } from "@/logic/utils/Formatting";
 
+/** The answer of a page that needs a test. */
+export const TOO_SMALL_TEXT =
+    "The groups are too small to tell which changes are clear. That needs at least three samples in each group.";
+
 /** Below this p-value, only that it is smaller is given. */
 const SMALLEST_P_VALUE = 1e-4;
 const SMALLEST_SHARE = 1e-4;
@@ -70,36 +74,46 @@ export function verdictText(result?: { isClear: boolean }): string {
     return result.isClear ? "clear" : "not clear";
 }
 
-/** How often chance alone gives a difference that is at least this large. */
-export function chanceText(pValue: number): string {
-    return `By chance alone, a difference like this comes up ${studiesText(pValue)} (${pValueText(pValue)}).`;
+/** A number with its name, for a list. */
+export interface Fact {
+    name: string;
+    value: string;
 }
 
-/** The p-value after the correction for the number of tests, with the limit that a clear change must pass. */
-export function correctionText(tests: string, correctedPValue: number): string {
-    return `We tested ${tests} at once. Corrected for that, ${pValueText(correctedPValue)}. Clear means at most 0.05.`;
-}
+/**
+ * The numbers behind the answer to the question whether something can be chance.
+ *
+ * @param cause what gives a difference that is at least this large, in so many studies
+ */
+export const chanceFacts = (pValue: number, cause = "Chance alone gives this in"): Fact[] =>
+    [{ name: cause, value: studiesText(pValue) }, { name: "p-value", value: pValueText(pValue) }];
 
+/** The p-value after the correction for everything that was tested together, for example "4 species". */
+export const correctedFact = (correctedPValue: number, tests: string): Fact =>
+    ({ name: `Corrected for ${tests}`, value: pValueText(correctedPValue) });
+
+
+/** In how many studies something happens that has this chance. */
 function studiesText(pValue: number): string {
     if (pValue < SMALLEST_P_VALUE) {
-        return `in fewer than 1 of ${formatNumber(1 / SMALLEST_P_VALUE)} studies`;
+        return `fewer than 1 of ${formatNumber(1 / SMALLEST_P_VALUE)} studies`;
     }
     if (pValue >= 0.995) {
-        return "in nearly every study";
+        return "nearly every study";
     }
     if (pValue >= 0.095) {
-        return `in about ${Math.round(100 * pValue)} of 100 studies`;
+        return `about ${Math.round(100 * pValue)} of 100 studies`;
     }
-    return `in about 1 of ${formatNumber(Number((1 / pValue).toPrecision(2)))} studies`;
+    return `about 1 of ${formatNumber(Number((1 / pValue).toPrecision(2)))} studies`;
 }
 
-/** On one line, and with more digits when the value is so close to the limit of 0.05 that it would look the same. */
+/** With more digits when the value is so close to the limit of 0.05 that it would look the same. */
 function pValueText(pValue: number): string {
     if (pValue < SMALLEST_P_VALUE) {
-        return `p\u00a0<\u00a0${SMALLEST_P_VALUE}`;
+        return `<\u00a0${SMALLEST_P_VALUE}`;
     }
     const isAtLimit = pValue !== 0.05 && Number(pValue.toPrecision(2)) === 0.05;
-    return `p\u00a0=\u00a0${isAtLimit ? Number(pValue.toFixed(4)) : twoDigits(pValue)}`;
+    return isAtLimit ? `${Number(pValue.toFixed(4))}` : twoDigits(pValue);
 }
 
 function twoDigits(value: number): string {
