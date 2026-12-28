@@ -42,11 +42,14 @@ describe("HowAlikePage", () => {
     it("compares the samples of the same group with those of different groups", async () => {
         const page = await openReport(HowAlikePage, study());
 
-        expect(answer(page)).toBe("The groups differ more than the samples within a group.");
-        expect(facts(page))
-            .toEqual(["Difference between the groups: 16% in species", "Difference within a group: 3% in species"]);
+        expect(answer(page))
+            .toBe("The groups differ more than the samples within a group in species, but in pathways this can be chance.");
+        expect(facts(page)).toEqual([
+            "Difference in species: 16% between the groups, 3.1% within a group",
+            "Difference in pathways: 0% between the groups, 0% within a group"
+        ]);
         expect(lanes(page))
-            .toEqual(["Same group: 6 pairs, middle value 3%", "Different groups: 9 pairs, middle value 16%"]);
+            .toEqual(["Same group: 6 pairs, middle value 3.1%", "Different groups: 9 pairs, middle value 16%"]);
         expect(page.findAll(".pair-lanes__axis span").map(text)).toEqual(["0%", "25%", "50%"]);
         expect(text(page.get(".study-page__sure"))).toContain("whether the groups differ, not how");
     });
@@ -55,7 +58,7 @@ describe("HowAlikePage", () => {
         const page = await openReport(HowAlikePage, study());
 
         const dots = page.get(".pair-lanes [role=img]").findAll(".pair-lanes__dot");
-        expect(dots.map(dot => dot.attributes("title"))).toContain("Healthy 1 (Healthy) and Healthy 3 (Healthy): 6% different");
+        expect(dots.map(dot => dot.attributes("title"))).toContain("Healthy 1 (Healthy) and Healthy 3 (Healthy): 6.3% different");
         // Four pairs differ as much, and two pairs differ twice as much
         const places = dots.map(dot => (dot.element as HTMLElement).style).map(({ left, marginTop }) => [left, marginTop]);
         expect(new Set(places.map(([left]) => Math.round(parseFloat(left)))).size).toBe(2);
@@ -98,7 +101,7 @@ describe("HowAlikePage", () => {
             .toEqual(["Healthy 1", "Healthy 2", "Healthy 3", "Ill 1", "Ill 2", "Ill 3"]);
         expect(page.findAll("thead .group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, false, false, true, true, true]);
-        expect(cells(page)[0]).toEqual(["", "3%", "6%", "16%", "13%", "9%"]);
+        expect(cells(page)[0]).toEqual(["", "3.1%", "6.3%", "16%", "13%", "9.4%"]);
         // The same in both directions
         const all = cells(page);
         expect(all[0].map((_, i) => all.map(row => row[i]))).toEqual(all);
@@ -112,9 +115,9 @@ describe("HowAlikePage", () => {
 
         await click(page, "By pathways");
         await vi.waitFor(() => expect(cells(page)[0]).toEqual(["", "0%", "0%", "0%", "0%", "0%"]));
-        expect(answer(page)).toBe("We cannot tell whether the groups differ: this can be chance.");
-        expect(facts(page))
-            .toEqual(["Difference between the groups: 0% in pathways", "Difference within a group: 0% in pathways"]);
+        // The answer is about both
+        expect(answer(page)).toContain("in species, but in pathways this can be chance.");
+        expect(facts(page)).toHaveLength(2);
         await toggleDetails(page, "the effect of the groups");
         expect(page.text()).toContain("We compare the pathways of all 6 samples.");
         expect(page.text()).toContain("0% between the groups");
@@ -126,7 +129,7 @@ describe("HowAlikePage", () => {
             SUGARS.flatMap(enzyme => peptides(1, HALLII, EQUAL, enzyme)).map(peptide => ({ ...peptide, species: [], family: 0 }))
         ));
 
-        expect(facts(page)[0]).toBe("Difference between the groups: 0% in pathways");
+        expect(facts(page)[0]).toBe("Difference in pathways: 0% between the groups, 0% within a group");
         expect(page.findAll("button").map(text)).not.toContain("By species");
     });
 
@@ -135,7 +138,8 @@ describe("HowAlikePage", () => {
         const page = await openReport(HowAlikePage, study());
 
         expect(page.text()).toContain("The pathways could not be loaded");
-        expect(facts(page)[0]).toBe("Difference between the groups: 16% in species");
+        expect(answer(page)).toBe("The groups differ more than the samples within a group in species.");
+        expect(facts(page)).toEqual(["Difference in species: 16% between the groups, 3.1% within a group"]);
         expect(page.findAll("button").map(text)).not.toContain("By pathways");
     });
 

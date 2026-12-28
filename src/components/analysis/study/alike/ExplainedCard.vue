@@ -88,7 +88,7 @@ const parts = computed(() => {
 
 const methodText = computed(() => {
     const { distances, ways, tried } = props.differences;
-    const start = `We compare the ${props.by} of all ${distances.length} samples.`;
+    const start = `This is PERMANOVA on Bray-Curtis distances. We compare the ${props.by} of all ${distances.length} samples.`;
     if (tried === 0) {
         return `${start} The usual way is to divide the samples in two in all possible ways, and to count how often the `
             + `groups explain as much. With three samples in each group there are only ${ways} ways, so the rarest result `

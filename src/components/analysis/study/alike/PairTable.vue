@@ -58,7 +58,7 @@
                                 class="pair-table__cell"
                                 :style="{ '--part': `${Math.round(80 * distance / largest)}%` }"
                                 :title="`${names[i]} and ${names[j]}`"
-                            >{{ percentText(distance) }}</span>
+                            >{{ shareText(distance) }}</span>
                         </td>
                     </tr>
                 </tbody>
@@ -78,7 +78,7 @@ import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import { pairsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
-import { percentText } from "@/logic/processors/study/ChangeWords";
+import { shareText } from "@/logic/processors/study/ChangeWords";
 import type { StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import useStudyStore from "@/store/StudyStore";
 

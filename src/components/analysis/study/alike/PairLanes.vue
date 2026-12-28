@@ -16,7 +16,7 @@
                 <div
                     class="pair-lanes__lane"
                     role="img"
-                    :aria-label="`${title}: ${count}, middle value ${percentText(middle)}`"
+                    :aria-label="`${title}: ${count}, middle value ${shareText(middle)}`"
                 >
                     <span class="pair-lanes__line" />
                     <span
@@ -31,13 +31,13 @@
                         :style="{ left: `${100 * middle / end}%` }"
                     />
                 </div>
-                <strong>{{ percentText(middle) }}</strong>
+                <strong>{{ shareText(middle) }}</strong>
             </template>
             <div
                 class="pair-lanes__axis"
                 aria-hidden="true"
             >
-                <span>0%{{ small ? " different" : "" }}</span>
+                <span>0%{{ small ? ` different in ${small}` : "" }}</span>
                 <span v-if="!small">{{ percentText(end / 2) }}</span>
                 <span>{{ percentText(end) }}</span>
             </div>
@@ -49,16 +49,16 @@
 import * as d3 from "d3";
 import { computed } from "vue";
 import { sampleNames } from "@/components/analysis/study/sampleNames";
-import { percentText } from "@/logic/processors/study/ChangeWords";
-import type { PairsPerKind, SamplePair } from "@/logic/processors/study/SampleDifferences";
+import { percentText, shareText } from "@/logic/processors/study/ChangeWords";
+import type { PairsPerKind, SamplePair, StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** How much the samples differ, with a dot for every pair: those of the same group above those of different groups. */
 const props = defineProps<{
     pairs: PairsPerKind;
-    /** Without the words that are not needed in a small picture. */
-    small?: boolean;
+    /** For a small picture, with few words: what the samples are compared by. */
+    small?: keyof StudyDifferences;
 }>();
 
 const study = useStudyStore();
@@ -86,7 +86,7 @@ const dotsOf = (pairs: SamplePair[]) => {
             height = height > 0 ? -height : 1 - height;
         }
         last.set(height, x);
-        return { x, height, text: `${names.value[a]} and ${names.value[b]}: ${percentText(distance)} different` };
+        return { x, height, text: `${names.value[a]} and ${names.value[b]}: ${shareText(distance)} different` };
     });
     const step = Math.min(DOT, ROOM / Math.max(1, d3.max(placed, ({ height }) => Math.abs(height))!));
     return placed.map(({ x, height, text }) => ({ x, y: -height * step, text }));

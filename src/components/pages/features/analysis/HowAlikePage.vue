@@ -6,7 +6,7 @@
         <template #answer>
             <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
             <template v-else-if="pairs">
-                {{ groupsText(pairs) }}
+                {{ groupsText(allPairs) }}
             </template>
             <template v-else>We know too few of the microbes to compare the samples.</template>
         </template>
@@ -32,8 +32,8 @@
             v-if="pairs"
             #sure
         >
-            This is one test of all samples together. It says whether the groups differ, not how: for that, see the other
-            pages. With few samples in each group, it misses small differences.
+            This is one test of all samples together for the species, and one for the pathways. A test says whether the groups
+            differ, not how: for that, see the other pages. With few samples in each group, it misses small differences.
         </template>
     </study-page>
 </template>
@@ -46,8 +46,8 @@ import PairTable from "@/components/analysis/study/alike/PairTable.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import { groupsText, percentText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
-import { pairsOfSamples } from "@/logic/processors/study/SampleDifferences";
+import { groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { pairsOfStudy } from "@/logic/processors/study/SampleDifferences";
 import type { StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import useStudyStore from "@/store/StudyStore";
 
@@ -63,9 +63,14 @@ const by = computed({
     set: value => choice.value = value
 });
 const differences = computed(() => all.value[by.value]);
-const pairs = computed(() => differences.value && pairsOfSamples(differences.value, study.firstSamples.length));
-const facts = computed((): StudyFact[] => pairs.value ? [
-    { title: "Difference between the groups", value: percentText(pairs.value.different.middle), note: `in ${by.value}` },
-    { title: "Difference within a group", value: percentText(pairs.value.same.middle), note: `in ${by.value}` }
-] : []);
+const allPairs = computed(() => pairsOfStudy(all.value, study.firstSamples.length));
+const pairs = computed(() => allPairs.value[by.value]);
+const facts = computed(() => (["species", "pathways"] as const).flatMap((kind): StudyFact[] => {
+    const { different, same } = allPairs.value[kind] ?? {};
+    return different && same ? [{
+        title: `Difference in ${kind}`,
+        value: shareText(different.middle),
+        note: `between the groups, ${shareText(same.middle)} within a group`
+    }] : [];
+}));
 </script>

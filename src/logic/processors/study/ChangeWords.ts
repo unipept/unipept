@@ -60,10 +60,16 @@ export function changesText(changes: { isMore: boolean }[]): string {
     return `${plural(all, "clear change", "clear changes")}. ${direction}.`;
 }
 
-/** Whether the samples of different groups differ more than those of the same group. */
-export const groupsText = ({ isClear }: { isClear: boolean }): string => isClear
-    ? "The groups differ more than the samples within a group."
-    : "We cannot tell whether the groups differ: this can be chance.";
+/** Whether the samples of different groups differ more than those of the same group, in all that they are compared by. */
+export function groupsText(pairs: Partial<Record<"species" | "pathways", { isClear: boolean }>>): string {
+    const inThose = (isClear: boolean) => (["species", "pathways"] as const)
+        .filter(by => pairs[by]?.isClear === isClear).map(by => `in ${by}`).join(" and ");
+    const clear = inThose(true), unclear = inThose(false);
+    if (!clear) {
+        return `We cannot tell whether the groups differ: ${unclear} this can be chance.`;
+    }
+    return `The groups differ more than the samples within a group ${clear}${unclear && `, but ${unclear} this can be chance`}.`;
+}
 
 /** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
 export function gainText([first, second]: [number, number]): string {
