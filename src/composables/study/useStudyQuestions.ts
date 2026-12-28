@@ -44,6 +44,8 @@ export default function useStudyQuestions() {
         ? changeOf(study.comparison!, { kind, family }) !== undefined
         : annotationsToAsk(study.comparison!, kind, family).length > 0;
 
+    const isLeftOut = (family: NcbiId) => study.comparison!.familiesLeftOut.some(one => one.family === family);
+
     const pathways = computed((): EnzymePathways => {
         const { ecMapping, pathwayMapping } = pathwayStore;
         return ecMapping && pathwayMapping ? enzymePathways(toRaw(ecMapping), toRaw(pathwayMapping)) : new Map();
@@ -69,7 +71,7 @@ export default function useStudyQuestions() {
         isProven: isProven(result.change, result.shares.averages, asked.questions.length)
     })));
 
-    return { isLoading, families, annotationsOf, canAsk, answers };
+    return { isLoading, families, annotationsOf, canAsk, isLeftOut, answers };
 }
 
 export type StudyAnswer = ReturnType<typeof useStudyQuestions>["answers"]["value"][number];

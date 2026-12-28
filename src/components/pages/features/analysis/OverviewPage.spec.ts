@@ -63,7 +63,7 @@ describe("OverviewPage", () => {
             ["Who does what?", "F. prausnitzii makes 100% of what was added. A. hallii made 100% of what was lost.",
                 "/mpa/result/study/makers"],
             ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"],
-            ["How alike are the samples?", "The groups differ more than the samples within a group.",
+            ["How alike are the samples?", "The groups differ more than the samples within a group in species and in pathways.",
                 "/mpa/result/study/alike"]
         ]);
         expect(page.get(".study-page__sure h2").text()).toBe("What does “clear” mean?");
@@ -105,7 +105,7 @@ describe("OverviewPage", () => {
             .toEqual([false, true]);
         expect(card(page, "Who is there?").findAll("li").map(text)).toEqual(["F. prausnitzii22% → 79%", "A. hallii78% → 21%"]);
         expect(card(page, "How alike are the samples?").findAll("[role=img]").map(lane => lane.attributes("aria-label")))
-            .toEqual(["Same group: 6 pairs, middle value 0%", "Different groups: 9 pairs, middle value 58%"]);
+            .toEqual(["Same group: 6 pairs, middle value 0.26%", "Different groups: 9 pairs, middle value 58%"]);
     });
 
     it("counts one pathway, and waits for the names", async () => {
@@ -138,7 +138,7 @@ describe("OverviewPage", () => {
         expect(cardAnswer(page, "Why did it change?")).toBe("No pathway changes clearly.");
         expect(cardAnswer(page, "Who is there?")).toBe("No species changes clearly.");
         expect(cardAnswer(page, "How alike are the samples?"))
-            .toBe("We cannot tell whether the groups differ: this can be chance.");
+            .toBe("We cannot tell whether the groups differ: in species and in pathways this can be chance.");
     });
 
     it("has no picture of a pathway of which most enzymes have no place", async () => {

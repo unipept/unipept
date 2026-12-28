@@ -36,6 +36,9 @@
             <p v-if="!pointsSameWay(answer.change.change, answer.shares.averages)">
                 The average and the typical value do not point in the same direction. Look at the samples above.
             </p>
+            <p v-else-if="isRare && !answer.isProven">
+                The average shows less than half of this change, and that is too little for a yes. Look at the samples above.
+            </p>
         </template>
     </section>
 </template>
@@ -65,12 +68,11 @@ const asked = useStudyQuestionStore();
 const whole = computed(() =>
     props.answer!.question.kind === "family" ? "of all microbes" : "of all protein of the family");
 
-const chance = computed(() => {
-    const { change: { pValue } } = props.answer!;
-    const limit = questionLimit(asked.questions.length);
-    return chanceText(pValue)
-        + (pValue <= limit ? "" : ` For a yes, we ask for at most 1 of ${Math.round(1 / limit)} studies.`);
-});
+const limit = computed(() => questionLimit(asked.questions.length));
+/** Whether chance alone gives this so rarely that the answer can be yes. */
+const isRare = computed(() => props.answer!.change.pValue <= limit.value);
+const chance = computed(() => chanceText(props.answer!.change.pValue)
+        + (isRare.value ? "" : ` For a yes, we ask for at most 1 of ${Math.round(1 / limit.value)} studies.`));
 
 const KINDS = { EC: "enzymes in the families", KEGG: "pathways in the families", family: "families" };
 const comparedWithList = computed(() => {

@@ -24,6 +24,9 @@
                     :items="kinds"
                     aria-label="What do you want to know?"
                 />
+                <p v-if="isLeftOut(family)">
+                    This family changes more than 5 times itself. So we do not compare its enzymes and pathways.
+                </p>
             </div>
             <div
                 v-if="annotation"
@@ -66,6 +69,8 @@ const props = defineProps<{
     /** The enzymes or pathways of a family. */
     annotationsOf: (kind: QuestionKind, family: NcbiId) => Choice<string>[];
     canAsk: (kind: QuestionKind, family: NcbiId) => boolean;
+    /** Whether a family changes too much itself to ask about its enzymes and pathways. */
+    isLeftOut: (family: NcbiId) => boolean;
 }>();
 
 const asked = useStudyQuestionStore();

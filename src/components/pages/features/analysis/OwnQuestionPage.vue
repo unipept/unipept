@@ -21,6 +21,7 @@
                     :families="families"
                     :annotations-of="annotationsOf"
                     :can-ask="canAsk"
+                    :is-left-out="isLeftOut"
                 />
                 <answer-card
                     :answer="answers.find(({ question }) => question === asked.shown)"
@@ -62,6 +63,6 @@ import useStudyStore from "@/store/StudyStore";
 const study = useStudyStore();
 const asked = useStudyQuestionStore();
 
-const { isLoading, families, annotationsOf, canAsk, answers } = useStudyQuestions();
+const { isLoading, families, annotationsOf, canAsk, isLeftOut, answers } = useStudyQuestions();
 const familyCount = computed(() => families.value.length);
 </script>

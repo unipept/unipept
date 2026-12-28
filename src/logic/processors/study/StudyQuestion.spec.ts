@@ -55,11 +55,13 @@ describe("the limits", () => {
         expect(listLimit(Array(10).fill(changes[3]))).toBeCloseTo(0.005, 10);
     });
 
-    it("needs a rare difference, in the same direction as the average", () => {
+    it("needs a rare difference, of which the average shows at least half", () => {
         expect(isProven({ change: 1, pValue: 0.05 }, [0.1, 0.2], 1)).toBe(true);
         expect(isProven({ change: 1, pValue: 0.05 }, [0.1, 0.2], 2)).toBe(false);
         expect(isProven({ change: -1, pValue: 0.001 }, [0.2, 0.1], 1)).toBe(true);
         expect(isProven({ change: -1, pValue: 0.001 }, [0.1, 0.2], 1)).toBe(false);
+        expect(isProven({ change: 1, pValue: 0.001 }, [0.1, 0.142], 1)).toBe(true);
+        expect(isProven({ change: 1, pValue: 0.001 }, [0.1, 0.141], 1)).toBe(false);
     });
 });
 

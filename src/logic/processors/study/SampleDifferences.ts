@@ -84,3 +84,13 @@ export function pairsOfSamples({ distances, pValue }: SampleDifferences, sizeOfF
     });
     return { same, different, isClear: pValue <= 0.05 && different.middle > same.middle };
 }
+
+/** The pairs by species and by pathways, as far as these are known. */
+export function pairsOfStudy(
+    { species, pathways }: StudyDifferences, sizeOfFirst: number
+): Partial<Record<keyof StudyDifferences, PairsPerKind>> {
+    return {
+        ...species && { species: pairsOfSamples(species, sizeOfFirst) },
+        ...pathways && { pathways: pairsOfSamples(pathways, sizeOfFirst) }
+    };
+}

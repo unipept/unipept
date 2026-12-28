@@ -7,6 +7,8 @@ export const TOO_SMALL_TEXT =
 /** Below this p-value, only that it is smaller is given. */
 const SMALLEST_P_VALUE = 1e-4;
 const SMALLEST_SHARE = 1e-4;
+/** A smaller change is written as "about the same". It is a logarithm. */
+const SMALLEST_CHANGE = Math.log2(1.05);
 
 /** A share as a percentage with two digits that matter, for example 46%, 2.7% or 0.41%. */
 export function shareText(share: number): string {
@@ -68,10 +70,16 @@ export function changesText(changes: { isMore: boolean }[]): string {
     return `${plural(all, "clear change", "clear changes")}. ${direction}.`;
 }
 
-/** Whether the samples of different groups differ more than those of the same group. */
-export const groupsText = ({ isClear }: { isClear: boolean }): string => isClear
-    ? "The groups differ more than the samples within a group."
-    : "We cannot tell whether the groups differ: this can be chance.";
+/** Whether the samples of different groups differ more than those of the same group, in all that they are compared by. */
+export function groupsText(pairs: Partial<Record<"species" | "pathways", { isClear: boolean }>>): string {
+    const inThose = (isClear: boolean) => (["species", "pathways"] as const)
+        .filter(by => pairs[by]?.isClear === isClear).map(by => `in ${by}`).join(" and ");
+    const clear = inThose(true), unclear = inThose(false);
+    if (!clear) {
+        return `We cannot tell whether the groups differ: ${unclear} this can be chance.`;
+    }
+    return `The groups differ more than the samples within a group ${clear}${unclear && `, but ${unclear} this can be chance`}.`;
+}
 
 /** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
 export function gainText([first, second]: [number, number]): string {
@@ -97,12 +105,29 @@ export function identityText(ownPeptides: number): string {
 /** That a row stands for more than one pathway, for example "and 2 other pathways". */
 export const otherPathwaysText = (count: number): string => `and ${plural(count, "other pathway", "other pathways")}`;
 
-/** Whether a change is clear. There is no result when there is too little to test. */
-export function verdictText(result?: { isClear: boolean }): string {
+/**
+ * Whether a change is clear.
+ *
+ * @param result there is none when there is too little to test
+ * @param averages those of both groups, when they are beside this text. They can go the other way than the typical one
+ * @param compared what the typical one is of
+ */
+export function verdictText(
+    result?: { change: number, isClear: boolean }, averages?: [number, number], compared: "samples" | "peptides" = "samples"
+): string {
     if (!result) {
         return "too little to test";
     }
-    return result.isClear ? "clear" : "not clear";
+    if (result.isClear) {
+        return "clear";
+    }
+    return averages && isOpposite(result.change, averages) ? `not clear: the ${compared} do not agree` : "not clear";
+}
+
+/** Whether a change goes up and the averages down, or the other way, when neither of them stays "about the same". */
+export function isOpposite(change: number, [first, second]: [number, number]): boolean {
+    const ofAverages = Math.log2(second / first);
+    return change * ofAverages < 0 && Math.min(Math.abs(change), Math.abs(ofAverages)) >= SMALLEST_CHANGE;
 }
 
 /** How often chance alone gives a difference that is at least this large. */

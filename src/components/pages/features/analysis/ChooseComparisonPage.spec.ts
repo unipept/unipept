@@ -59,7 +59,7 @@ const answer = async (data: unknown) => {
 const chosen = (page: Page) => ["First group", "Second group"].map(label =>
     page.findAll("[role=group]").find(group => group.attributes("aria-label") === label)!.get("[aria-haspopup=listbox]").text());
 /** How many samples of each group take part. */
-const counts = (page: Page) => names(page, ".group-choice__label").filter(label => label.endsWith("samples"));
+const counts = (page: Page) => names(page, ".group-choice__label").filter(label => label.includes("samples"));
 
 describe("ChooseComparisonPage", () => {
     beforeEach(() => {
@@ -153,7 +153,7 @@ describe("ChooseComparisonPage", () => {
     it("leaves out the samples that are not checked, and needs three for a test", async () => {
         const { page } = await openPage({ Healthy: 3, Ill: 3 });
         const boxes = page.findAll<HTMLInputElement>("input[type=checkbox]");
-        expect(names(page, ".v-checkbox")).toEqual(["Healthy 1", "Healthy 2", "Healthy 3", "Ill 1", "Ill 2", "Ill 3"]);
+        expect(names(page, ".group-choice .v-checkbox")).toEqual(["Healthy 1", "Healthy 2", "Healthy 3", "Ill 1", "Ill 2", "Ill 3"]);
 
         await boxes[4].setValue(false);
         expect(report(page).text()).toContain("A group of 2 samples is too small for a test.");
@@ -177,6 +177,37 @@ describe("ChooseComparisonPage", () => {
             await box.setValue(false);
         }
         expect(report(page).text()).toContain("Choose at least one sample in each group.");
+    });
+
+    it("counts the samples of the same person or culture as one", async () => {
+        const { page } = await openPage({ Healthy: 4, Ill: 3 });
+        const source = (sample: string) => `Person or culture of ${sample}`;
+        const option = "Some samples come from the same person or culture";
+        const box = (name: string) => page.findAll(".v-checkbox").find(element => element.text() === name)!.get("input");
+        expect(page.text()).not.toContain("Give them the same number.");
+
+        await box(option).setValue(true);
+        expect(page.text()).toContain("Give them the same number.");
+        await chooseIn(page, source("Healthy 1"), "Person or culture 1");
+        await chooseIn(page, source("Healthy 2"), "Person or culture 1");
+        expect(counts(page)[0]).toBe("4 of 4 samples, counted as 3");
+        expect(report(page).text()).toContain("Enough samples for a test.");
+
+        await chooseIn(page, source("Healthy 3"), "Person or culture 2");
+        await chooseIn(page, source("Healthy 4"), "Person or culture 2");
+        expect(counts(page)).toEqual(["4 of 4 samples, counted as 2", "3 of 3 samples"]);
+        expect(report(page).text()).toContain("too small for a test.");
+
+        await chooseIn(page, source("Healthy 4"), "On its own");
+        expect(counts(page)[0]).toBe("4 of 4 samples, counted as 3");
+        // A sample that is left out counts for nobody
+        await box("Healthy 1").setValue(false);
+        expect(counts(page)[0]).toBe("3 of 4 samples");
+        expect(button(page, `${source("Healthy 1")}, Person or culture 1`)).toBeUndefined();
+
+        await box(option).setValue(false);
+        await box("Healthy 1").setValue(true);
+        expect(counts(page)[0]).toBe("4 of 4 samples");
     });
 
     it("tells what went wrong, and tries again", async () => {

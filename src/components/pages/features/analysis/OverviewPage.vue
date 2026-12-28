@@ -106,21 +106,22 @@
             >
                 <template #answer>
                     <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
-                    <template v-else-if="!pairs">We know too few of the microbes.</template>
+                    <template v-else-if="!shownPairs">We know too few of the microbes.</template>
                     <template v-else>{{ groupsText(pairs) }}</template>
                 </template>
                 <pair-lanes
-                    v-if="pairs"
-                    :pairs="pairs"
-                    small
+                    v-if="shownPairs"
+                    :pairs="shownPairs"
+                    :small="pairs.species ? 'species' : 'pathways'"
                 />
             </overview-card>
         </div>
         <question-invitation v-if="study.canTest" />
 
         <template #sure>
-            At least 1.5 times more or less, and too rare to be chance. Every page first says how large a change is. Open
-            the details to see how rare it is.
+            At least 1.5 times more or less, and too rare to be chance: Welch’s t-test gives a p-value of at most
+            {{ ERROR_RATE }}, after the correction of Benjamini and Hochberg for the number of tests. The averages must show
+            the change too. Open the details of a change to see its numbers.
         </template>
     </study-page>
 </template>
@@ -145,10 +146,11 @@ import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
 import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
 import { changesText, groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
-import { pairsOfSamples } from "@/logic/processors/study/SampleDifferences";
+import { pairsOfStudy } from "@/logic/processors/study/SampleDifferences";
 import { sampleShares } from "@/logic/processors/study/StudyParts";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -194,10 +196,8 @@ const reasonsText = computed(() => {
         + `${reasons.value.length < 2 ? "pathway changes" : "pathways change"} clearly.`;
 });
 
-const pairs = computed(() => {
-    const differences = study.comparison?.differences.species;
-    return differences && pairsOfSamples(differences, study.firstSamples.length);
-});
+const pairs = computed(() => pairsOfStudy(study.comparison?.differences ?? {}, study.firstSamples.length));
+const shownPairs = computed(() => pairs.value.species ?? pairs.value.pathways);
 
 const facts = computed((): StudyFact[] => {
     const { study: analysed, parts, places, canTest } = study;

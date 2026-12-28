@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
+import { ERROR_RATE, isConfirmedBy } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
@@ -73,12 +73,12 @@ export function questionShares(
 }
 
 /**
- * Whether the answer is yes. The average must change in the same direction as the typical peptide. Otherwise one sample
- * or one peptide decides.
+ * Whether the answer is yes. The average must change in the same direction as the typical peptide, and at least half as
+ * much. Otherwise one sample or one peptide decides.
  */
 export const isProven = (
     { change, pValue }: { change: number, pValue: number }, averages: [number, number], questions: number
-): boolean => pValue <= questionLimit(questions) && pointsSameWay(change, averages);
+): boolean => pValue <= questionLimit(questions) && isConfirmedBy(averages, change);
 
 export const pointsSameWay = (change: number, [first, second]: [number, number]): boolean =>
     (second - first) * change > 0;

@@ -32,7 +32,7 @@
             <report-card
                 id="groups"
                 title="Groups"
-                result="Each needs at least three samples for a test. Several measurements of one person or culture count as one"
+                result="Each needs at least three samples for a test"
                 aria-labelledby="groups"
                 class="choose-comparison__card"
             >
@@ -44,7 +44,9 @@
                     <group-choice
                         v-model:group-id="firstId"
                         v-model:left-out="study.leftOut"
+                        v-model:sources="study.sources"
                         label="First group"
+                        :has-sources="hasSources"
                         :groups="study.groups"
                     />
                     <control-icon-button
@@ -56,10 +58,26 @@
                     <group-choice
                         v-model:group-id="secondId"
                         v-model:left-out="study.leftOut"
+                        v-model:sources="study.sources"
                         label="Second group"
+                        :has-sources="hasSources"
                         :groups="study.groups"
                         second
                     />
+                </div>
+
+                <div class="choose-comparison__sources">
+                    <v-checkbox
+                        v-model="hasSources"
+                        label="Some samples come from the same person or culture"
+                        color="var(--ui-link)"
+                        density="compact"
+                        hide-details
+                    />
+                    <p v-if="hasSources">
+                        Give them the same number. They are added up, because a test may count every person or culture only
+                        once. One person before and after a treatment is still two samples.
+                    </p>
                 </div>
 
                 <div
@@ -111,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import GroupChoice from "@/components/analysis/study/GroupChoice.vue";
 import ReportStart from "@/components/analysis/study/ReportStart.vue";
 import StudyLayout from "@/components/analysis/study/StudyLayout.vue";
@@ -135,6 +153,16 @@ const firstId = computed({
 const secondId = computed({
     get: () => study.secondGroup!.id,
     set: id => study.choose(firstId.value, id)
+});
+
+const showsSources = ref(false);
+/** Whether some samples belong together. Without it, every sample counts. */
+const hasSources = computed({
+    get: () => showsSources.value || Object.keys(study.sources).length > 0,
+    set: value => {
+        showsSources.value = value;
+        study.sources = {};
+    }
 });
 
 const groups = useTemplateRef("groups");
@@ -173,6 +201,24 @@ const keepDuplicates = () => {
 /* Beside the two selects, below the height of their labels. */
 .choose-comparison__swap {
     margin-top: 23px;
+}
+
+.choose-comparison__sources {
+    padding: 0 16px 16px 9px;
+}
+
+.choose-comparison__sources p {
+    max-width: 680px;
+    margin: 0 0 0 39px;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ui-text-muted);
+}
+
+.choose-comparison__sources :deep(.v-label) {
+    font-size: 14px;
+    color: var(--ui-text);
+    opacity: 1;
 }
 
 .choose-comparison__notes {

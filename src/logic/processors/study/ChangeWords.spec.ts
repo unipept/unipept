@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, chanceText, changesText, correctedFact, identityText, partText, shareText, sizeText, timesText, verdictText, yesText
+    chanceFacts, chanceText, changesText, correctedFact, groupsText, identityText, partText, shareText, sizeText, timesText,
+    verdictText, yesText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -87,6 +88,24 @@ describe("partText", () => {
     });
 });
 
+describe("groupsText", () => {
+    const clear = { isClear: true }, unclear = { isClear: false };
+
+    it.each([
+        { pairs: { species: clear, pathways: clear },
+            text: "The groups differ more than the samples within a group in species and in pathways." },
+        { pairs: { species: clear, pathways: unclear },
+            text: "The groups differ more than the samples within a group in species, but in pathways this can be chance." },
+        { pairs: { species: unclear, pathways: clear },
+            text: "The groups differ more than the samples within a group in pathways, but in species this can be chance." },
+        { pairs: { species: unclear, pathways: unclear },
+            text: "We cannot tell whether the groups differ: in species and in pathways this can be chance." },
+        { pairs: { pathways: clear }, text: "The groups differ more than the samples within a group in pathways." }
+    ])("gives one answer for all that the samples are compared by: $text", ({ pairs, text }) => {
+        expect(groupsText(pairs)).toBe(text);
+    });
+});
+
 describe("sizeText", () => {
     it("writes a logarithm as a number of times", () => {
         expect([1, -1, 0.01, -5].map(sizeText))
@@ -96,8 +115,21 @@ describe("sizeText", () => {
 
 describe("verdictText", () => {
     it("tells a change that is not clear from one that is not tested", () => {
-        expect([{ isClear: true }, { isClear: false }, undefined].map(verdictText))
+        expect([{ change: 1, isClear: true }, { change: 1, isClear: false }, undefined].map(result => verdictText(result)))
             .toEqual(["clear", "not clear", "too little to test"]);
+    });
+
+    it.each([
+        { change: 1, averages: [0.2, 0.1], text: "not clear: the samples do not agree" },
+        { change: -1, averages: [0.1, 0.2], text: "not clear: the samples do not agree" },
+        { change: 1, averages: [0.1, 0.2], text: "not clear" },
+        // About the same is no direction
+        { change: 0.05, averages: [0.2, 0.1], text: "not clear" },
+        { change: 1, averages: [0.2, 0.195], text: "not clear" }
+    ])("tells when the typical one changes by $change and the averages go the other way: $averages", ({ change, averages, text }) => {
+        expect(verdictText({ change, isClear: false }, averages as [number, number])).toBe(text);
+        expect(verdictText({ change, isClear: false }, averages as [number, number], "peptides"))
+            .toBe(text.replace("samples", "peptides"));
     });
 });
 

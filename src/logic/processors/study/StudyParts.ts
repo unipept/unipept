@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { AmountRank, OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { addUp } from "./SampleRows";
 import type { Study } from "./StudyAnalysis";
 
 /** The share that something has of a total, in every compared sample. */
@@ -28,6 +29,18 @@ export interface StudyParts {
     animalsAndPlants: { species: TaxonPart[], families: TaxonPart[] };
     /** The microbes together, as a share of the whole sample. Its id is 0. */
     microbes: TaxonPart;
+    unrecognised: Unrecognised;
+}
+
+/** The protein of which the analysis cannot tell what makes it. */
+export interface Unrecognised {
+    /** The peptides without a match, as a share of all measured peptides. */
+    match: SampleShares;
+    /** The microbes of which the species or the family is not known, as a share of all microbes. */
+    species: SampleShares;
+    family: SampleShares;
+    /** The families with peptides that belong to none of its known species, as a share of all microbes, the largest first. */
+    families: TaxonPart[];
 }
 
 /**
@@ -59,6 +72,13 @@ export function studyParts(study: Study, first: number[], second: number[]): Stu
         [...rows].filter(([id]) => study.animalsAndPlants.has(id) !== areMicrobes),
         areMicrobes ? study.microbes : study.totals
     );
+    /** The share of the totals that is in none of the rows. What is left can be a bit below 0 by rounding. */
+    const shareWithout = (rows: Float64Array[], totals: Float64Array) => {
+        const known = addUp(totals.length, rows);
+        return sampleShares(totals.map((total, i) => Math.max(0, total - known[i])), totals, first, second);
+    };
+    const microbesOf = (rows: Map<NcbiId, Float64Array>) =>
+        [...rows].filter(([id]) => !study.animalsAndPlants.has(id)).map(([, amounts]) => amounts);
 
     return {
         species: partsOf(study.species, true),
@@ -67,7 +87,17 @@ export function studyParts(study: Study, first: number[], second: number[]): Stu
             [rank, partsOf(study.otherRanks[rank], true)])) as StudyParts["otherRanks"],
         organisms: mapRanks(organismRows(study), rows => sharesOf([...rows], study.totals)),
         animalsAndPlants: { species: partsOf(study.species, false), families: partsOf(study.families, false) },
-        microbes: partOf(0, study.microbes, study.totals)
+        microbes: partOf(0, study.microbes, study.totals),
+        unrecognised: {
+            match: shareWithout([study.totals], study.measured),
+            species: shareWithout(microbesOf(study.species), study.microbes),
+            family: shareWithout(microbesOf(study.families), study.microbes),
+            families: partsOf(d3.rollup(
+                study.peptides.filter(({ species, family }) => species.length === 0 && family !== 0),
+                peptides => addUp(study.totals.length, peptides.map(({ amounts }) => amounts)),
+                ({ family }) => family
+            ), true)
+        }
     };
 }
 

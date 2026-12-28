@@ -4,6 +4,7 @@ import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { ERROR_RATE, isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import type { EnzymeAmount } from "@/logic/processors/pathway/StepChoice";
+import { isOpposite } from "@/logic/processors/study/ChangeWords";
 import type { EnzymeShare } from "@/logic/processors/study/EnzymeShares";
 import { plural } from "@/logic/utils/Formatting";
 
@@ -37,7 +38,9 @@ export function shownEnzyme(enzyme: EnzymeShare): ShownEnzyme {
         amount: Math.max(...enzyme.averages),
         isClear: directions.length > 0,
         directions,
-        seems: directions.length === 0 && change && isLargeChange(change.change) ? directionOf(change) : undefined,
+        seems: directions.length === 0 && change && isLargeChange(change.change) && !isOpposite(change.change, enzyme.averages)
+            ? directionOf(change)
+            : undefined,
         more: familiesOf("more"),
         less: familiesOf("less")
     };
@@ -49,7 +52,7 @@ export function shownEnzyme(enzyme: EnzymeShare): ShownEnzyme {
  * @param canTest whether the groups are large enough for a test
  */
 export function stepAnswer(
-    { change, directions, seems, more, less, averages: [first, second] }: ShownEnzyme, canTest: boolean
+    { change, directions, seems, more, less, averages }: ShownEnzyme, canTest: boolean
 ): string {
     if (change?.isClear) {
         return `Yes, there is clearly ${directionOf(change)}`;
@@ -59,13 +62,16 @@ export function stepAnswer(
         return `Not in all microbes together, but clearly ${within.filter(([families]) => families.length > 0)
             .map(([families, word]) => `${word} within ${plural(families.length, "family", "families")}`).join(" and ")}`;
     }
-    if (seems) {
-        return `It seems ${seems}, but that can be chance`;
-    }
     if (!change) {
         return canTest ? "There is too little of it to test" : "The groups are too small to test";
     }
-    return change.correctedPValue <= ERROR_RATE ? `Only a little ${second > first ? "more" : "less"}` : "Not clearly";
+    if (isOpposite(change.change, averages)) {
+        return "Not clearly: the samples do not agree";
+    }
+    if (seems) {
+        return `It seems ${seems}, but ${change.correctedPValue <= ERROR_RATE ? "the average hardly shows it" : "that can be chance"}`;
+    }
+    return change.correctedPValue <= ERROR_RATE ? `Only a little ${directionOf(change)}` : "Not clearly";
 }
 
 /** A part of a bar, as a share of the protein of all microbes. */
