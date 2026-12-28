@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { shortName } from "@/logic/processors/study/ChangeWords";
+import { shareText, shortName, verdictText } from "@/logic/processors/study/ChangeWords";
 import type { MainMaker, PathwayMaker, PathwayShare } from "@/logic/processors/study/PathwayMakers";
 
 export type MicrobeKind = "species" | "family";
@@ -22,6 +22,14 @@ export interface RowPart {
     /** The rest: all other species and what is unknown, together. */
     isRest?: boolean;
 }
+
+/**
+ * The numbers behind a disc: both shares, and whether the change is clear. The rest has no test.
+ *
+ * @param canTest whether the groups are large enough for a test
+ */
+export const partText = ({ averages, change, isRest }: Omit<RowPart, "largest">, canTest: boolean): string =>
+    [averages.map(shareText).join(" → "), ...canTest && !isRest ? [verdictText(change)] : []].join(", ");
 
 /** The parts of a pathway that these species or families make, and what is left of it. */
 function rowParts(

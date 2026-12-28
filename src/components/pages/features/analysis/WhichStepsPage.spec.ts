@@ -365,10 +365,12 @@ describe("WhichStepsPage", () => {
         expect(makers(page).map(([name]) => name)).toEqual(["Bacteroidaceae"]);
     });
 
-    it("has nothing to draw when the groups are too small, or without pathways", async () => {
+    it("draws the largest pathway without a verdict when the groups are too small", async () => {
         const small = await openReport(WhichStepsPage, study(), 2);
         expect(answer(small)).toContain("The groups are too small to tell which changes are clear.");
-        expect(small.find(".report-card").exists()).toBe(false);
+        expect(facts(small)).toEqual(["Sugar for later: 11% → 14%"]);
+        expect(small.find(".study-page__sure").exists()).toBe(false);
+        expect(small.get(".report-card").text()).not.toMatch(/clear/);
     });
 
     it("says so when there are too few enzymes", async () => {

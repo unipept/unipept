@@ -3,6 +3,8 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { correctedPValues, median, welchTest } from "./Statistics";
 import type { TestResult } from "./Statistics";
 
+/** The number of samples that a group needs, to tell a real difference from chance. */
+export const MIN_TESTED_SAMPLES = 3;
 /** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
 const MIN_CHANGE = Math.log2(1.5);
 export const isLargeChange = (change: number): boolean => Math.abs(change) >= MIN_CHANGE;
@@ -68,23 +70,23 @@ interface MeasuredPeptide {
  * Finds what differs between two groups of samples. The amounts are numbers of spectra. Divide the intensities of a
  * sample by their average first, so that an ordinary peptide counts as one spectrum.
  *
- * Every sample must be independent: three measurements of the same person count as one sample.
+ * Every sample must be independent: three measurements of the same person count as one sample. When one of the groups has
+ * fewer than three samples, nothing is tested, so there are no changes.
  */
 export default class GroupComparison {
     private readonly samples: number[];
     private readonly totals: number[];
+    private readonly canTest: boolean;
 
     /**
      * @param totals the amount of all matched peptides together, for each sample, in the same unit as the other amounts
-     * @param first the places of the samples of the first group in all lists of amounts, at least two
-     * @param second the places of the samples of the second group, at least two
+     * @param first the places of the samples of the first group in all lists of amounts
+     * @param second the places of the samples of the second group
      */
     constructor(totals: ArrayLike<number>, private readonly first: number[], second: number[]) {
         this.samples = [...first, ...second];
         this.totals = this.ofSamples(totals);
-        if (first.length < 2 || second.length < 2) {
-            throw new Error("A group needs at least two samples");
-        }
+        this.canTest = Math.min(first.length, second.length) >= MIN_TESTED_SAMPLES;
         if (new Set(this.samples).size < this.samples.length) {
             throw new Error("A sample can be used only once");
         }
@@ -166,6 +168,9 @@ export default class GroupComparison {
      */
     public beyondFamily(peptides: FamilyPeptide[]): AnnotationChange[] {
         const changes: (Omit<AnnotationChange, keyof CorrectedResult> & TestResult & { isConfirmed: boolean })[] = [];
+        if (!this.canTest) {
+            return [];
+        }
         for (const [family, members] of d3.group(peptides, peptide => peptide.family)) {
             const all: MeasuredPeptide[] = [];
             const perAnnotation = new Map<string, MeasuredPeptide[]>();
@@ -210,10 +215,16 @@ export default class GroupComparison {
         return this.samples.map(sample => row[sample]);
     }
 
-    /** The logarithms of the shares, and the average share of each group, for every row that is not rare in both groups. */
+    /**
+     * The logarithms of the shares, and the average share of each group, for every row that can be tested. A row that is
+     * rare in both groups cannot.
+     */
     private levels<K>(
         rows: Iterable<[K, ArrayLike<number>]>
     ): { key: K, share: number, averages: number[], levels: number[] }[] {
+        if (!this.canTest) {
+            return [];
+        }
         const averageTotal = d3.mean(this.totals)!;
         const result = [];
         for (const [key, row] of rows) {

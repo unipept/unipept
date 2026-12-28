@@ -4,7 +4,9 @@ import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme"
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import type { StudyStore } from "@/store/StudyStore";
-import { familyChangesTable, makersTable, numberCell, organismsTable, reasonsTable, stepMakersTable, stepsTable, taxaTable } from "./studyTables";
+import {
+    familyChangesTable, functionsTable, makersTable, numberCell, organismsTable, reasonsTable, stepMakersTable, stepsTable, taxaTable
+} from "./studyTables";
 import type { Table } from "./studyTables";
 
 const names = {
@@ -51,6 +53,15 @@ describe("the tables of a study", () => {
         expect(records(organismsTable(tree, names)).map(row => [row.Name, row.Rank, row["Part of"], row["Clear change"]])).toEqual([
             ["Name of 2", "domain", "", ""], ["Name of 3", "phylum", "Name of 2", "yes"], ["Name of 4", "phylum", "Name of 2", "no"]
         ]);
+    });
+
+    it("has the functions with every sample, and what the test says", () => {
+        const enzyme = {
+            annotation: "EC:1.1.1.1", name: "One", code: "Enzyme 1.1.1.1", verdict: "Too little to test", peptides: [], changes: [], ...shares
+        };
+        expect(records(functionsTable([enzyme], names))).toEqual([{
+            Name: "One", Code: "Enzyme 1.1.1.1", Peptides: "0", ...OF_MICROBES, "Inside the families": "Too little to test", ...PER_SAMPLE
+        }]);
     });
 
     it("has the changes of each family", () => {

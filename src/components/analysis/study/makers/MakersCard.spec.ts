@@ -43,7 +43,10 @@ describe("MakersCard", () => {
         setActivePinia(createPinia());
         const project = useProjectAnalysisStore();
         for (const name of ["Healthy", "Ill"]) {
-            project.addAnalysis(project.addGroup(name), "1", "AALTER", { ...DEFAULT_ANALYSIS_CONFIG });
+            const group = project.addGroup(name);
+            for (const sample of ["1", "2", "3"]) {
+                project.addAnalysis(group, sample, "AALTER", { ...DEFAULT_ANALYSIS_CONFIG });
+            }
         }
     });
 
@@ -125,6 +128,29 @@ describe("MakersCard", () => {
         await nextTick();
         expect(text(page.get("thead"))).not.toContain("Other or unknown");
         expect(page.findAll("tbody .maker-discs")).toHaveLength(2);
+    });
+
+    it("gives the numbers of the cell that the mouse is on", async () => {
+        const { page } = await mount({ species: microbes("Species", 6) });
+        const tooltip = () => page.findAll(".makers-card__tooltip").map(element => element.findAll("b, span").map(text));
+        const cells = page.get("tbody tr").findAll(".makers-card__microbe");
+        expect(tooltip()).toEqual([]);
+
+        await cells[0].trigger("mouseenter");
+        expect(tooltip()).toEqual([["Species 1", "Clear 1", "0% → 1.0%, too little to test"]]);
+        await cells[0].trigger("mouseleave");
+        await cells.at(-1)!.trigger("mouseenter");
+        expect(tooltip()).toEqual([["Other or unknown", "Clear 1", "10% → 17%"]]);
+        await cells.at(-1)!.trigger("mouseleave");
+        expect(tooltip()).toEqual([]);
+    });
+
+    it("gives no verdict when the groups are too small", async () => {
+        const project = useProjectAnalysisStore();
+        project.groups[0].removeAnalysis(project.groups[0].analyses[0].id);
+        const { page } = await mount({ species: microbes("Species", 6) });
+
+        expect(page.get("tbody .maker-discs").attributes("aria-label")).toBe("0% → 1.0%");
     });
 
     it("has no such remarks when everything is there", async () => {

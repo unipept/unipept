@@ -1,6 +1,6 @@
 <template>
     <ui-callout
-        v-if="study.canTest && study.lacksPathways"
+        v-if="study.lacksPathways"
         type="warning"
     >
         <p>

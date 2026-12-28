@@ -47,7 +47,7 @@
         />
 
         <template
-            v-if="pathway"
+            v-if="pathway && study.canTest"
             #sure
         >
             We test every step within each family, and in all microbes together. With few samples some filled marks are
@@ -102,7 +102,7 @@ const facts = computed((): StudyFact[] => {
     const clear = steps.value.filter(({ isClear }) => isClear).length;
     return [
         { title: name, value: sharesOf(averages), isMore: change?.isClear ? change.change > 0 : undefined },
-        ...steps.value.length > 0 ? [{ title: "Steps that change", value: `${clear} of ${steps.value.length}` }] : [],
+        ...steps.value.length > 0 && study.canTest ? [{ title: "Steps that change", value: `${clear} of ${steps.value.length}` }] : [],
         ...isReady.value && mainStep.value
             ? [{ title: "Largest part of it", value: nameOf(mainStep.value.number), note: sharesOf(mainStep.value.averages) }]
             : []

@@ -2,8 +2,8 @@ import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import GroupComparison from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
-import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
+import { microbePeptides } from "./MicrobePeptides";
 import { addUp } from "./SampleRows";
 import type { Study, StudyPeptide } from "./StudyAnalysis";
 import { sampleShares } from "./StudyParts";
@@ -53,7 +53,7 @@ interface MicrobePathwaysInput {
 export function microbePathways(
     { study, pathways, first, second, amountsPerSpecies }: MicrobePathwaysInput
 ): MicrobePathways | undefined {
-    const peptides = withPathways(study.peptides.filter(isOfMicrobes(study.animalsAndPlants)), pathways, () => 0);
+    const peptides = microbePeptides(study, pathways);
     const amountsOf = (rows: Float64Array[]) => addUp(study.totals.length, rows);
     const totals = amountsOf(peptides.map(({ amounts }) => amounts));
     if (![...first, ...second].every(sample => totals[sample] > 0)) {
@@ -91,8 +91,3 @@ export function microbePathways(
 
 export const pathwaysOf = ({ annotations }: StudyPeptide): string[] =>
     annotations.filter(annotation => annotation.startsWith(PATHWAY_PREFIX));
-
-/** Whether a peptide can only come from microbes, as far as is known. */
-const isOfMicrobes = (animalsAndPlants: Set<NcbiId>) => (
-    { species, family, isAnimalOrPlant }: StudyPeptide
-): boolean => !isAnimalOrPlant && ![...species, family].some(id => animalsAndPlants.has(id));

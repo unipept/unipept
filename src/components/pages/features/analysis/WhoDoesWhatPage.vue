@@ -62,7 +62,7 @@
         </makers-card>
 
         <template
-            v-if="hasTable"
+            v-if="hasTable && study.canTest"
             #sure
         >
             {{ testedText }} But a peptide can only match the species that are in UniProtKB. When the real one is missing,
