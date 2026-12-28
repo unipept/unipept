@@ -120,6 +120,8 @@ describe("GroupComparison.changesOfMoreThan", () => {
         ];
         expect(comparison.changesOfMoreThan(5, rows)).toEqual([]);
         expect(comparison.changesOfMoreThan(1.4, rows).map(({ key }) => key)).toEqual(["most in one sample", "not in one sample"]);
+        // On average 5.8 times more, and 7 times less in the typical sample
+        expect(comparison.changesOfMoreThan(5, [["only in one sample", [40, 40, 40, 0, 0, 700]]])).toEqual([]);
     });
 });
 
