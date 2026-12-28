@@ -1,6 +1,6 @@
 import { ref, watch } from "vue";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
+import type { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import { atRank } from "@/logic/ontology/taxonomic/TaxonRanks";
 import useOntologyStore from "@/store/OntologyStore";
 
@@ -26,8 +26,8 @@ export default function useTaxonNames(ids: () => NcbiId[]) {
     // The ontology itself is not reactive, so these also depend on the end of the lookup
     const taxon = (id: NcbiId) => isLoading.value ? undefined : ontology.getNcbiDefinition(id);
     const nameOf = (id: NcbiId) => taxon(id)?.name ?? `Taxon ${id}`;
-    /** The id of the family of a species, or 0. */
-    const familyOf = (species: NcbiId) => atRank(taxon(species)?.lineage ?? [], NcbiRank.Family);
+    /** The id of the taxon at a rank that a taxon is in, or 0. */
+    const taxonAt = (id: NcbiId, rank: NcbiRank) => atRank(taxon(id)?.lineage ?? [], rank);
 
-    return { isLoading, nameOf, familyOf };
+    return { isLoading, nameOf, taxonAt };
 }
