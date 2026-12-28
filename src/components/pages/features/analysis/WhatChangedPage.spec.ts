@@ -61,7 +61,7 @@ const studyOf = (...all: StudyPeptide[][]): Study => {
     return {
         peptides: rows, nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([PRAUSNITZII, HALLII].map(id => [id, sumOf(rows.filter(({ species }) => species[0] === id))])),
-        families: new Map([OSCILLO, LACHNO].map(id => [id, sumOf(rows.filter(({ family }) => family === id))])),
+        families: new Map([...new Set(rows.map(({ family }) => family))].map(id => [id, sumOf(rows.filter(({ family }) => family === id))])),
         totals, measured: totals, microbes: totals
     };
 };
@@ -127,7 +127,7 @@ describe("WhatChangedPage", () => {
 
     const disappearing = (id: number, second = 0) => {
         TAXA[id] = `Family ${id}`;
-        return peptides(60, id, [], [100, 101, 99, second, second, second]);
+        return peptides(60, id, [], [100 + id, 101 + id, 99 + id, second, second, second]);
     };
 
     it("names a family that changes too much to compare, also when nothing else changes", async () => {
