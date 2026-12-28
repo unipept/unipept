@@ -10,12 +10,14 @@
                 <tr>
                     <td />
                     <th
-                        v-for="({ id, name }, i) of samples"
-                        :key="id"
+                        v-for="sample of samples"
+                        :key="sample.id"
                         scope="col"
                     >
-                        <group-mark :second="i >= study.firstSamples.length" />
-                        <span :title="name">{{ name }}</span>
+                        <sample-name
+                            :sample="sample"
+                            :upright="isNarrow"
+                        />
                     </th>
                 </tr>
             </thead>
@@ -42,19 +44,20 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import GroupMark from "@/components/analysis/study/GroupMark.vue";
+import SampleName from "@/components/analysis/study/SampleName.vue";
+import useComparedSamples from "@/composables/study/useComparedSamples";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText } from "@/logic/processors/study/ChangeWords";
-import useStudyStore from "@/store/StudyStore";
 
 /** The share that every taxon has of every compared sample. The darker the cell, the larger the share. */
 const props = defineProps<{
     rows: { id: NcbiId, name: string, isSpecies: boolean, shares: number[] }[];
 }>();
 
-const study = useStudyStore();
-
-const samples = computed(() => [...study.firstSamples, ...study.secondSamples]);
+const samples = useComparedSamples();
+/** With longer names than this, the columns are narrow and the names go up. */
+const FITTING_NAME = 10;
+const isNarrow = computed(() => samples.value.some(({ shortName }) => shortName.length > FITTING_NAME));
 const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => shares)) || 1);
 </script>
 
@@ -75,28 +78,12 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 }
 
 .sample-heatmap thead th {
-    min-width: 72px;
+    min-width: 48px;
     padding: 4px 6px;
     font-weight: 500;
     text-align: center;
     vertical-align: bottom;
     color: var(--ui-text-muted);
-}
-
-/* The width of a column does not follow from the name of its sample. */
-.sample-heatmap thead th > span:last-child {
-    display: block;
-    width: 0;
-    min-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sample-heatmap thead :deep(.group-mark) {
-    width: 12px;
-    height: 12px;
-    border-width: 2px;
 }
 
 .sample-heatmap tbody th {
