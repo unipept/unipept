@@ -51,6 +51,22 @@ describe("analyseStudy", () => {
         expect([...families.keys()].sort((a, b) => a - b)).toEqual([815, 186803, 216572]);
     });
 
+    it("divides the amounts over the other ranks too", async () => {
+        // One peptide of the family 186803 now also matches the family 216572, so only its phylum is known
+        const shared = madeUpStudy.peptides.find(({ species, family }) => species.length === 0 && family === 186803)!;
+        const taxa = [...shared.matches.map(([taxon]) => taxon), 853];
+        mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa, annotations: [] }] } });
+
+        const { species, families, otherRanks: { genus, phylum } } = await analyse();
+
+        expect([...genus.keys()].sort((a, b) => a - b)).toEqual([816, 841, 909656]);
+        expect(sum(genus.values())).toBeCloseTo(sum(species.values()), 6);
+        expect([...phylum.keys()].sort((a, b) => a - b)).toEqual([976, 1239]);
+        expect(phylum.get(976)).toEqual(families.get(815));
+        expect(sum([phylum.get(1239)!]))
+            .toBeCloseTo(sum([families.get(186803)!, families.get(216572)!, shared.amounts]), 6);
+    });
+
     it("tells how much of every sample comes from microbes, and how many peptides point to a species alone", async () => {
         // The species 166486 and the family 216572, of which no species is known, are animals here
         const animal = { kingdom: 33208 };

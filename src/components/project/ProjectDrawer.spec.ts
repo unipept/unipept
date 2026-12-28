@@ -37,6 +37,10 @@ it("is wide on the pages that compare groups, until the user makes it small", as
     const { page, isSmall } = await openDrawer("/mpa/result/study", 1440);
     expect(isSmall()).toBe(false);
     expect(names(page, ".v-list-item--active")).toEqual(["Choose what to compare"]);
+    // From what is there, to what changed
+    expect(names(page, "a[href*='/study']")).toEqual([
+        "Choose what to compare", "Overview", "Who is there?", "What changed?", "Why did it change?"
+    ]);
 
     await page.get("[role=button][aria-label='Make this bar small']").trigger("click");
     expect(isSmall()).toBe(true);

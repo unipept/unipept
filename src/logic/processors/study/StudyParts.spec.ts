@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Study } from "./StudyAnalysis";
 import { largestClearChanges, studyParts } from "./StudyParts";
+import { noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 
 const row = (...amounts: number[]) => new Float64Array(amounts);
 
@@ -10,6 +11,7 @@ const study: Study = {
     nearMisses: new Map(),
     species: new Map([[817, row(10, 20, 0, 0)], [9606, row(50, 20, 0, 100)], [853, row(30, 60, 100, 0)], [562, row(0, 0, 0, 0)]]),
     families: new Map([[815, row(20, 20, 0, 0)], [216572, row(30, 60, 100, 0)], [9604, row(50, 20, 0, 100)]]),
+    otherRanks: { ...noOtherRanks(), genus: new Map([[816, row(20, 20, 0, 0)], [216851, row(30, 60, 100, 0)]]) },
     ownPeptides: new Map(),
     animalsAndPlants: new Set([9606, 9604]),
     totals: row(100, 100, 100, 100),
@@ -19,13 +21,15 @@ const study: Study = {
 
 describe("studyParts", () => {
     it("gives the share that every microbe has of all microbes, the largest one first", () => {
-        const { species, families } = studyParts(study, [0, 1], [2]);
+        const { species, families, otherRanks } = studyParts(study, [0, 1], [2]);
 
         expect(species).toEqual([
             { id: 853, first: [0.6, 0.75], second: [1], averages: [0.675, 1] },
             { id: 817, first: [0.2, 0.25], second: [0], averages: [0.225, 0] }
         ]);
         expect(families.map(({ id, first }) => [id, first])).toEqual([[216572, [0.6, 0.75]], [815, [0.4, 0.25]]]);
+        expect(otherRanks.genus.map(({ id, first }) => [id, first])).toEqual([[216851, [0.6, 0.75]], [816, [0.4, 0.25]]]);
+        expect(otherRanks.phylum).toEqual([]);
     });
 
     it("gives the share of animals, plants and all microbes in the whole sample", () => {

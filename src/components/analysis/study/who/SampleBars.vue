@@ -52,18 +52,20 @@ import * as d3 from "d3";
 import { computed, ref } from "vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
-import type { ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
 import { shareText } from "@/logic/processors/study/ChangeWords";
 import type { SampleShares } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
 /**
- * One bar for every compared sample, or for every group, with the species that it is made of. All microbes together are
- * the whole bar.
+ * One bar for every compared sample, or for every group, with the species that it is made of, or the taxa
+ * of another rank. All microbes together are the whole bar.
  */
 const props = defineProps<{
-    /** All species, the largest one first. */
-    species: ShownSpecies[];
+    /** All taxa of the rank, the largest one first. */
+    taxa: ShownTaxon[];
+    rank: TaxonRank;
     /** How many of them have a colour of their own. */
     colored: number;
     /** One bar with the average of every group. */
@@ -81,15 +83,16 @@ const rows = computed(() => props.perGroup
 const layers = computed(() => {
     const sharesOf = ({ first, second, averages }: SampleShares) => props.perGroup ? averages : [...first, ...second];
     const microbes = sharesOf(study.parts!.microbes);
-    const others = props.species.slice(props.colored).map(sharesOf);
-    const all = props.species.map(sharesOf);
-    const addedUp = (shares: number[][]) => microbes.map((_, i) => d3.sum(shares, ofSpecies => ofSpecies[i]));
+    const { one, many } = RANK_NAMES[props.rank];
+    const others = props.taxa.slice(props.colored).map(sharesOf);
+    const all = props.taxa.map(sharesOf);
+    const addedUp = (shares: number[][]) => microbes.map((_, i) => d3.sum(shares, ofTaxon => ofTaxon[i]));
     return [
-        ...props.species.slice(0, props.colored)
+        ...props.taxa.slice(0, props.colored)
             .map(one => ({ name: one.name, color: one.color, shares: sharesOf(one), isRest: false })),
-        { name: "Other species", color: OTHER_COLOR, shares: addedUp(others), isRest: true },
+        { name: `Other ${many}`, color: OTHER_COLOR, shares: addedUp(others), isRest: true },
         {
-            name: "Species unknown",
+            name: `${one[0].toUpperCase()}${one.slice(1)} unknown`,
             color: UNKNOWN_COLOR,
             shares: addedUp(all).map((share, i) => microbes[i] > 0 ? Math.max(0, 1 - share) : 0),
             isRest: true

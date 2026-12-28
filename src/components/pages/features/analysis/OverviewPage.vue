@@ -15,6 +15,23 @@
         <pathways-missing />
         <div class="overview-page__cards">
             <overview-card
+                title="Who is there?"
+                icon="mdi-bacteria-outline"
+                page="mpaStudyWho"
+            >
+                <template #answer>
+                    <template v-if="!taxa.isLoading.value">
+                        {{ taxa.countText.value }}
+                        <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
+                        <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
+                    </template>
+                </template>
+                <group-species
+                    v-if="species.length > 0 && !taxa.isLoading.value"
+                    :species="species"
+                />
+            </overview-card>
+            <overview-card
                 title="What changed?"
                 icon="mdi-swap-vertical"
                 page="mpaStudyChanged"
@@ -59,23 +76,6 @@
                     :pathways="makers.clear.value"
                     :kind="makers.kind.value"
                     :microbes="makers.kind.value === 'species' ? species : families"
-                />
-            </overview-card>
-            <overview-card
-                title="Who is there?"
-                icon="mdi-bacteria-outline"
-                page="mpaStudyWho"
-            >
-                <template #answer>
-                    <template v-if="!taxa.isLoading.value">
-                        {{ taxa.countText.value }}
-                        <template v-if="growth">{{ " " }}<taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
-                        <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
-                    </template>
-                </template>
-                <group-species
-                    v-if="species.length > 0 && !taxa.isLoading.value"
-                    :species="species"
                 />
             </overview-card>
         </div>
