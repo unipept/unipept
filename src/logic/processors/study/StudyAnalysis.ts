@@ -12,6 +12,7 @@ import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
+import { addUp } from "./SampleRows";
 
 /** Some peptides have more matches than the 10,000 that the API gives by default, and their species would be wrong. */
 const CUTOFF = 100_000;
@@ -71,6 +72,8 @@ export interface Study {
     animalsAndPlants: Set<NcbiId>;
     /** The amount of all peptides together in each sample. */
     totals: Float64Array;
+    /** The same, with the peptides without a match. */
+    measured: Float64Array;
     /** The amount in each sample without what comes from animals and plants. */
     microbes: Float64Array;
 }
@@ -219,16 +222,11 @@ function calculateStudy(
         ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),
+        measured: addUp(samples, [...amounts.values()]),
         // A peptide without a species and a family can come from a microbe
         microbes: addUp(samples, [
             ...[...species].filter(([id]) => isMicrobe(id)).map(([, amounts]) => amounts),
             ...withoutSpecies.filter(({ family }) => isMicrobe(family)).map(({ amounts }) => amounts)
         ])
     };
-}
-
-function addUp(samples: number, rows: Float64Array[]): Float64Array {
-    const sums = new Float64Array(samples);
-    rows.forEach(row => row.forEach((amount, sample) => sums[sample] += amount));
-    return sums;
 }

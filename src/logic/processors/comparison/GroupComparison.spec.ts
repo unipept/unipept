@@ -1,3 +1,4 @@
+import * as d3 from "d3";
 import { describe, expect, it } from "vitest";
 import GroupComparison from "./GroupComparison";
 import type { FamilyPeptide } from "./GroupComparison";
@@ -43,6 +44,21 @@ describe("GroupComparison.changes", () => {
         expect(change.pValue).toBeCloseTo(pValue, 3);
         expect(change.change).toBeGreaterThan(1);
         expect(change.isClear).toBe(isClear);
+    });
+
+    it("needs an average share that changes at least half as much", () => {
+        // Nine samples of the first group have less than the second group, and the tenth decides the average
+        const compareWith = (largest: number) => new GroupComparison(
+            Array(20).fill(10_000), d3.range(10), d3.range(10, 20)
+        ).changes([["row", [20, 21, 19, 22, 20, 18, 21, 20, 19, largest, 60, 61, 59, 62, 58, 60, 61, 59, 60, 60]]])[0];
+
+        expect(compareWith(150).isClear).toBe(true);
+        for (const largest of [250, 450]) {
+            const change = compareWith(largest);
+            expect(change.change).toBeGreaterThan(1);
+            expect(change.correctedPValue).toBeLessThan(0.05);
+            expect(change.isClear).toBe(false);
+        }
     });
 
     it("adds half a spectrum to every amount, in a sample of average size", () => {
@@ -187,6 +203,17 @@ describe("GroupComparison.beyondFamily", () => {
         };
         expect(compareWith(180)).toMatchObject({ change: compareWith(200).change, isClear: true });
         expect(compareWith(200).isClear).toBe(false);
+    });
+
+    it("needs the average share of the family to change at least half as much", () => {
+        // In one sample of the first group, a peptide without the enzyme is hardly there. So the enzyme is most of the family
+        const compareWith = (sizeOfOther: number) => {
+            const peptides = familyWith({ enzyme: 3 });
+            peptides[69].amounts = [sizeOfOther, sizeOfOther, sizeOfOther, 0, sizeOfOther, sizeOfOther, sizeOfOther, sizeOfOther];
+            return compare(peptides)[0];
+        };
+        expect(compareWith(1000)).toMatchObject({ change: compareWith(100_000).change, isClear: true });
+        expect(compareWith(100_000).isClear).toBe(false);
     });
 
     it("needs a lower p-value when there is more to compare", () => {

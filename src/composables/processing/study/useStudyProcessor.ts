@@ -74,10 +74,14 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
         );
     };
 
-    /** Needs an analysed study. Give the places of the samples of each group in the list of samples. */
-    const compare = async (first: number[], second: number[]) => {
+    /**
+     * Give the places of the samples of each group in the study.
+     *
+     * @param analysed the study, in which samples can be combined
+     */
+    const compare = async (analysed: Study, first: number[], second: number[]) => {
         await performLastComparison(
-            () => postComparison({ study: study.value!, first, second }),
+            () => postComparison({ study: analysed, first, second }),
             result => {
                 comparison.value = markRaw(result);
             }
