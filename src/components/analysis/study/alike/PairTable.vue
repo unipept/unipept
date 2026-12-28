@@ -21,11 +21,11 @@
             <card-legend groups />
             <study-table
                 class="pair-table"
-                :min-width="140 + 54 * samples.length"
+                :min-width="nameWidth + 54 * samples.length"
             >
                 <thead>
                     <tr>
-                        <td class="pair-table__names" />
+                        <td :style="{ width: `${nameWidth}px` }" />
                         <th
                             v-for="sample of samples"
                             :key="sample.id"
@@ -91,6 +91,8 @@ const figure = useTemplateRef("figure");
 
 const samples = useComparedSamples();
 const names = computed(() => sampleNames(study));
+/** In pixels, with room for the longest name on one line. */
+const nameWidth = computed(() => Math.max(140, 40 + 8 * Math.max(...samples.value.map(({ shortName }) => shortName.length))));
 
 /** Not 0, because samples can all be the same. */
 const largest = computed(() => d3.max(props.distances.flat()) || 1);
@@ -99,10 +101,6 @@ const largest = computed(() => d3.max(props.distances.flat()) || 1);
 <style scoped>
 .pair-table {
     padding-bottom: 8px;
-}
-
-.pair-table__names {
-    width: 140px;
 }
 
 .pair-table .sample-name {
