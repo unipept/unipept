@@ -416,10 +416,19 @@ describe("WhatChangedPage", () => {
                 .toBe("No enzyme in the microbes of these samples matches “2.7.1.11”.");
         });
 
+        it("saves those of all pages", async () => {
+            const page = await openReport(studyOf(steady(), rare(), ...many()));
+
+            const { rows } = await downloadTable(page, "functions");
+            expect(rows).toHaveLength(14);
+        });
+
         it("shows another kind, and saves what is found", async () => {
             const page = await openReport(studyOf(down(), steady()));
 
             await choose(page, "GO terms");
+            // One is seen at once
+            expect(card(page, "functions").find("input").exists()).toBe(false);
             expect(functions(page).map(([name, code]) => [name, code]))
                 .toEqual([["formate C-acetyltransferase activity", "GO term GO:0008861"]]);
 

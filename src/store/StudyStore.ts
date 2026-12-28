@@ -155,7 +155,7 @@ const useStudyStore = defineStore("studyStore", () => {
 
     /** Whether the last comparison is without pathways, because they could not be loaded. */
     const lacksPathways = ref(false);
-    /** The pathways of every enzyme, when they could be loaded for the last comparison. */
+    /** The pathways of every enzyme, as soon as they are loaded. */
     const pathways = shallowRef<EnzymePathways>();
     const loadPathways = async (): Promise<EnzymePathways | undefined> => {
         try {
@@ -166,7 +166,6 @@ const useStudyStore = defineStore("studyStore", () => {
         } catch (error) {
             console.warn("The pathways could not be loaded", error);
             lacksPathways.value = true;
-            pathways.value = undefined;
         }
         return pathways.value;
     };
