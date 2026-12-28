@@ -50,7 +50,8 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     for (const person of ['Person 1', 'Person 2']) {
         await page.getByRole('group', {name: 'First group'})
             .getByRole('button', {name: `Person or culture of ${person}`}).click();
-        await page.getByRole('option', {name: 'Person or culture 1'}).click();
+        await page.getByRole('listbox', {name: `Person or culture of ${person}`})
+            .getByRole('option', {name: 'Person or culture 1'}).click();
     }
     await expect(page.getByText('3 of 3 samples, counted as 2')).toBeVisible();
     await expect(report.getByText('A group of 2 samples is too small for a test.')).toBeVisible();
