@@ -1,11 +1,15 @@
 <template>
     <report-card
         id="every-pair"
-        title="Every pair"
-        result="Find a sample that is different from the others of its group"
+        title="All pairs"
+        result="The darker, the more different. Look for a sample that is unlike its own group"
         :view="by"
     >
-        <study-table :min-width="140 + 62 * samples.length">
+        <card-legend groups />
+        <study-table
+            class="pair-table"
+            :min-width="140 + 62 * samples.length"
+        >
             <thead>
                 <tr>
                     <td class="pair-table__names" />
@@ -46,7 +50,6 @@
                 </tr>
             </tbody>
         </study-table>
-        <template #footer>The darker, the more different.</template>
     </report-card>
 </template>
 
@@ -54,6 +57,7 @@
 import * as d3 from "d3";
 import { computed } from "vue";
 import { sampleNames } from "@/components/analysis/study/alike/sampleNames";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
@@ -82,6 +86,10 @@ const largest = computed(() => d3.max(props.distances.flat()) || 1);
 </script>
 
 <style scoped>
+.pair-table {
+    padding-bottom: 8px;
+}
+
 .pair-table__names {
     width: 132px;
 }

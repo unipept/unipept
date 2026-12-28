@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import type { Page } from "../../../../../tests/unit/mountComponent";
+import { type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import {
     click, fakeNames, HALLII, HUMAN, openReport, peptides, PRAUSNITZII, studyOf, text
 } from "../../../../../tests/unit/studyReport";
@@ -83,9 +83,9 @@ describe("HowAlikePage", () => {
             + "in about 1 of 280 studies (p = 0.0036).");
         expect(card.textContent).toContain("With three samples in each group there are only 10 ways");
 
-        await click(page, "Hide the details");
+        await toggleDetails(page, "the effect of the groups");
         expect(card.textContent).not.toContain("Can it be chance?");
-        await click(page, "Details");
+        await toggleDetails(page, "the effect of the groups");
         expect(card.textContent).toContain("Can it be chance?");
     });
 

@@ -1,22 +1,29 @@
 <template>
     <report-card
         id="explained"
-        title="Do the groups explain the differences?"
-        result="If all samples of a group were the same, it would be 100%"
+        title="Effect of the groups"
+        result="How much of all differences the groups explain. It is 100% if all samples of a group are the same"
         :view="by"
     >
         <template #actions>
-            <button
+            <details-toggle
                 key="details"
-                type="button"
-                class="ui-link explained-card__toggle"
-                :aria-expanded="showsDetails"
+                :open="showsDetails"
+                label="Details of the effect of the groups"
                 @click="showsDetails = !showsDetails"
-            >
-                {{ showsDetails ? "Hide the details" : "Details" }}
-            </button>
+            />
         </template>
 
+        <card-legend>
+            <li
+                v-for="{ share, color, text } of parts"
+                :key="text"
+                class="explained-card__part"
+            >
+                <span :style="{ background: color }" />
+                <span><strong>{{ share }}%</strong> {{ text }}</span>
+            </li>
+        </card-legend>
         <div class="explained-card">
             <div
                 class="explained-card__bar"
@@ -28,15 +35,6 @@
                     :style="{ flexGrow: share, background: color }"
                 />
             </div>
-            <ul>
-                <li
-                    v-for="{ share, color, text } of parts"
-                    :key="text"
-                >
-                    <span :style="{ background: color }" />
-                    <span><strong>{{ share }}%</strong> {{ text }}</span>
-                </li>
-            </ul>
             <detail-columns v-if="showsDetails">
                 <div>
                     <h3>Can it be chance?</h3>
@@ -53,7 +51,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
+import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import { groupsChanceText } from "@/logic/processors/study/ChangeWords";
 import type { SampleDifferences, StudyDifferences } from "@/logic/processors/study/SampleDifferences";
@@ -97,13 +97,9 @@ const methodText = computed(() => {
 </script>
 
 <style scoped>
-.explained-card__toggle {
-    font-size: 14px;
-}
-
 .explained-card {
     container-type: inline-size;
-    padding: 14px 16px 16px;
+    padding: 8px 16px 16px;
 }
 
 .explained-card__bar {
@@ -118,36 +114,20 @@ const methodText = computed(() => {
     flex-basis: 0;
 }
 
-.explained-card ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 28px;
-    margin: 10px 0 12px;
-    padding: 0 !important;
-    list-style: none;
-}
-
-.explained-card li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    line-height: 22px;
-}
-
-.explained-card li > span:first-child {
+.explained-card__part > span:first-child {
     flex: none;
     width: 12px;
     height: 12px;
     border-radius: 3px;
 }
 
-.explained-card strong {
+.explained-card__part strong {
     font-weight: 600;
     color: var(--ui-text-strong);
 }
 
 .explained-card .detail-columns {
+    margin-top: 14px;
     left: 0;
     max-width: none;
 }
