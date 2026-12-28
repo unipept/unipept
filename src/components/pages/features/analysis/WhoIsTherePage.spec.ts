@@ -84,13 +84,13 @@ const study = studyOf({
 }, {}, { [HALLII]: 21, [INTESTINALIS]: 1 });
 
 /** The page of a project with two groups of this many samples, after the report is made. */
-const openReport = async (result: Study, [first, second] = [3, 3]) => {
+const openReport = async (result: Study, [first, second] = [3, 3], nameOf = (group: string, i: number) => `${group} ${i}`) => {
     const project = useProjectAnalysisStore();
     project.setName("Gut");
     for (const [name, samples] of [["Healthy", first], ["Ill", second]] as const) {
         const group = project.addGroup(name);
         for (let i = 1; i <= samples; i++) {
-            project.addAnalysis(group, `${name} ${i}`, "AALTER", { ...DEFAULT_ANALYSIS_CONFIG });
+            project.addAnalysis(group, nameOf(name, i), "AALTER", { ...DEFAULT_ANALYSIS_CONFIG });
         }
     }
     const { page } = await mountComponent(WhoIsTherePage, {}, {}, [router]);
@@ -194,7 +194,7 @@ describe("WhoIsTherePage", () => {
         expect(bars[0]).toBe("Healthy 1: Faecalibacterium prausnitzii 40%, Anaerobutyricum hallii 40%, "
             + "Roseburia intestinalis 20%");
         expect(legend(page)).toEqual(["Healthy", "Ill", "F. prausnitzii", "A. hallii", "R. intestinalis"]);
-        expect(page.findAll(".sample-bars__name .group-mark").map(mark => mark.classes("group-mark--second")))
+        expect(page.findAll(".sample-bars .sample-name .group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, false, false, true, true, true]);
 
         await choose(page, "Heatmap");
@@ -207,6 +207,16 @@ describe("WhoIsTherePage", () => {
             "Roseburia intestinalis20%21%19%20%21%20%"
         ]);
         expect(card(page, "microbes").findAll(".sample-heatmap em")).toHaveLength(3);
+    });
+
+    it("keeps the names of the samples different when these are long", async () => {
+        const page = await openReport(study, [3, 3], (group, i) => `Colon_cells_of_day_12_${group}_${i}`);
+        const names = card(page, "microbes").findAll(".sample-bars .sample-name");
+        const inHeatmap = card(page, "animals-and-plants").findAll("thead .sample-name");
+
+        expect(names.map(text)).toEqual(["Healthy_1", "Healthy_2", "Healthy_3", "Ill_1", "Ill_2", "Ill_3"]);
+        expect(inHeatmap.map(text)).toEqual(names.map(text));
+        expect(names[0].find("[title='Colon_cells_of_day_12_Healthy_1']").exists()).toBe(true);
     });
 
     it("shows apart how much of every sample comes from animals and plants", async () => {
