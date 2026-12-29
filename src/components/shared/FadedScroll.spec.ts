@@ -82,11 +82,16 @@ describe("FadedScroll", () => {
         expect(page.get("aside.faded-scroll").attributes("tabindex")).toBe(tabindex);
     });
 
-    it("does not take the focus when everything fits", async () => {
-        layOut({ scrollWidth: 200, scrollHeight: 100 });
-        const { page } = await mountWith(() => "Text");
+    it("no longer takes the focus when everything fits", async () => {
+        layOut();
+        const lines = ref(9);
+        const { page } = await mountWith(() => Array.from({ length: lines.value }, () => h("p", "Text")));
         await nextTick();
+        expect(page.get(".faded-scroll").attributes("tabindex")).toBe("0");
 
-        expect(page.get(".faded-scroll").attributes("tabindex")).toBeUndefined();
+        layOut({ scrollWidth: 200, scrollHeight: 100 });
+        lines.value = 1;
+
+        await vi.waitFor(() => expect(page.get(".faded-scroll").attributes("tabindex")).toBeUndefined());
     });
 });
