@@ -36,7 +36,10 @@
                         scope="row"
                         class="ui-sticky-cell"
                     >
-                        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+                        <taxon-name
+                            :name="name"
+                            :is-species="isSpecies"
+                        />
                     </th>
                     <td
                         v-for="(share, i) of shares"
@@ -60,6 +63,7 @@ import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import HoverText from "@/components/analysis/study/HoverText.vue";
 import LegendScale from "@/components/analysis/study/LegendScale.vue";
 import SampleName from "@/components/analysis/study/SampleName.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import useComparedSamples, { MANY_SAMPLES } from "@/composables/study/useComparedSamples";
 import useHovered from "@/composables/study/useHovered";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
