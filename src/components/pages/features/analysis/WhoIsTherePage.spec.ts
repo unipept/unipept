@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { VTooltip } from "vuetify/components";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
@@ -247,15 +246,20 @@ describe("WhoIsTherePage", () => {
         expect([cells[0], cells[39]].map(cell => parseInt((cell.element as HTMLElement).style.getPropertyValue("--part"))))
             .toEqual([100, 51]);
 
-        const tooltips = () => page.findAllComponents(VTooltip).map(tooltip => tooltip.props("text"));
+        const tooltips = () => page.findAll(".v-tooltip .v-overlay__content").map(text);
         await cells[39].trigger("mouseenter");
-        expect(tooltips()).toContain("Homo sapiens in Ill 20: 3.2%");
+        expect(tooltips()).toEqual(["Homo sapiens in Ill 20: 3.2%"]);
         await cells[39].trigger("mouseleave");
-        expect(tooltips()).not.toContain("Homo sapiens in Ill 20: 3.2%");
+        expect(tooltips()).toEqual([]);
 
         await choose(page, "Heatmap");
         await vi.waitFor(() => expect(card(page, "microbes").find(".sample-heatmap--compact").exists()).toBe(true));
         expect(legend(page)).toEqual(["Healthy", "Ill", "0% 100%"]);
+        // The cell goes away below the mouse
+        await card(page, "microbes").get(".sample-heatmap tbody td").trigger("mouseenter");
+        expect(tooltips()).toEqual(["Faecalibacterium prausnitzii in Healthy 1: 100%"]);
+        await type(page, "Find a species", "nothing");
+        expect(tooltips()).toEqual([]);
     });
 
     it("shows apart how much of every sample comes from animals and plants", async () => {
