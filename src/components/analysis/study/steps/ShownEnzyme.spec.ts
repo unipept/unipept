@@ -3,7 +3,8 @@ import type { EnzymeShare } from "@/logic/processors/study/EnzymeShares";
 import { shownEnzyme, stepAnswer } from "./ShownEnzyme";
 
 const result = (change: number, correctedPValue: number) => ({
-    change, share: 0.1, pValue: correctedPValue / 2, correctedPValue, isClear: correctedPValue <= 0.05 && Math.abs(change) >= 0.6
+    change, share: 0.1, pValue: correctedPValue / 2, correctedPValue, isConfirmed: true,
+    isClear: correctedPValue <= 0.05 && Math.abs(change) >= 0.6
 });
 const enzyme = (change?: ReturnType<typeof result>, ...inFamilies: ReturnType<typeof result>[]) => shownEnzyme({
     key: "EC:1.1.1.1", first: [], second: [], averages: change && change.change < 0 ? [0.2, 0.1] : [0.1, 0.2], peptides: 5,

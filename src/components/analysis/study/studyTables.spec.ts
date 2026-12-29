@@ -15,7 +15,7 @@ const names = {
 } as StudyStore;
 const nameOf = (id: number | string) => `Name of ${id}`;
 const averages: [number, number] = [0.25, 0.5], shares = { averages, first: [0.25], second: [0.5] };
-const change = { key: 1, share: 0.5, change: 1, pValue: 0.01, correctedPValue: 0.02, isClear: true };
+const change = { key: 1, share: 0.5, change: 1, pValue: 0.01, correctedPValue: 0.02, isConfirmed: true, isClear: true };
 
 /** The rows of a table by the titles of its columns. Every row has a cell for each title. */
 const records = ([titles, ...rows]: Table) => rows.map(row => {

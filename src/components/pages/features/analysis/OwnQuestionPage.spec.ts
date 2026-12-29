@@ -9,6 +9,7 @@ import type { Page } from "../../../../../tests/unit/mountComponent";
 import {
     BACTEROIDACEAE, click, fakeNames, HALLII, HUMAN, openPage, openReport, peptides, PRAUSNITZII, studyOf, text
 } from "../../../../../tests/unit/studyReport";
+import useStudyQuestionStore from "@/store/StudyQuestionStore";
 import useStudyStore from "@/store/StudyStore";
 import OwnQuestionPage from "./OwnQuestionPage.vue";
 
@@ -77,7 +78,7 @@ describe("OwnQuestionPage", () => {
         expect(page.find("[aria-labelledby=your-questions]").exists()).toBe(false);
         expect(limits(page)).toEqual([
             ["1 question", "1 in 20 studies"], ["2 questions", "1 in 40 studies"], ["3 questions", "1 in 60 studies"],
-            ["all 6 enzymes at once", "1 in 60 studies"]
+            ["all 6 enzymes in the families at once", "1 in 60 studies"]
         ]);
         expect(text(page.get(".study-page__sure"))).toContain("only when you choose it first");
     });
@@ -103,14 +104,14 @@ describe("OwnQuestionPage", () => {
         const page = await openReport(OwnQuestionPage, study());
         await ask(page, "sugar maker (9.9.9.1)");
 
-        expect(text(card(page))).toContain("Does sugar maker in Oscillospiraceae differ?");
+        expect(text(card(page))).toContain("Does sugar maker (9.9.9.1) in Oscillospiraceae differ?");
         expect(headline(page)).toBe("Yes, there is 4 times more of it in Ill");
         expect(card(page).find(".change-mark--more").exists()).toBe(true);
         expect(text(card(page))).toContain("It also stands out if we test everything at once.");
         expect(text(card(page))).toMatch(/→ .*% 4 times more \(of all protein of the family, 5 peptides\)/);
         expect(text(card(page))).toContain("The typical peptide is 4 times more.");
         expect(text(card(page))).toContain("Healthy Ill");
-        expect(listed(page)).toEqual([["sugar maker in Oscillospiraceae more", "true"]]);
+        expect(listed(page)).toEqual([["sugar maker (9.9.9.1) in Oscillospiraceae more", "true"]]);
         expect(limits(page)[0]).toEqual(["1 question (you now)", "1 in 20 studies"]);
     });
 
@@ -126,10 +127,10 @@ describe("OwnQuestionPage", () => {
         await page.get("[aria-labelledby=your-questions] li button").trigger("click");
         expect(headline(page)).toBe("We cannot say");
         expect(card(page).find(".change-mark").exists()).toBe(false);
-        expect(text(card(page))).toContain("For a yes, we ask for at most 1 of 40 studies.");
+        expect(text(card(page))).toContain("For a yes, we ask for at most 1 of 40 studies (p = 0.025).");
         expect(text(card(page))).not.toContain("stand out");
         expect(listed(page)).toEqual([
-            ["Aldolase in Oscillospiraceae we cannot say", "true"], ["sugar maker in Oscillospiraceae more", "false"]
+            ["Aldolase (9.9.9.2) in Oscillospiraceae we cannot say", "true"], ["sugar maker (9.9.9.1) in Oscillospiraceae more", "false"]
         ]);
     });
 
@@ -179,7 +180,7 @@ describe("OwnQuestionPage", () => {
         await choose(page, "Which pathway?", "Energy from food (map2)");
         await page.get("form").trigger("submit");
 
-        expect(text(card(page))).toContain("Does Energy from food in Lachnospiraceae differ?");
+        expect(text(card(page))).toContain("Does Energy from food (map2) in Lachnospiraceae differ?");
         expect(text(card(page))).toContain("15 peptides)");
 
         await choose(page, "What do you want to know?", "Is the family more or less common?");
@@ -232,17 +233,38 @@ describe("OwnQuestionPage", () => {
         expect(page.find("[aria-labelledby=your-questions]").exists()).toBe(false);
     });
 
-    it("forgets the questions about other groups", async () => {
+    it("keeps the questions when the same groups are compared again, and forgets them with other samples", async () => {
         const page = await openReport(OwnQuestionPage, study());
         await ask(page, "sugar maker (9.9.9.1)");
+        await ask(page, "Aldolase (9.9.9.2)");
 
         const store = useStudyStore();
         const comparing = store.compare();
         await flushPromises();
-        FakeWorker.started[2].answer({ ...store.comparison, families: [...store.comparison!.families] });
+        // Without a result for the first question, the second one stays as strict
+        const { annotations } = store.comparison!;
+        FakeWorker.started[2].answer({
+            ...store.comparison,
+            annotations: { ...annotations, EC: annotations.EC.filter(({ annotation }) => annotation !== "EC:9.9.9.1") }
+        });
         await comparing;
         await flushPromises();
-        expect(text(card(page))).toBe("Your answer appears here.");
+        expect(listed(page).map(([question]) => question)).toEqual(["Aldolase (9.9.9.2) in Oscillospiraceae we cannot say"]);
+
+        store.leftOut = [store.firstSamples[0].id];
+        expect(useStudyQuestionStore().questions).toEqual([]);
+    });
+
+    it("tells why a proven change is not a clear one on the other pages", async () => {
+        const page = await openReport(OwnQuestionPage, studyOf(
+            peptides(60, PRAUSNITZII, EQUAL), peptides(5, PRAUSNITZII, [100, 101, 99, 135, 136, 134], "EC:9.9.9.1"),
+            peptides(5, PRAUSNITZII, EQUAL, "EC:9.9.9.2")
+        ));
+        await ask(page, "sugar maker (9.9.9.1)");
+
+        expect(headline(page)).toMatch(/^Yes, there is 1\.3 times more of it in Ill$/);
+        expect(text(card(page))).toContain("On the other pages it is not a clear change");
+        expect(text(card(page))).not.toContain("also stands out");
     });
 
     it("needs three samples in each group", async () => {

@@ -8,8 +8,8 @@
         <div>
             <h2>Do you have a question of your own?</h2>
             <p>
-                Ask one thing, such as: does this family make more of this enzyme? Then a smaller change is enough to prove
-                it.
+                Ask one thing that you wanted to know before you saw the results, such as: does this family make more of
+                this enzyme? Then a smaller change is enough to prove it.
             </p>
         </div>
         <v-btn

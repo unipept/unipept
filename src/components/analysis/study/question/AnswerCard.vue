@@ -33,7 +33,7 @@
                 The test looks at the typical peptide, so that one large peptide cannot decide alone. The typical peptide
                 is {{ sizeText(answer.change.change) }}.
             </p>
-            <p v-if="!pointsSameWay(answer.change.change, answer.shares.averages)">
+            <p v-if="isOpposite(answer.change.change, answer.shares.averages)">
                 The average and the typical value do not point in the same direction. Look at the samples above.
             </p>
             <p v-else-if="isRare && !answer.isProven">
@@ -50,8 +50,8 @@ import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
 import type { StudyAnswer } from "@/composables/study/useStudyQuestions";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
-import { chanceText, shareText, sizeText, timesText, yesText } from "@/logic/processors/study/ChangeWords";
-import { pointsSameWay, questionLimit } from "@/logic/processors/study/StudyQuestion";
+import { chanceText, isOpposite, shareText, sizeText, timesText, yesText } from "@/logic/processors/study/ChangeWords";
+import { questionLimit } from "@/logic/processors/study/StudyQuestion";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyQuestionStore from "@/store/StudyQuestionStore";
 
@@ -72,7 +72,8 @@ const limit = computed(() => questionLimit(asked.questions.length));
 /** Whether chance alone gives this so rarely that the answer can be yes. */
 const isRare = computed(() => props.answer!.change.pValue <= limit.value);
 const chance = computed(() => chanceText(props.answer!.change.pValue)
-        + (isRare.value ? "" : ` For a yes, we ask for at most 1 of ${Math.round(1 / limit.value)} studies.`));
+        + (isRare.value ? "" : ` For a yes, we ask for at most 1 of ${Math.round(1 / limit.value)} studies `
+            + `(p\u00a0=\u00a0${Number(limit.value.toPrecision(3))}).`));
 
 const KINDS = { EC: "enzymes in the families", KEGG: "pathways in the families", family: "families" };
 const comparedWithList = computed(() => {
@@ -80,8 +81,11 @@ const comparedWithList = computed(() => {
     if (!isProven || tests < 2) {
         return "";
     }
+    if (change.isClear) {
+        return "It also stands out if we test everything at once.";
+    }
     return change.correctedPValue <= ERROR_RATE
-        ? "It also stands out if we test everything at once."
+        ? "On the other pages it is not a clear change, because the typical one is less than 1.5 times more or less."
         : `If we test all ${formatNumber(tests)} ${KINDS[kind]} at once, this change does not stand out. As one question, `
             + "it does.";
 });

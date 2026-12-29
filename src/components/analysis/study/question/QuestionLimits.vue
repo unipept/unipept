@@ -39,7 +39,7 @@ const limits = computed(() => {
     const enzymes = study.comparison!.annotations.EC;
     return enzymes.length > 1
         ? [...ofQuestions, {
-            text: `all ${formatNumber(enzymes.length)} enzymes at once`, limit: listLimit(enzymes), isNow: false
+            text: `all ${formatNumber(enzymes.length)} enzymes in the families at once`, limit: listLimit(enzymes), isNow: false
         }]
         : ofQuestions;
 });

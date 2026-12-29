@@ -1,13 +1,13 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { ERROR_RATE, isConfirmedBy } from "@/logic/processors/comparison/GroupComparison";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
 import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { addUp } from "./SampleRows";
 import type { Study, StudyPeptide } from "./StudyAnalysis";
 import type { StudyComparison } from "./StudyComparison";
-import { sampleShares } from "./StudyParts";
+import { sampleShares, sharesOfFamily } from "./StudyParts";
 import type { SampleShares } from "./StudyParts";
 
 /** What the user can ask about a family: about one of its enzymes, one of its pathways, or the family itself. */
@@ -60,28 +60,26 @@ export function questionShares(
     { kind, family, annotation }: StudyQuestion, { study, first, second, pathways }: QuestionSharesInput
 ): SampleShares & { peptides: number } {
     const isSeen = ({ amounts }: StudyPeptide) => [...first, ...second].some(sample => amounts[sample] > 0);
-    const members = study.peptides.filter(peptide => peptide.family === family && isSeen(peptide));
+    const members = study.peptides.filter(peptide => peptide.family === family);
     if (kind === "family") {
         const shares = sampleShares(study.families.get(family)!, study.microbes, first, second);
-        return { ...shares, peptides: members.length };
+        return { ...shares, peptides: members.filter(isSeen).length };
     }
+    // The enzymes of all samples decide which pathways a family has
     const own = (kind === "KEGG" ? withPathways(members, pathways) : members)
-        .filter(({ annotations }) => annotations.includes(annotation!));
+        .filter(peptide => peptide.annotations.includes(annotation!) && isSeen(peptide));
     const amountsOf = (peptides: StudyPeptide[]) =>
         addUp(study.totals.length, peptides.map(({ amounts }) => amounts));
-    return { ...sampleShares(amountsOf(own), amountsOf(members), first, second), peptides: own.length };
+    return { ...sharesOfFamily(amountsOf(own), amountsOf(members), first, second), peptides: own.length };
 }
 
 /**
- * Whether the answer is yes. The average must change in the same direction as the typical peptide, and at least half as
- * much. Otherwise one sample or one peptide decides.
+ * Whether the answer is yes. The averages must confirm it, as for a clear change on the other pages. But the change can be
+ * smaller, because the user only asks whether there is one, and sees its size next to the answer.
  */
 export const isProven = (
-    { change, pValue }: { change: number, pValue: number }, averages: [number, number], questions: number
-): boolean => pValue <= questionLimit(questions) && isConfirmedBy(averages, change);
-
-export const pointsSameWay = (change: number, [first, second]: [number, number]): boolean =>
-    (second - first) * change > 0;
+    { pValue, isConfirmed }: { pValue: number, isConfirmed: boolean }, questions: number
+): boolean => pValue <= questionLimit(questions) && isConfirmed;
 
 /** The families that something can be asked about. */
 export const familiesToAsk = ({ annotations, families }: StudyComparison): NcbiId[] => [

@@ -4,8 +4,8 @@ import { mainMicrobes, reasonCounts, reasonText } from "./ReasonWords";
 
 /** A pathway that goes from 10% to 20%, or the other way around. Every contribution is [number, making]. */
 const pathway = (reason: PathwayReason["reason"], contributions: [number, number][], isMore = true): PathwayReason => ({
-    key: "KEGG:map1", share: 0.2, change: isMore ? 1 : -1, pValue: 0.001, correctedPValue: 0.001, isClear: true,
-    first: [], second: [], averages: isMore ? [0.1, 0.2] : [0.2, 0.1], samePeptides: [], unknown: 0,
+    key: "KEGG:map1", share: 0.2, change: isMore ? 1 : -1, pValue: 0.001, correctedPValue: 0.001, isConfirmed: true,
+    isClear: true, first: [], second: [], averages: isMore ? [0.1, 0.2] : [0.2, 0.1], samePeptides: [], unknown: 0,
     contributions: contributions.map(([number, making], i): Contribution => ({ species: i + 1, family: 0, number, making })),
     reason, reasonPValue: 0.001, correctedReasonPValue: 0.001
 });

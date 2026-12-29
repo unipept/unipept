@@ -19,7 +19,7 @@
         <ul class="asked-questions">
             <li
                 v-for="{ question, topic, isProven, change } of answers"
-                :key="topic"
+                :key="[question.kind, question.family, question.annotation].join()"
             >
                 <button
                     type="button"
@@ -38,6 +38,10 @@
                 </button>
             </li>
         </ul>
+
+        <template #footer>
+            Do not clear them to get a yes: a question that you cleared was a chance to be wrong too.
+        </template>
     </report-card>
 </template>
 

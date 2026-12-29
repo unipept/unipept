@@ -6,7 +6,7 @@ import useStudyStore from "@/store/StudyStore";
 
 /**
  * The questions that the user asked about the comparison. They stay when the user goes to another page, because every
- * question makes the answers of all of them stricter. Another comparison starts without questions.
+ * question makes the answers of all of them stricter. Other groups or samples start without questions.
  */
 const useStudyQuestionStore = defineStore("studyQuestionStore", () => {
     const study = useStudyStore();
@@ -29,7 +29,12 @@ const useStudyQuestionStore = defineStore("studyQuestionStore", () => {
         questions.value = [];
         shownPlace.value = 0;
     };
-    watch(() => study.comparison, clear, { flush: "sync" });
+    // The comparison is gone after a change of the groups, samples or settings. A new one of the same groups replaces it
+    watch(() => study.comparison === undefined, isGone => {
+        if (isGone) {
+            clear();
+        }
+    }, { flush: "sync" });
 
     return { questions, shown, ask, clear };
 });

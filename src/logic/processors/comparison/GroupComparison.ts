@@ -26,6 +26,9 @@ const MIN_MEASURED_PEPTIDES = 3;
 interface CorrectedResult extends TestResult {
     /** The p-value, corrected for the number of tests in the same list. */
     correctedPValue: number;
+    /** Whether the averages change in the same direction, and at least half as much. */
+    isConfirmed: boolean;
+    /** Whether it is confirmed, large, and more than chance in a whole list of tests. */
     isClear: boolean;
 }
 
@@ -167,7 +170,7 @@ export default class GroupComparison {
      * @returns the changes, the most certain one first. Families and annotations with few peptides are left out
      */
     public beyondFamily(peptides: FamilyPeptide[]): AnnotationChange[] {
-        const changes: (Omit<AnnotationChange, keyof CorrectedResult> & TestResult & { isConfirmed: boolean })[] = [];
+        const changes: Omit<AnnotationChange, "correctedPValue" | "isClear">[] = [];
         if (!this.canTest) {
             return [];
         }
@@ -291,11 +294,14 @@ export const isConfirmedBy = ([first, second]: number[], change: number): boolea
  * Tells which results of a list of tests are clear, and puts the most certain one first. A result that is not confirmed
  * is never clear, but it is one of the tests.
  */
-function judge<T extends TestResult & { isConfirmed?: boolean }>(results: T[]): (Omit<T, "isConfirmed"> & CorrectedResult)[] {
+function judge<T extends TestResult & { isConfirmed?: boolean }>(
+    results: T[]
+): (Omit<T, "isConfirmed"> & CorrectedResult)[] {
     const corrected = correctedPValues(results.map(({ pValue }) => pValue));
     return results
         .map(({ isConfirmed = true, ...result }, i) => ({
             ...result,
+            isConfirmed,
             correctedPValue: corrected[i],
             isClear: isConfirmed && corrected[i] <= ERROR_RATE && isLargeChange(result.change)
         }))

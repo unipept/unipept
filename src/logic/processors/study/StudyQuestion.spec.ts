@@ -9,7 +9,7 @@ import {
 
 vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
 
-const result = { pValue: 0.01, correctedPValue: 0.02, change: 1, isClear: true };
+const result = { pValue: 0.01, correctedPValue: 0.02, change: 1, isConfirmed: true, isClear: true };
 const inFamily = (family: number, annotation: string) => ({ ...result, family, annotation, familyChange: 0, peptides: 5 });
 const comparison = {
     families: [{ ...result, key: OSCILLO, share: 0.5 }, { ...result, key: BACTEROIDACEAE, share: 0.1 }],
@@ -55,13 +55,10 @@ describe("the limits", () => {
         expect(listLimit(Array(10).fill(changes[3]))).toBeCloseTo(0.005, 10);
     });
 
-    it("needs a rare difference, of which the average shows at least half", () => {
-        expect(isProven({ change: 1, pValue: 0.05 }, [0.1, 0.2], 1)).toBe(true);
-        expect(isProven({ change: 1, pValue: 0.05 }, [0.1, 0.2], 2)).toBe(false);
-        expect(isProven({ change: -1, pValue: 0.001 }, [0.2, 0.1], 1)).toBe(true);
-        expect(isProven({ change: -1, pValue: 0.001 }, [0.1, 0.2], 1)).toBe(false);
-        expect(isProven({ change: 1, pValue: 0.001 }, [0.1, 0.142], 1)).toBe(true);
-        expect(isProven({ change: 1, pValue: 0.001 }, [0.1, 0.141], 1)).toBe(false);
+    it("needs a rare difference that the averages confirm, however small", () => {
+        expect(isProven({ pValue: 0.05, isConfirmed: true }, 1)).toBe(true);
+        expect(isProven({ pValue: 0.05, isConfirmed: true }, 2)).toBe(false);
+        expect(isProven({ pValue: 0.001, isConfirmed: false }, 1)).toBe(false);
     });
 });
 
@@ -82,6 +79,15 @@ describe("questionShares", () => {
     it("gives the part of the family that is the pathway", () => {
         expect(questionShares({ kind: "KEGG", family: OSCILLO, annotation: "KEGG:map1" }, input))
             .toEqual({ first: [0.8], second: [0.5, 1], averages: [0.8, 0.75], peptides: 3 });
+    });
+
+    it("leaves out a sample without the family, and knows its pathways from all samples", () => {
+        const others = studyOf(
+            peptides(1, PRAUSNITZII, [1, 0, 2, 0], "EC:9.9.9.1"), peptides(1, PRAUSNITZII, [0, 0, 1, 0], "EC:9.9.9.2"),
+            peptides(1, PRAUSNITZII, [0, 4, 0, 0], "EC:9.9.9.3"), peptides(1, PRAUSNITZII, [3, 0, 1, 0])
+        );
+        expect(questionShares({ kind: "KEGG", family: OSCILLO, annotation: "KEGG:map1" }, { ...input, study: others }))
+            .toEqual({ first: [0.25], second: [0.75], averages: [0.25, 0.75], peptides: 2 });
     });
 
     it("gives the part of the microbes that is the family", () => {
