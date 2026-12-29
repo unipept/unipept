@@ -24,9 +24,6 @@
                     :items="kinds"
                     aria-label="What do you want to know?"
                 />
-                <p v-if="isLeftOut(family)">
-                    This family changes more than 5 times itself. So we do not compare its enzymes and pathways.
-                </p>
             </div>
             <div
                 v-if="annotation"
@@ -48,6 +45,9 @@
             >
                 Ask this question
             </v-btn>
+            <p v-if="isLeftOut(family)">
+                This family changes more than 5 times itself. So we do not compare its enzymes and pathways.
+            </p>
         </form>
     </report-card>
 </template>
@@ -138,7 +138,8 @@ const ask = () => asked.ask({ kind: kind.value, family: family.value, annotation
     color: var(--ui-text-muted);
 }
 
-.question-form__field > p {
+.question-form > p {
+    flex-basis: 100%;
     margin: 0;
     font-size: 13px;
     line-height: 18px;
