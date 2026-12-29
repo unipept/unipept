@@ -5,7 +5,7 @@
                 v-for="{ id, name, color, averages } of species.slice(0, NAMED)"
                 :key="id"
             >
-                <span :style="{ background: color }" />
+                <color-mark :color="color" />
                 <em>{{ shortName(name) }}</em>
                 <span>{{ shareText(averages[0]) }} → {{ shareText(averages[1]) }}</span>
             </li>
@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
 import SampleBars from "@/components/analysis/study/who/SampleBars.vue";
 import type { ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
@@ -64,11 +65,6 @@ const NAMED = 6;
     gap: 8px;
     font-size: 14px;
     line-height: 22px;
-}
-
-.group-species li > span:first-child {
-    height: 12px;
-    border-radius: 3px;
 }
 
 .group-species em {

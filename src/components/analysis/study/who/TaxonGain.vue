@@ -1,9 +1,13 @@
 <template>
-    <component :is="taxon.kind === 'species' ? 'em' : 'span'">{{ shortName(taxon.name) }}</component>
+    <taxon-name
+        :name="shortName(taxon.name)"
+        :is-species="taxon.kind === 'species'"
+    />
     {{ gainText(taxon.averages) }}
 </template>
 
 <script setup lang="ts">
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { gainText, shortName } from "@/logic/processors/study/ChangeWords";
 
