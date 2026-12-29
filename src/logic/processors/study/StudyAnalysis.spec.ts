@@ -84,10 +84,14 @@ describe("analyseStudy", () => {
         const taxa = [...shared.matches.map(([taxon]) => taxon), 853];
         mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa, annotations: [] }] } });
 
-        const { species, families, otherRanks: { genus, phylum } } = await analyse();
+        const { families, otherRanks: { genus, phylum } } = await analyse();
 
-        expect([...genus.keys()].sort((a, b) => a - b)).toEqual([816, 841, 909656]);
-        expect(sum(genus.values())).toBeCloseTo(sum(species.values()), 6);
+        expect([...genus.keys()].sort((a, b) => a - b)).toEqual([816, 841, 1263, 909656]);
+        // The genus 1263 has no known species, but it has the peptides of which all taxa are in it
+        const genusOf = (taxon: number) => madeUpStudy.taxa.find(({ id }) => id === taxon)!.genus;
+        const ofGenus = madeUpStudy.peptides.filter(({ species, matches }) =>
+            species.length === 0 && matches.every(([taxon]) => genusOf(taxon) === 1263));
+        expect(sum([genus.get(1263)!])).toBeCloseTo(sum(ofGenus.map(({ amounts }) => amounts)), 6);
         expect([...phylum.keys()].sort((a, b) => a - b)).toEqual([976, 1239]);
         expect(phylum.get(976)).toEqual(families.get(815));
         expect(sum([phylum.get(1239)!]))
@@ -112,7 +116,7 @@ describe("analyseStudy", () => {
         // The species 166486 and the family 216572, of which no species is known, are animals here
         const animal = { kingdom: 33208 };
         mockStudyApi({}, [], {
-            166486: { ...animal, family: 9604 }, 853: animal, 1264: animal, 1265: animal, 40518: animal
+            166486: { ...animal, family: 9604, genus: 9605 }, 853: animal, 1264: animal, 1265: animal, 40518: animal
         });
 
         const {
@@ -125,8 +129,8 @@ describe("analyseStudy", () => {
             expect(microbes[sample]).toBeCloseTo(total - families.get(9604)![sample] - families.get(216572)![sample], 6);
         });
         // The genus of the animal 166486
-        expect([otherRanks, otherRanksOfAll].map(({ genus }) => genus.has(841))).toEqual([false, true]);
-        expect(otherRanksOfAll.genus.get(841)).toEqual(species.get(166486));
+        expect([otherRanks, otherRanksOfAll].map(({ genus }) => genus.has(9605))).toEqual([false, true]);
+        expect(otherRanksOfAll.genus.get(9605)).toEqual(species.get(166486));
         const pointingTo = (id: number) => madeUpStudy.peptides.filter(({ matches }) =>
             matches.every(([taxon]) => madeUpStudy.taxa.find(taxa => taxa.id === taxon)!.species === id)).length;
         expect(ownPeptides).toEqual(new Map([...species.keys()].map(id => [id, pointingTo(id)])));

@@ -226,7 +226,11 @@ function calculateStudy(
     const samples = peptides[0]?.amounts.length ?? 0;
     const unnamed = matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
         ? []
-        : [{ families: recognised.recognisedFamilies(taxaOfMatches[i]), amounts: amounts.get(sequence)! }]);
+        : [{
+            genus: recognised.genusOf(taxaOfMatches[i]),
+            families: recognised.recognisedFamilies(taxaOfMatches[i]),
+            amounts: amounts.get(sequence)!
+        }]);
     return {
         peptides,
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),

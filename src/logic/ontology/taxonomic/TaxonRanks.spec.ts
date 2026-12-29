@@ -20,9 +20,10 @@ describe("TaxonRanks", () => {
 
         for (const taxon of [817, 272559]) {
             expect(ranks.species[taxon]).toBe(817);
+            expect(ranks.genus[taxon]).toBe(816);
             expect(ranks.family[taxon]).toBe(815);
         }
-        expect(ranks.genus[817]).toBe(816);
+        expect(ranks.family[816]).toBe(815);
         expect(ranks.phylum[815]).toBe(976);
     });
 
