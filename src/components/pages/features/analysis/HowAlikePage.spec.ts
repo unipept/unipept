@@ -123,7 +123,7 @@ describe("HowAlikePage", () => {
         expect(cells.every(cell => cell.find(".d-sr-only").exists())).toBe(true);
         // The first and the last sample
         await cells[12].trigger("mouseenter");
-        expect(card.findAllComponents(VTooltip).map(tooltip => tooltip.props("text")))
+        expect(page.findAllComponents(VTooltip).map(tooltip => tooltip.props("text")))
             .toContain("Healthy 1 (Healthy) and Ill 7 (Ill): 13%");
     });
 
