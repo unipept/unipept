@@ -47,6 +47,7 @@
                 </detail-block>
                 <detail-block title="How do we get this number?">
                     <p>{{ methodText }}</p>
+                    <template #note>Groups that do not matter explain about {{ byChance }} on average.</template>
                 </detail-block>
             </detail-columns>
         </div>
@@ -54,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import * as d3 from "d3";
 import { computed, ref } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
@@ -62,7 +64,7 @@ import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
-import { chanceFacts } from "@/logic/processors/study/ChangeWords";
+import { chanceFacts, percentText } from "@/logic/processors/study/ChangeWords";
 import type { SampleDifferences, StudyDifferences } from "@/logic/processors/study/SampleDifferences";
 import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -86,20 +88,27 @@ const parts = computed(() => {
     ];
 });
 
+const isAllTheSame = computed(() => d3.max(props.differences.distances.flat())! < 1e-6);
+/** What groups without any effect would explain on average. */
+const byChance = computed(() => percentText(1 / (props.differences.distances.length - 1)));
+
 const methodText = computed(() => {
     const { distances, ways, tried } = props.differences;
-    const start = `This is PERMANOVA on Bray-Curtis distances. We compare the ${props.by} of all ${distances.length} samples.`;
+    const haveEqualSizes = study.firstSamples.length === study.secondSamples.length;
+    const start = `This is PERMANOVA on Bray-Curtis distances${haveEqualSizes ? "" : ", in a form that also "
+        + "holds when the smaller group varies more"}. We compare the ${props.by} of all ${distances.length} samples.`;
+    if (isAllTheSame.value) {
+        return `${start} They are all the same, so there is nothing to test.`;
+    }
     if (tried === 0) {
         return `${start} The usual way is to divide the samples in two in all possible ways, and to count how often the `
-            + `groups explain as much. With three samples in each group there are only ${ways} ways, so the rarest result `
+            + `groups differ as much. With three samples in each group there are only ${ways} ways, so the rarest result `
             + `is 1 of ${ways}. That is why we calculate it here. Not everybody agrees with that shortcut. With four `
             + "samples in each group, it is not needed.";
     }
     const how = tried === ways ? `all ${formatNumber(ways)} possible ways` : `${formatNumber(tried)} random ways`;
-    return `${start} Then we divide the samples in two groups in ${how}, and count how often these groups explain as much `
-        + "as the real ones."
-        + (study.firstSamples.length === study.secondSamples.length ? "" : " Your groups are not equally large. Then a group with more variation can also give a "
-            + "low p-value.");
+    return `${start} Then we divide the samples in two groups in ${how}, and count how often these groups differ as much as `
+        + "the real ones.";
 });
 </script>
 

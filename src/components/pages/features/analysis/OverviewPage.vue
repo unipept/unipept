@@ -163,7 +163,7 @@ import useStudyStore from "@/store/StudyStore";
 /** The report at a glance: the answer to every question about the two groups, each with a link to its page. */
 
 /** The answer of a card that needs a test. */
-const SMALL_GROUPS = "This needs at least three samples in each group.";
+const SMALL_GROUPS = "The groups are too small for a test.";
 /** The answer about microbes when one of the samples has none. */
 const NO_MICROBES = "A sample has no microbes, so they are not compared.";
 /** The number of families with bars. */

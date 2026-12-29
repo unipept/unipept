@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import { groupsTest } from "@/logic/processors/comparison/GroupsTest";
 import type { GroupsTest } from "@/logic/processors/comparison/GroupsTest";
 import { median } from "@/logic/processors/comparison/Statistics";
@@ -70,6 +71,8 @@ export interface PairsPerKind {
     different: PairsOfSamples;
     /** Whether the groups differ more than the samples within a group, and more than by chance. */
     isClear: boolean;
+    /** Whether groups that do not matter can also differ as much. */
+    isChance: boolean;
 }
 
 /** The pairs of samples of the same group, and those of different groups. */
@@ -82,7 +85,8 @@ export function pairsOfSamples({ distances, pValue }: SampleDifferences, sizeOfF
         const own = pairs.filter(({ samples: [a, b] }) => (a < sizeOfFirst) === (b < sizeOfFirst) === isSame);
         return { pairs: own, middle: median(own.map(({ distance }) => distance)) };
     });
-    return { same, different, isClear: pValue <= 0.05 && different.middle > same.middle };
+    const isChance = pValue > ERROR_RATE;
+    return { same, different, isClear: !isChance && different.middle > same.middle, isChance };
 }
 
 /**

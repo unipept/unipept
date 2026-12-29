@@ -199,8 +199,8 @@ describe("OverviewPage", () => {
         expect(answer(page)).toBe("The groups are too small to tell which changes are clear. That needs at least three "
             + "samples in each group.");
         expect(facts(page).map(fact => fact.split(":")[0])).toEqual(["Protein from microbes", "Peptides with a match"]);
-        expect(cardAnswer(page, "What changed?")).toBe("This needs at least three samples in each group.");
-        expect(cardAnswer(page, "Why did it change?")).toBe("This needs at least three samples in each group.");
+        expect(cardAnswer(page, "What changed?")).toBe("The groups are too small for a test.");
+        expect(cardAnswer(page, "Why did it change?")).toBe("The groups are too small for a test.");
         expect(cardAnswer(page, "Who is there?")).toBe("2 species and 2 families.");
         expect(page.findAll("table")).toHaveLength(0);
     });

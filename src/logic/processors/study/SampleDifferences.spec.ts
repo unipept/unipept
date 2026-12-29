@@ -79,12 +79,12 @@ describe("pairsOfSamples", () => {
     });
 
     it("is only clear when it is rare, and the groups differ more than their samples", () => {
-        expect(pairsOfSamples(differences(0.05, 0.4), 2).isClear).toBe(true);
-        expect(pairsOfSamples(differences(0.051, 0.4), 2).isClear).toBe(false);
+        expect(pairsOfSamples(differences(0.05, 0.4), 2)).toMatchObject({ isClear: true, isChance: false });
+        expect(pairsOfSamples(differences(0.051, 0.4), 2)).toMatchObject({ isClear: false, isChance: true });
         const reversed = {
             ...differences(0.01, 0),
             distances: [[0, 0.9, 0.1, 0.1], [0.9, 0, 0.1, 0.1], [0.1, 0.1, 0, 0.9], [0.1, 0.1, 0.9, 0]]
         };
-        expect(pairsOfSamples(reversed, 2).isClear).toBe(false);
+        expect(pairsOfSamples(reversed, 2)).toMatchObject({ isClear: false, isChance: false });
     });
 });
