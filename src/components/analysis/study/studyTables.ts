@@ -50,12 +50,19 @@ export function organismsTable(tree: OrganismNode, names: ComparedGroups): Table
 }
 
 /** Functions of one kind, with their share of every group and of every sample. */
-export const functionsTable = (functions: ShownFunction[], names: ComparedGroups): Table => [
-    ["Name", "Code", "Peptides", ...shareTitles(names, "all microbes"), "Inside the families", ...sampleNames(names)],
-    ...functions.map(({ name, code, peptides, averages, verdict, first, second }) => [
-        name, code, `${peptides.length}`, ...averages.map(numberCell), verdict, ...[...first, ...second].map(numberCell)
-    ])
-];
+export function functionsTable(functions: ShownFunction[], names: ComparedGroups): Table {
+    const isTested = functions.some(({ verdict }) => verdict !== undefined);
+    return [
+        [
+            "Name", "Code", "Peptides", ...shareTitles(names, "all microbes"), ...isTested ? ["Inside the families"] : [],
+            ...sampleNames(names)
+        ],
+        ...functions.map(({ name, code, peptides, averages, verdict, first, second }) => [
+            name, code, `${peptides.length}`, ...averages.map(numberCell), ...isTested ? [verdict ?? ""] : [],
+            ...[...first, ...second].map(numberCell)
+        ])
+    ];
+}
 
 export const familyChangesTable = (families: ShownFamilyChanges[]): Table => [
     ["Family", "Functions with less", "Functions with more"],

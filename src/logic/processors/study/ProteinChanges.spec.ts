@@ -53,6 +53,17 @@ describe("proteinChanges", () => {
         expect(changesOf(peptides, { EC: [change("EC:9.9.9.1", 2)] })[0]).toMatchObject({ peptides: 1 });
     });
 
+    it("leaves a sample without the family out of the averages", () => {
+        const peptides = [peptide([1, 0, 6], ["EC:9.9.9.1"]), peptide([1, 0, 6], [])];
+
+        const [{ functions: [enzyme] }] = proteinChanges({
+            peptides, changes: { EC: [change("EC:9.9.9.1", 2)], GO: [], IPR: [], KEGG: [] }, first: [0, 1], second: [2],
+            amountsPerSpecies: divisionOverSpecies(peptides), pathways: new Map()
+        });
+
+        expect(enzyme).toMatchObject({ first: [0.5], second: [0.5], averages: [0.5, 0.5] });
+    });
+
     it("gives the main enzyme of a pathway", () => {
         const peptides = [peptide([1, 6], ["EC:9.9.9.1", "KEGG:map1"])];
 

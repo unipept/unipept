@@ -153,6 +153,7 @@ describe("WhatChangedPage", () => {
         const rest = "A family that changes more than 5 times itself has too little protein left in one of the groups.";
         const page = await openReport(studyOf(disappearing(1)));
         expect(answer(page)).toContain("No clear changes.");
+        expect(answer(page)).not.toContain("Below is everything");
         expect(notCompared(page)).toEqual([`Not compared: Family 1 (more than 10 times less). ${rest}`]);
     });
 
@@ -263,7 +264,12 @@ describe("WhatChangedPage", () => {
 
         expect(changes(page).map(([name]) => name)).toEqual(["sugar store enzyme"]);
         await toggleDetails(page, "sugar store enzyme");
-        expect(details(page)[0]).toContain("Nearly all of the pathway Sugar for later is this one enzyme here.");
+        expect(details(page)[0]).toContain("Nearly all of the pathway Sugar for later (Pathway map1) is this one enzyme here.");
+        expect(text(page.get(".changes-card__table th .study-table__note"))).toBe("Enzyme 9.9.9.1");
+
+        // The numbers in the file are those of the pathway
+        const { rows } = await downloadTable(page, "changes");
+        expect(rows.map(row => row.slice(1, 3))).toEqual([["Sugar for later", "Pathway map1"]]);
     });
 
     describe("with many changes", () => {
@@ -347,6 +353,7 @@ describe("WhatChangedPage", () => {
         const page = await openReport(studyOf());
 
         expect(answer(page)).toContain("No clear changes. That does not mean that nothing changes.");
+        expect(answer(page)).not.toContain("Below is everything");
         expect(page.find("#changes").exists()).toBe(false);
         // There is not one function, so there is nothing to look up either
         expect(page.find("#functions").exists()).toBe(false);
@@ -362,6 +369,7 @@ describe("WhatChangedPage", () => {
         expect(functions(page)).toEqual([["9.9.9.9", "Enzyme 9.9.9.9", "0.84% → 4.2%5 times more"]]);
         await toggleDetails(page, "9.9.9.9");
         expect(details(page)[0]).not.toMatch(/clear|test/);
+        expect((await downloadTable(page, "functions")).header).not.toContain("Inside the families");
     });
 
     describe("all functions", () => {
@@ -398,6 +406,42 @@ describe("WhatChangedPage", () => {
             await toggleDetails(page, "sugar store enzyme");
             expect(details(page)).toHaveLength(1);
             expect(details(page)[0]).toContain("We do not know the family of these peptides.");
+        });
+
+        it("says that it is not compared when all its families change too much", async () => {
+            const page = await openReport(studyOf(steady(), disappearing(1), peptides(6, 1, [], [90, 90, 90, 1, 1, 1], "EC:9.9.9.1")));
+
+            expect(functions(page).map(row => [row[0], row.at(-1)])).toEqual([
+                ["1.1.1.1", "Not clear in Lachnospiraceae"], ["sugar store enzyme", "Not compared"]
+            ]);
+            expect(answer(page)).toContain("Below is everything that we found.");
+        });
+
+        it("tells when the peptides of a family go another way than their sum", async () => {
+            const page = await openReport(studyOf(
+                peptides(5, OSCILLO, [PRAUSNITZII], [20, 21, 19, 40, 41, 39], "EC:9.9.9.9"),
+                peptides(1, OSCILLO, [PRAUSNITZII], [900, 901, 899, 160, 161, 159], "EC:9.9.9.9")
+            ));
+
+            await toggleDetails(page, "9.9.9.9");
+            expect(details(page)[0]).toContain("not clear: the peptides do not agree");
+        });
+
+        it("has nothing to save until the names are there", async () => {
+            let done = () => {};
+            const lookUp = vi.mocked(useOntologyStore().updateGoOntology);
+            const page = await openReport(studyOf(down(), steady()));
+            lookUp.mockImplementation(() => new Promise(resolve => done = resolve));
+            const canSave = () => card(page, "functions").find("button[aria-label='Download the table']").exists();
+            expect(canSave()).toBe(true);
+
+            await choose(page, "GO terms");
+            expect(text(card(page, "functions").get("[role=status]"))).toBe("Looking up the names…");
+            expect(canSave()).toBe(false);
+
+            done();
+            await flushPromises();
+            expect(canSave()).toBe(true);
         });
 
         it("finds one by its name or number, also on another page, and says when it is not there", async () => {

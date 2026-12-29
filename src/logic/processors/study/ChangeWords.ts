@@ -76,9 +76,12 @@ export const otherPathwaysText = (count: number): string => `and ${plural(count,
  * Whether a change is clear.
  *
  * @param result there is none when there is too little to test
- * @param averages those of both groups, when they are beside this text. They can go the other way than the typical sample
+ * @param averages those of both groups, when they are beside this text. They can go the other way than the test
+ * @param compared what the test compares
  */
-export function verdictText(result?: { change: number, isClear: boolean }, averages?: [number, number]): string {
+export function verdictText(
+    result?: { change: number, isClear: boolean }, averages?: [number, number], compared: "samples" | "peptides" = "samples"
+): string {
     if (!result) {
         return "too little to test";
     }
@@ -86,7 +89,7 @@ export function verdictText(result?: { change: number, isClear: boolean }, avera
         return "clear";
     }
     return averages && isOpposite(result.change, Math.log2(averages[1] / averages[0]))
-        ? "not clear: the samples do not agree"
+        ? `not clear: the ${compared} do not agree`
         : "not clear";
 }
 

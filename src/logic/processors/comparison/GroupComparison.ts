@@ -200,7 +200,7 @@ export default class GroupComparison {
                 }
                 const result = this.test(this.medians(own).map((median, i) => median - familyMedians[i]));
                 const { change: changeOfSum } = this.test(this.logSums(own).map((sum, i) => sum - familySums[i]));
-                const shares = this.sums(own).map((sum, i) => familyAmounts[i] > 0 ? sum / familyAmounts[i] : 0);
+                const shares = this.sums(own).map((sum, i) => familyAmounts[i] > 0 ? sum / familyAmounts[i] : undefined);
                 const isConfirmed = changeOfSum / result.change >= 0.5
                     && isConfirmedBy(this.averages(shares), result.change);
                 changes.push({ family, annotation, ...result, familyChange, peptides: measured, isConfirmed });
@@ -242,8 +242,8 @@ export default class GroupComparison {
         return welchTest(values.slice(0, this.first.length), values.slice(this.first.length));
     }
 
-    /** The average of each group. */
-    private averages(values: number[]): number[] {
+    /** The average of each group. Samples without a value do not count. */
+    private averages(values: (number | undefined)[]): number[] {
         return [d3.mean(values.slice(0, this.first.length))!, d3.mean(values.slice(this.first.length))!];
     }
 

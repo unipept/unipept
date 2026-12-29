@@ -100,6 +100,8 @@ describe("verdictText", () => {
         { change: 1, averages: [0.2, 0.195], text: "not clear" }
     ])("tells when the typical sample changes by $change and the averages go the other way: $averages", ({ change, averages, text }) => {
         expect(verdictText({ change, isClear: false }, averages as [number, number])).toBe(text);
+        expect(verdictText({ change, isClear: false }, averages as [number, number], "peptides"))
+            .toBe(text.replace("samples", "peptides"));
     });
 });
 

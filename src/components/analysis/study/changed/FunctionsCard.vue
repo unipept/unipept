@@ -9,7 +9,7 @@
         <template #actions="{ compact }">
             <control-segments
                 key="kind"
-                v-model="chosenKind"
+                v-model="kind"
                 :items="kinds"
                 :collapsed="compact"
                 aria-label="Kind of function"
@@ -22,6 +22,7 @@
                 :aria-label="`Find ${KINDS[kind].find} by its name or number`"
             />
             <table-download
+                v-if="!names.isLoading.value"
                 key="table"
                 :table="() => functionsTable(found, study)"
                 :name="`functions_${kind}`"
@@ -93,8 +94,8 @@
                             </sample-details>
                             <detail-block title="How much of its protein does a family use for it?">
                                 <share-list
-                                    v-if="familiesOf(row).length > 0"
-                                    :items="familiesOf(row)"
+                                    v-if="openedFamilies.length > 0"
+                                    :items="openedFamilies"
                                 />
                                 <p v-else>We do not know the family of these peptides.</p>
                                 <template
@@ -171,17 +172,22 @@ const KINDS: Record<AnnotationKind, { title: string, one: string, many: string, 
 const kinds = computed(() => ANNOTATION_KINDS
     .filter(kind => props.functions.perKind[kind].length > 0)
     .map(kind => ({ value: kind, title: KINDS[kind].title })));
-const chosenKind = ref<AnnotationKind>(kinds.value[0].value);
-/** The pathways can be there later, or not be there any more. */
-const kind = computed(() =>
-    kinds.value.some(({ value }) => value === chosenKind.value) ? chosenKind.value : kinds.value[0].value);
+const kind = ref<AnnotationKind>(kinds.value[0].value);
+
+const leftOut = computed(() => new Set(study.comparison?.familiesLeftOut.map(({ family }) => family)));
+const insideText = ({ changes, peptides }: FunctionShare) => {
+    const families = new Set(peptides.map(({ family }) => family).filter(family => family !== 0));
+    return families.size > 0 && [...families].every(family => leftOut.value.has(family))
+        ? "Not compared"
+        : insideFamiliesText(changes, props.nameOf);
+};
 
 const names = useFunctionNames(() => props.functions.perKind[kind.value].map(({ annotation }) => annotation));
 const rows = computed(() => props.functions.perKind[kind.value].map((share): ShownFunction => ({
     ...share,
     name: functionName(share.annotation, names.definitionOf(share.annotation)?.name),
     code: functionCode({ kind: kind.value, annotation: share.annotation }),
-    verdict: insideFamiliesText(share.changes, props.nameOf)
+    verdict: study.canTest ? insideText(share) : undefined
 })));
 
 /** The number of functions on a page of the table. */
@@ -192,16 +198,18 @@ const { search, page, canSearch, found, shown } = useShownRows(
 
 /** The function with its details open. */
 const opened = ref<string>();
-const leftOut = computed(() => new Set(study.comparison?.familiesLeftOut.map(({ family }) => family)));
-const familiesOf = (share: FunctionShare) => props.functions.familiesOf(share).map(({ family, averages, change }) => ({
-    id: family,
-    name: props.nameOf(family),
-    averages,
-    change,
-    note: !study.canTest ? undefined
-        : leftOut.value.has(family) ? "not compared: the family itself changes too much"
-            : verdictText(change, averages)
-}));
+const openedFamilies = computed(() => {
+    const share = rows.value.find(({ annotation }) => annotation === opened.value);
+    return share ? props.functions.familiesOf(share).map(({ family, averages, change }) => ({
+        id: family,
+        name: props.nameOf(family),
+        averages,
+        change,
+        note: !study.canTest ? undefined
+            : leftOut.value.has(family) ? "not compared: the family itself changes too much"
+                : verdictText(change, averages, "peptides")
+    })) : [];
+});
 </script>
 
 <style scoped>

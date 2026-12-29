@@ -6,7 +6,7 @@ import type { AnnotationKind } from "./ProteinChanges";
 import { addUp } from "./SampleRows";
 import type { StudyComparison } from "./StudyComparison";
 import type { StudyPeptide } from "./StudyAnalysis";
-import { sampleShares } from "./StudyParts";
+import { sampleShares, sharesOfFamily } from "./StudyParts";
 import type { SampleShares } from "./StudyParts";
 
 /** The share that a function has of the protein of all microbes. */
@@ -39,8 +39,7 @@ export interface StudyFunctions {
 interface StudyFunctionsInput {
     /** Those of all microbes, with their pathways. */
     peptides: StudyPeptide[];
-    /** Not there when the groups are too small. */
-    changes?: StudyComparison["annotations"];
+    changes: StudyComparison["annotations"];
     /** The places of the samples of the first group in the amounts. */
     first: number[];
     second: number[];
@@ -62,7 +61,7 @@ export function studyFunctions({ peptides, changes, first, second }: StudyFuncti
         }
     }
     const perKind = Object.fromEntries(ANNOTATION_KINDS.map(kind => {
-        const tested = d3.group(changes?.[kind] ?? [], ({ annotation }) => annotation);
+        const tested = d3.group(changes[kind], ({ annotation }) => annotation);
         const shares = [...holders]
             .filter(([annotation]) => annotation.startsWith(`${kind}:`))
             .map(([annotation, own]): FunctionShare => ({
@@ -79,7 +78,7 @@ export function studyFunctions({ peptides, changes, first, second }: StudyFuncti
             const families = d3.rollups(own.filter(({ family }) => family !== 0), amountsOf, ({ family }) => family)
                 .map(([family, amounts]): FunctionInFamily => ({
                     family,
-                    averages: sampleShares(amounts, totalsPerFamily.get(family)!, first, second).averages,
+                    averages: sharesOfFamily(amounts, totalsPerFamily.get(family)!, first, second).averages,
                     change: tested.find(change => change.family === family)
                 }));
             return d3.sort(families, ({ averages }) => -d3.sum(averages));

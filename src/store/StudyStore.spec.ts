@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import { calls, resetFakes } from "../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../tests/unit/fakePathwayPilot";
 import FakeWorker from "../../tests/unit/FakeWorker";
 import { emptyStudy } from "../../tests/unit/noOtherRanks";
+import { TIME_LIMIT } from "@/logic/communicators/Patience";
 import type { AnalysisConfig } from "./AnalysisConfig";
 import { AnalysisStatus } from "./AnalysisStatus";
 import useCustomFilterStore, { FilterType, UNIPROT_ID } from "./CustomFilterStore";
+import usePathwayPilotMappingStore from "./PathwayPilotMappingStore";
 import useProjectAnalysisStore from "./ProjectAnalysisStore";
 import useStudyStore from "./StudyStore";
 
@@ -169,6 +172,23 @@ describe("StudyStore", () => {
             expect(store.lacksPathways).toBe(false);
         });
 
+        it("does not wait longer than a minute for the pathways", async () => {
+            vi.useFakeTimers();
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            openProject(1);
+            const store = await analysedStudy();
+            vi.spyOn(usePathwayPilotMappingStore(), "fetchMappings").mockReturnValue(new Promise(() => undefined));
+
+            store.compare();
+            await vi.advanceTimersByTimeAsync(TIME_LIMIT - 1);
+            expect(store.lacksPathways).toBe(false);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(store.lacksPathways).toBe(true);
+            expect(lastWorker().received).toMatchObject({ pathways: undefined });
+            warn.mockRestore();
+            vi.useRealTimers();
+        });
+
         it("compares the chosen groups without the samples that are left out", async () => {
             const project = openProject(2);
             const store = await analysedStudy();
@@ -231,7 +251,27 @@ describe("StudyStore", () => {
             project.removeGroup(project.groups[1].id);
 
             expect(store.firstGroup?.id).toBe(project.groups[0].id);
+            expect(store.secondGroup).toBeUndefined();
             expect(store.canCompare).toBe(false);
+
+            const recovered = project.addGroup("Recovered");
+            project.addAnalysis(recovered, "Recovered 1", "AALTER", config);
+            expect([store.firstGroup?.name, store.secondGroup?.name]).toEqual(["Healthy", "Recovered"]);
+        });
+
+        it("forgets what was chosen for samples that are gone", async () => {
+            const project = openProject();
+            const store = useStudyStore();
+            const [healthy, ill] = project.groups;
+            const [gone, stays] = [healthy.analyses[0].id, ill.analyses[0].id];
+            store.leftOut = [gone, stays];
+            store.sources = { [gone]: 1, [stays]: 2 };
+
+            project.removeGroup(healthy.id);
+            await nextTick();
+
+            expect(store.leftOut).toEqual([stays]);
+            expect(store.sources).toEqual({ [stays]: 2 });
         });
 
         it("compares groups with fewer than three samples too, to show what is there", async () => {
