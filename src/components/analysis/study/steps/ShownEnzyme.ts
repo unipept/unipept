@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { ERROR_RATE, isLargeChange } from "@/logic/processors/comparison/GroupComparison";

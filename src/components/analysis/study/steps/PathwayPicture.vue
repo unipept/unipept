@@ -46,7 +46,7 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed } from "vue";
-import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import PathwayArrows from "@/components/analysis/study/steps/PathwayArrows.vue";
 import { barsOf } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";

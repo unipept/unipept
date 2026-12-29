@@ -108,14 +108,11 @@
                 </details-row>
             </study-table>
         </div>
-        <p
-            v-if="found.length === 0"
-            class="changes-card__none"
-        >
+        <card-message v-if="found.length === 0">
             {{ ofDirection.length > 0
                 ? `No change matches “${search}”.`
                 : `No function goes ${direction === "more" ? "up" : "down"} clearly.` }}
-        </p>
+        </card-message>
         <list-pager
             v-model="page"
             :total="found.length"
@@ -128,6 +125,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
 import ChangeDetails from "@/components/analysis/study/changed/ChangeDetails.vue";
 import { DIRECTIONS } from "@/components/analysis/study/changed/directions";
 import type { Direction } from "@/components/analysis/study/changed/directions";
@@ -213,10 +211,5 @@ const testsText = ({ main: { kind } }: ShownChange) => `${plural(props.tests[kin
 
 .changes-card__table .study-table__note > span {
     display: block;
-}
-
-.changes-card__none {
-    margin: 0 16px 16px !important;
-    font-size: 15px;
 }
 </style>

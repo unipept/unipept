@@ -317,7 +317,7 @@ describe("WhyChangedPage", () => {
         await type(page, "Find a pathway", "map100");
         expect(names(page)).toEqual(["map100"]);
         await type(page, "Find a pathway", "nothing");
-        expect(page.get(".reasons-card__none").text()).toBe("No pathway matches “nothing”.");
+        expect(page.get(".card-message").text()).toBe("No pathway matches “nothing”.");
     });
 
     it.each([

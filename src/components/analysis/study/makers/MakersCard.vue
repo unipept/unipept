@@ -6,12 +6,9 @@
         :view="view"
     >
         <template #actions="{ compact }">
-            <control-select
+            <rank-select
                 key="rank"
                 v-model="rank"
-                :items="RANK_ITEMS"
-                :width="136"
-                aria-label="Rank"
             />
             <control-segments
                 v-if="clear.length > 0"
@@ -42,18 +39,11 @@
             />
         </template>
 
-        <v-progress-linear
+        <names-loading
             v-if="isLoading"
-            indeterminate
-            color="primary"
-            aria-label="Looking up the names"
+            bar
         />
-        <p
-            v-else-if="taxa.length === 0"
-            class="makers-card__none"
-        >
-            {{ noTaxaText(rank) }}
-        </p>
+        <card-message v-else-if="taxa.length === 0">{{ noTaxaText(rank) }}</card-message>
         <div
             v-else
             ref="figure"
@@ -79,12 +69,9 @@
                     </li>
                 </legend-group>
             </card-legend>
-            <p
-                v-if="isEmpty"
-                class="makers-card__none"
-            >
+            <card-message v-if="isEmpty">
                 No pathway or {{ RANK_NAMES[rank].one }} matches “{{ search }}”.
-            </p>
+            </card-message>
             <study-table
                 v-if="!isEmpty"
                 :class="{ 'makers-card__table--narrow': isPage }"
@@ -105,13 +92,12 @@
                             scope="col"
                             class="makers-card__microbe"
                         >
-                            <component
-                                :is="rank === 'species' ? 'em' : 'span'"
+                            <taxon-name
                                 class="makers-card__name"
+                                :name="shortName(name)"
+                                :is-species="rank === 'species'"
                                 :title="isPage ? `${name}: ${averages.map(shareText).join(' → ')} of all microbes` : undefined"
-                            >
-                                {{ shortName(name) }}
-                            </component>
+                            />
                             <span
                                 v-if="!isPage"
                                 class="makers-card__shares"
@@ -250,6 +236,7 @@
 import { useElementSize } from "@vueuse/core";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
@@ -257,9 +244,12 @@ import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
 import { mainMakers, makerRows, partText, REST } from "@/components/analysis/study/makers/ShownPathway";
 import type { RowPart, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
+import RankSelect from "@/components/analysis/study/RankSelect.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
-import { noTaxaText, RANK_ITEMS, RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
+import { noTaxaText, RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { makersTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
@@ -267,7 +257,6 @@ import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
 import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
-import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import { usePage } from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { otherPathwaysText, shareText, shortName } from "@/logic/processors/study/ChangeWords";
@@ -465,11 +454,6 @@ tbody :is(th, td) {
 .makers-card__legend > .maker-discs {
     width: 18px;
     height: 18px;
-}
-
-.makers-card__none {
-    margin: 8px 16px 16px !important;
-    font-size: 15px;
 }
 
 @container (max-width: 480px) {
