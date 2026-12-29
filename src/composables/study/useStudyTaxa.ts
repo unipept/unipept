@@ -9,20 +9,25 @@ import { largestClearChanges } from "@/logic/processors/study/StudyParts";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
+const perTaxon = (changes: AmountChange<NcbiId>[] = []) => new Map(changes.map(change => [change.key, change]));
+
 /** The taxa of a rank above the species, with their names, their colours and how they change. */
 export const shownTaxa = <K extends TaxonRank>(
     kind: K,
     parts: TaxonPart[],
     { changes, nextToMiddle }: { changes?: AmountChange<NcbiId>[], nextToMiddle?: AmountChange<NcbiId>[] },
     nameOf: (id: NcbiId) => string
-): (ShownTaxon & { kind: K })[] => parts.map((part, i) => ({
-    ...part,
-    kind,
-    name: nameOf(part.id),
-    color: taxonColor(i),
-    change: changes?.find(({ key }) => key === part.id),
-    nextToMiddle: nextToMiddle?.find(({ key }) => key === part.id)
-}));
+): (ShownTaxon & { kind: K })[] => {
+    const [changeOf, middleOf] = [perTaxon(changes), perTaxon(nextToMiddle)];
+    return parts.map((part, i) => ({
+        ...part,
+        kind,
+        name: nameOf(part.id),
+        color: taxonColor(i),
+        change: changeOf.get(part.id),
+        nextToMiddle: middleOf.get(part.id)
+    }));
+};
 
 /** The microbes in the samples of both groups, with their names and with how they change. */
 export default function useStudyTaxa() {
@@ -37,19 +42,22 @@ export default function useStudyTaxa() {
     });
 
     /** The largest one first. */
-    const species = computed((): ShownSpecies[] => (study.parts?.species ?? []).map((part, i) => {
-        const family = names.taxonAt(part.id, NcbiRank.Family);
-        return {
-            ...part,
-            kind: "species",
-            name: names.nameOf(part.id),
-            color: taxonColor(i),
-            change: study.comparison?.species.find(({ key }) => key === part.id),
-            family,
-            familyName: family ? names.nameOf(family) : "",
-            ownPeptides: study.study!.ownPeptides.get(part.id) ?? 0
-        };
-    }));
+    const species = computed((): ShownSpecies[] => {
+        const changeOf = perTaxon(study.comparison?.species);
+        return (study.parts?.species ?? []).map((part, i) => {
+            const family = names.taxonAt(part.id, NcbiRank.Family);
+            return {
+                ...part,
+                kind: "species",
+                name: names.nameOf(part.id),
+                color: taxonColor(i),
+                change: changeOf.get(part.id),
+                family,
+                familyName: family ? names.nameOf(family) : "",
+                ownPeptides: study.study!.ownPeptides.get(part.id) ?? 0
+            };
+        });
+    });
     const families = computed((): ShownFamily[] => shownTaxa(
         "family",
         study.parts?.families ?? [],

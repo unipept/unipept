@@ -23,7 +23,7 @@ export interface StudyComparison {
     otherRanks: Record<OtherRank, { changes: AmountChange<NcbiId>[], nextToMiddle: AmountChange<NcbiId>[] }>;
     /** The changes of the microbes, animals and plants, as a share of the whole sample. */
     organisms: Record<AmountRank, AmountChange<NcbiId>[]>;
-    /** How much the annotations of the microbes change, compared with the family that has them. */
+    /** How much the annotations of the peptides change, compared with the family that has them. */
     annotations: Record<"EC" | "GO" | "IPR", AnnotationChange[]>;
 }
 

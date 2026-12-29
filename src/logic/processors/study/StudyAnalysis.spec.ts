@@ -218,6 +218,8 @@ describe("analyseStudy", () => {
         const all = await analyse();
         expect(all.peptides).toHaveLength(247);
         expect(all.nearMisses.size).toBe(5);
+        // A peptide that is left out is not one without a match either
+        expect(sum([all.measured]) - sum([filtered.measured])).toBeCloseTo(sum([peptide.amounts]), 6);
     });
 
     it("counts how often a peptide is in the text of a sample", async () => {
