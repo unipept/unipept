@@ -220,6 +220,18 @@ describe("WhoIsTherePage", () => {
         expect(names[0].find("[title='Colon_cells_of_day_12_Healthy_1']").exists()).toBe(true);
     });
 
+    it.each([
+        { perGroup: 4, uprightNames: 0, thinBars: 0 },
+        // The bars of the microbes, and of what is known
+        { perGroup: 20, uprightNames: 40, thinBars: 2 }
+    ])("makes room for the samples when a group has $perGroup", async ({ perGroup, uprightNames, thinBars }) => {
+        const inAll = (amount: number) => Array<number>(2 * perGroup).fill(amount);
+        const page = await openReport(studyOf({ [PRAUSNITZII]: inAll(600), [HUMAN]: inAll(400) }), [perGroup, perGroup]);
+
+        expect(card(page, "animals-and-plants").findAll("thead .sample-name--upright")).toHaveLength(uprightNames);
+        expect(page.findAll(".stacked-bars--thin")).toHaveLength(thinBars);
+    });
+
     it("shows apart how much of every sample comes from animals and plants", async () => {
         const page = await openReport(study);
 
