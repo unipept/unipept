@@ -422,6 +422,9 @@ describe("WhoIsTherePage", () => {
         expect(inBars.pop()).toBe("--ui-taxon-other");
         expect(inBars).toHaveLength(8);
         expect(colors().map(color => /--ui-taxon-\w+/.exec(color)?.[0])).toEqual(inBars);
+        const species = card(page, "microbes").findAll(".card-legend li:has(.color-mark)").slice(0, 8);
+        expect(species.map(item => /--ui-taxon-\w+/.exec(item.get(".color-mark").attributes("style")!)![0])).toEqual(inBars);
+        expect(species.every(item => item.find("em").exists())).toBe(true);
 
         await page.get("[aria-label='Next species']").trigger("click");
         expect(rows(page, "microbes").map(([name]) => name))
