@@ -26,7 +26,12 @@ const sections = buildDocsSections(
             publicationLink: "doi.org/10.1093/bioinformatics/btaa553",
             menu: ["", { title: "Commands", pages: ["pept2lca", "pept2prot"] }]
         },
-        apidocs: { title: "API", menu: ["pept2lca"] }
+        apidocs: {
+            title: "API",
+            publication: "Mesuere et al. (2016) Bioinformatics",
+            publicationLink: "doi:10.1093/bioinformatics/btw039",
+            menu: ["pept2lca"]
+        }
     },
     [
         page("apidocs/pept2lca.md", "pept2lca", { layout: "api" }),
@@ -126,5 +131,12 @@ describe("DocsLayout", () => {
         expect(html).toMatch(/<div class="ui-frame docs-layout docs-layout--api"/);
         expect(html).toMatch(/aria-controls="api-panel" aria-expanded="false"[^>]*>\s*Request/);
         expect(html).not.toContain("ui-layout__toc");
+    });
+
+    it("says how to cite the section at the bottom of an API page", async () => {
+        const html = await render("/apidocs/pept2lca");
+
+        expect(links(html, "https://doi.org/10.1093/bioinformatics/btw039")).toHaveLength(1);
+        expect(html).toMatch(/Cite:.*>Mesuere et al\. \(2016\) Bioinformatics<\/a>/s);
     });
 });
