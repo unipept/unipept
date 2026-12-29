@@ -263,17 +263,19 @@ function setAttributes(element: Element, attributes: Attributes) {
 
 /**
  * An image of a part of the page as it is now, with shapes and texts that can be edited in a drawing program. It has
- * all of the figure, also what is only visible after scrolling to the side.
+ * all of the figure, also what is only visible after scrolling.
  */
 export function figureSvg(figure: HTMLElement): SVGSVGElement {
     const scrolled = [...figure.querySelectorAll("*")].flatMap(element =>
-        element.scrollLeft > 0 ? [{ element, left: element.scrollLeft }] : []);
-    scrolled.forEach(({ element }) => element.scrollLeft = 0);
+        element.scrollLeft > 0 || element.scrollTop > 0
+            ? [{ element, left: element.scrollLeft, top: element.scrollTop }]
+            : []);
+    scrolled.forEach(({ element }) => element.scrollTo(0, 0));
     figure.classList.add(WHOLE);
     try {
         return new FigureWriter(figure).write();
     } finally {
         figure.classList.remove(WHOLE);
-        scrolled.forEach(({ element, left }) => element.scrollLeft = left);
+        scrolled.forEach(({ element, left, top }) => element.scrollTo(left, top));
     }
 }
