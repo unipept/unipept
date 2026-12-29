@@ -55,6 +55,28 @@ describe("FadedScroll", () => {
         await vi.waitFor(() => expect(fades(page)).toBe("bottom"));
     });
 
+    it("holds a movement in the box until it is over", async () => {
+        vi.useFakeTimers();
+        layOut();
+        const { page } = await mountWith(() => "Text");
+        const box = page.get(".faded-scroll");
+        const isHeld = () => box.attributes("data-scrolling") !== undefined;
+
+        // At the end, a movement does not scroll the box, so it is for the page
+        await box.trigger("wheel");
+        expect(isHeld()).toBe(false);
+
+        await scrollTo(page, 0, 300);
+        vi.advanceTimersByTime(100);
+        await box.trigger("wheel");
+        await vi.advanceTimersByTimeAsync(100);
+        expect(isHeld()).toBe(true);
+
+        await vi.advanceTimersByTimeAsync(100);
+        expect(isHeld()).toBe(false);
+        vi.useRealTimers();
+    });
+
     it("starts the fades next to a head and a first column that stay in view", async () => {
         layOut();
         vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {

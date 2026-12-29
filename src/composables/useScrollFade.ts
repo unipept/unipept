@@ -1,8 +1,11 @@
-import { useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
+import { useDebounceFn, useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
 import { computed, type MaybeRefOrGetter, ref, shallowRef, toValue, watch } from "vue";
 
 /** An edge with less than this past it, in pixels, does not fade: sizes are not always whole pixels. */
 const ROUNDING = 2;
+
+/** A movement is over when nothing scrolls for this long, in milliseconds. */
+const PAUSE = 150;
 
 /**
  * Sets the edges with more content past them in the attribute data-fade, and returns whether there are any. A fade starts
@@ -37,6 +40,9 @@ function fadeEdges(box: HTMLElement): boolean {
  * Lets boxes scroll without a scrollbar (`data-fade` in ui.css): every edge with more content past it fades out, up, down
  * and to both sides. A part of a template is a FadedScroll, which does all of this. This is for other boxes, such as a
  * list of Vuetify. It returns whether one of the boxes has more content than fits.
+ *
+ * At its end, a box stops without a bounce, which would move what stays in view too. While it scrolls up or down it has
+ * the attribute data-scrolling, which holds the movement in the box. The next movement at the end scrolls the page.
  */
 export default function useScrollFade(boxes: MaybeRefOrGetter<HTMLElement | HTMLElement[] | null | undefined>) {
     const all = computed(() => [toValue(boxes) ?? []].flat());
@@ -55,7 +61,19 @@ export default function useScrollFade(boxes: MaybeRefOrGetter<HTMLElement | HTML
     watch(all, follow, { immediate: true, flush: "post" });
     useMutationObserver(all, follow, { childList: true });
     useResizeObserver(parts, measure);
-    useEventListener(all, "scroll", measure, { passive: true });
+
+    const rest = useDebounceFn(() => all.value.forEach(box => delete box.dataset.scrolling), PAUSE);
+    useEventListener(all, "scroll", ({ currentTarget }: Event) => {
+        (currentTarget as HTMLElement).dataset.scrolling = "";
+        measure();
+        rest();
+    }, { passive: true });
+    // A trackpad goes on for a while after the box came to its end
+    useEventListener(all, "wheel", ({ currentTarget }: Event) => {
+        if ("scrolling" in (currentTarget as HTMLElement).dataset) {
+            rest();
+        }
+    }, { passive: true });
 
     return isScrollable;
 }

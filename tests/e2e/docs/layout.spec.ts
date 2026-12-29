@@ -96,6 +96,25 @@ test.describe('Documentation layout', () => {
         await expect(menu).toHaveAttribute('data-fade', 'top');
     });
 
+    test('stops at the end of a box, and scrolls the page with the next movement', async ({page}) => {
+        await page.setViewportSize({width: 1600, height: 420});
+        await page.goto('/umgap/filter');
+        const menu = page.locator('.docs-layout__menu-scroll');
+        await expect(menu).toHaveAttribute('data-fade', 'bottom');
+        await menu.hover({position: {x: 100, y: 100}});
+
+        for (let i = 0; i < 12; i++) {
+            await page.mouse.wheel(0, 120);
+        }
+        await expect(menu).toHaveAttribute('data-fade', 'top');
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        // Firefox keeps a movement on the same box for 1.5 seconds
+        await page.waitForTimeout(1800);
+        await page.mouse.wheel(0, 200);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    });
+
     test('fades the edges of code that is wider than the page, also on the next page', async ({page}) => {
         await open(page, 400, '/umgap/filter');
         const code = page.locator('.vp-doc pre').first();
