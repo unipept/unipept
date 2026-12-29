@@ -10,7 +10,7 @@
 /** The colour of something in a figure, before its name. Without a colour, it only takes its place. */
 defineProps<{
     color?: string;
-    /** For the details of a row, where the text is smaller. */
+    /** For a small table, where the text is smaller. */
     small?: boolean;
 }>();
 </script>

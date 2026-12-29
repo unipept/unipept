@@ -25,7 +25,7 @@
                     :class="{ 'card-legend__empty': !color }"
                 />
                 <taxon-name
-                    :name="name"
+                    :text="name"
                     :is-species="isSpecies"
                 />
             </li>

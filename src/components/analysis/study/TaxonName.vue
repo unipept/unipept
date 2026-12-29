@@ -1,11 +1,11 @@
 <template>
-    <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+    <component :is="isSpecies ? 'em' : 'span'">{{ text }}</component>
 </template>
 
 <script setup lang="ts">
-/** A name on a page, in italics when it is that of a species. */
+/** A text on a page, in italics when it is the name of a species. */
 defineProps<{
-    name: string;
+    text: string;
     isSpecies?: boolean;
 }>();
 </script>
