@@ -36,7 +36,7 @@
             v-if="isReady && chosen"
             ref="step"
             :enzyme="chosen"
-            :steps="ofPathway"
+            :steps="seen"
             :graph="graph!"
             :kind="kind"
             :colors="colorsOf[kind]"
@@ -59,7 +59,6 @@
 </template>
 
 <script setup lang="ts">
-import * as d3 from "d3";
 import { computed, nextTick, ref, useTemplateRef, type ComponentPublicInstance } from "vue";
 import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
@@ -85,10 +84,11 @@ const { species, families } = taxa;
 
 const chosenPathway = ref<string>();
 const {
-    pathways, kind: defaultKind, pathway, enzymes, graph, hasFailed, load, steps, places, togetherText, mainStep
+    pathways, kind: defaultKind, pathway, enzymes, graph, hasFailed, load, steps, places, seen, clearCount, togetherText,
+    mainStep
 } = useStudySteps(() => chosenPathway.value);
 
-const names = useFunctionNames(() => [...steps.value, ...places.value.missing].map(({ key }) => key));
+const names = useFunctionNames(() => seen.value.map(({ key }) => key));
 const nameOf = (enzyme: string) => functionName(`EC:${enzyme}`, names.definitionOf(`EC:${enzyme}`)?.name);
 
 const isReady = computed(() => graph.value !== undefined && !names.isLoading.value && !taxa.isLoading.value);
@@ -99,10 +99,11 @@ const facts = computed((): StudyFact[] => {
     }
     const { name, averages, change } = pathway.value;
     const sharesOf = (averages: [number, number]) => averages.map(shareText).join(" → ");
-    const clear = steps.value.filter(({ isClear }) => isClear).length;
     return [
         { title: name, value: sharesOf(averages), isMore: change?.isClear ? change.change > 0 : undefined },
-        ...steps.value.length > 0 && study.canTest ? [{ title: "Steps that change", value: `${clear} of ${steps.value.length}` }] : [],
+        ...seen.value.length > 0 && study.canTest
+            ? [{ title: "Steps that change", value: `${clearCount.value} of ${seen.value.length}` }]
+            : [],
         ...isReady.value && mainStep.value
             ? [{ title: "Largest part of it", value: nameOf(mainStep.value.number), note: sharesOf(mainStep.value.averages) }]
             : []
@@ -113,14 +114,12 @@ const chosenKind = ref<MicrobeKind>();
 const kind = computed({ get: () => chosenKind.value ?? defaultKind.value, set: value => chosenKind.value = value });
 const colorsOf = computed(() => ({ species: taxonColors(species.value), family: taxonColors(families.value) }));
 
-/** The steps in the picture and those without a place in it. The largest one comes first. */
-const ofPathway = computed(() => d3.sort([...steps.value, ...places.value.missing], ({ amount }) => -amount));
 /** The number of an enzyme. */
 const choice = ref<string>();
-/** The step that the user chose, or else the largest one that changes clearly, which is always in the picture. */
-const chosen = computed(() => ofPathway.value.find(({ number }) => number === choice.value)
-    ?? ofPathway.value.find(({ isClear }) => isClear)
-    ?? ofPathway.value[0]);
+/** The step that the user chose, or else the largest one that changes clearly. */
+const chosen = computed(() => seen.value.find(({ number }) => number === choice.value)
+    ?? seen.value.find(({ isClear }) => isClear)
+    ?? seen.value[0]);
 
 const chosenCard = useTemplateRef<ComponentPublicInstance>("step");
 const chooseStep = async (number?: string) => {

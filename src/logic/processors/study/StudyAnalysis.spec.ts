@@ -41,6 +41,32 @@ describe("analyseStudy", () => {
             ({ ...expected, isAnimalOrPlant: false })));
     });
 
+    it("sends the lost requests for the peptides and the taxa again", async () => {
+        const { fetch } = mockStudyApi();
+        const answer = fetch.getMockImplementation()!;
+        const lost = new Set<string>();
+        fetch.mockImplementation(async (url, init) => {
+            if (lost.has(String(url))) {
+                return answer(url, init);
+            }
+            lost.add(String(url));
+            throw new TypeError("Failed to fetch");
+        });
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+        const analysis = analyse();
+        const isDone = vi.fn();
+        analysis.then(isDone, isDone);
+        await vi.waitFor(async () => {
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(isDone).toHaveBeenCalled();
+        }, { interval: 1 });
+        vi.useRealTimers();
+
+        expect((await analysis).peptides).toHaveLength(madeUpStudy.peptides.length);
+        expect(lost.size).toBe(3);
+    });
+
     it("divides the amounts over the species and the families", async () => {
         mockStudyApi();
 
@@ -203,6 +229,8 @@ describe("analyseStudy", () => {
         const all = await analyse();
         expect(all.peptides).toHaveLength(247);
         expect(all.nearMisses.size).toBe(5);
+        // A peptide that is left out is not one without a match either
+        expect(sum([all.measured]) - sum([filtered.measured])).toBeCloseTo(sum([peptide.amounts]), 6);
     });
 
     it("counts how often a peptide is in the text of a sample", async () => {

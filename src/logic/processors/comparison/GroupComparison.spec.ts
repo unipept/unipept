@@ -254,6 +254,13 @@ describe("GroupComparison.beyondFamily", () => {
         expect(compareWith(same.with(sample, inSample)).isClear).toBe(false);
     });
 
+    it("takes the average share over the samples that have the family", () => {
+        // The first sample has nothing of the family. A share of 0 there would hide that the enzyme goes down
+        const peptides = familyWith({ enzyme: 0.6 });
+        peptides.forEach(peptide => peptide.amounts = Array.from(peptide.amounts).with(0, 0));
+        expect(compare(peptides)[0].isClear).toBe(true);
+    });
+
     it("needs a lower p-value when there is more to compare", () => {
         const peptides = familyWith({ enzyme: 3 });
         for (const peptide of peptides.slice(0, 10)) {

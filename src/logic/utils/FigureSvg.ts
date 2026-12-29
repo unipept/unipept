@@ -14,7 +14,7 @@ const BASELINE = 0.79;
 /** What the style sheets of the page give an SVG that is part of the figure. */
 const SVG_STYLES = [
     "fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "opacity", "font-family",
-    "font-size", "font-style", "font-weight", "overflow"
+    "font-size", "font-style", "font-weight", "overflow", "visibility", "display"
 ];
 
 type Attributes = Record<string, string | number>;
@@ -107,8 +107,10 @@ class FigureWriter {
         const radius = Math.min(
             style.borderTopLeftRadius.endsWith("%") ? corner / 100 * box.height : corner, box.width / 2, box.height / 2
         );
-        const place = { x, y, width: box.width, height: box.height, radius };
-        this.drawBox(style, group, place);
+        const isVisible = style.visibility !== "hidden";
+        if (isVisible) {
+            this.drawBox(style, group, { x, y, width: box.width, height: box.height, radius });
+        }
 
         const clips = style.overflowX === "hidden" && (radius > 0
             || element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1);
@@ -121,7 +123,7 @@ class FigureWriter {
         for (const child of element.childNodes) {
             if (child instanceof Element) {
                 this.draw(child, group, isClipped || clips);
-            } else if (child instanceof Text) {
+            } else if (child instanceof Text && isVisible) {
                 this.drawText(child, style, group);
             }
         }

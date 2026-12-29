@@ -16,7 +16,14 @@
                 page="mpaStudyWho"
             >
                 <template #answer>
-                    <template v-if="!taxa.isLoading.value">
+                    <span
+                        v-if="taxa.isLoading.value"
+                        role="status"
+                    >
+                        Looking up the names…
+                    </span>
+                    <template v-else-if="study.canTest && samplesWithoutMicrobes.length > 0">{{ NO_MICROBES }}</template>
+                    <template v-else>
                         <template v-if="growth"><taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
                         <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
                         <template v-if="!growth && !loss">
@@ -88,7 +95,7 @@
                     <template v-else-if="study.lacksPathways || steps.hasFailed.value">The steps could not be loaded.</template>
                     <template v-else-if="!steps.pathway.value">There are too few enzymes.</template>
                     <template v-else-if="steps.graph.value">
-                        {{ steps.pathway.value.name }}{{ steps.steps.value.length > 0 ? `: ${steps.stepsText.value}` : "." }}
+                        {{ steps.pathway.value.name }}{{ steps.seen.value.length > 0 ? `: ${steps.stepsText.value}` : "." }}
                     </template>
                 </template>
                 <small-pathway
@@ -118,7 +125,7 @@
         </div>
 
         <template #sure>
-            At least 1.5 times more or less, and too rare to be chance: Welch’s t-test gives a p-value of at most
+            At least 1.5 times more or less, while chance alone seldom gives such a difference: Welch’s t-test gives a p-value of at most
             {{ ERROR_RATE }}, after the correction of Benjamini and Hochberg for the number of tests. The averages must show
             the change too. Open the details of a change to see its numbers.
         </template>
@@ -142,6 +149,7 @@ import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import { taxonColors } from "@/components/analysis/study/taxonColors";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
+import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
 import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
@@ -149,7 +157,6 @@ import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
 import { changesText, groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import { pairsOfStudy } from "@/logic/processors/study/SampleDifferences";
-import { sampleShares } from "@/logic/processors/study/StudyParts";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -157,6 +164,8 @@ import useStudyStore from "@/store/StudyStore";
 
 /** The answer of a card that needs a test. */
 const SMALL_GROUPS = "This needs at least three samples in each group.";
+/** The answer about microbes when one of the samples has none. */
+const NO_MICROBES = "A sample has no microbes, so they are not compared.";
 /** The number of families with bars. */
 const FAMILIES = 4;
 
@@ -181,6 +190,7 @@ const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFam
     .slice(0, FAMILIES)
     .map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
 
+const samplesWithoutMicrobes = useSamplesWithoutMicrobes();
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
 const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
 const reasonsText = computed(() => {
@@ -190,6 +200,12 @@ const reasonsText = computed(() => {
     if (study.lacksPathways) {
         return "The pathways could not be loaded.";
     }
+    if (samplesWithoutMicrobes.value.length > 0) {
+        return NO_MICROBES;
+    }
+    if (tested.value === 0) {
+        return "There are too few enzymes.";
+    }
     return `${reasons.value.length > 0 ? formatNumber(reasons.value.length) : "No"} `
         + `${reasons.value.length < 2 ? "pathway changes" : "pathways change"} clearly.`;
 });
@@ -198,16 +214,16 @@ const pairs = computed(() => pairsOfStudy(study.comparison?.differences ?? {}, s
 const shownPairs = computed(() => pairs.value.species ?? pairs.value.pathways);
 
 const facts = computed((): StudyFact[] => {
-    const { study: analysed, parts, places, canTest } = study;
-    if (!analysed || !parts) {
+    const { parts, canTest } = study;
+    if (!parts) {
         return [];
     }
-    const matched = d3.mean(sampleShares(analysed.totals, analysed.measured, places[0], places[1]).averages)!;
+    const matched = 1 - d3.mean(parts.unrecognised.match.averages)!;
     return [
         ...canTest && tested.value > 0
             ? [{ title: "Pathways that change", value: formatNumber(reasons.value.length) }]
             : [],
-        ...canTest ? [{ title: "Functions that change", value: formatNumber(proteins.value.length) }] : [],
+        ...canTest ? [{ title: "Clear changes", value: formatNumber(proteins.value.length) }] : [],
         { title: "Protein from microbes", value: parts.microbes.averages.map(shareText).join(" → ") },
         { title: "Peptides with a match", value: shareText(matched) }
     ];

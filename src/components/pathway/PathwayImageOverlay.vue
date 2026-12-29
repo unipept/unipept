@@ -41,8 +41,8 @@
                 :width="area.x2 - area.x1"
                 :height="area.y2 - area.y1"
                 fill="transparent"
-                :stroke="selectedKey === `rect${i}` ? 'black' : 'none'"
-                :stroke-width="selectedKey === `rect${i}` ? 6 : 0"
+                :stroke="isOutlined(area, `rect${i}`) ? 'black' : 'none'"
+                :stroke-width="isOutlined(area, `rect${i}`) ? 6 : 0"
             />
         </g>
 
@@ -149,7 +149,14 @@ const onClick = (area: any, key: string) => {
     selectedArea.value = isSame ? undefined : area;
 };
 
+/** The parent decides it with `isChosen` for each area. Without that, it is the area that the user clicked last. */
+const isOutlined = (area: any, key: string): boolean => area.isChosen ?? selectedKey.value === key;
+
 const onClickArea = (area: any, key: string) => {
+    if (area.isChosen !== undefined) {
+        emit('click:area', area);
+        return;
+    }
     onClick(area, key);
     emit('click:area', selectedArea.value);
 };

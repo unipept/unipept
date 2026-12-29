@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { seemsText } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { BarPart, ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import StepBadge from "@/components/analysis/study/steps/StepBadge.vue";
 import StepBars from "@/components/analysis/study/steps/StepBars.vue";
@@ -80,7 +81,7 @@ const title = computed(() => {
     return [
         props.name,
         ...change?.isClear ? [`clearly ${change.change > 0 ? "more" : "less"} in all microbes together`] : [],
-        ...seems ? [`seems ${seems}, but that can be chance`] : [],
+        ...seems ? [seemsText(props.enzyme)] : [],
         ...changes.flatMap(([word, families]) => families.map(family => `clearly ${word} in ${props.familyName(family)}`))
     ].join(", ");
 });

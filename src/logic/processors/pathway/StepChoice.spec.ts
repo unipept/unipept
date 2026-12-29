@@ -63,6 +63,10 @@ describe("connectingSteps", () => {
         expect(connections("B 8.8.8.- -> C").added.map(({ enzyme }) => enzyme)).toEqual([undefined]);
     });
 
+    it("also knows the other enzymes that can do it", () => {
+        expect(connections("B 8.8.8.8,9.9.9.9 -> C").added[0]).toMatchObject({ enzyme: "8.8.8.8", others: ["9.9.9.9"] });
+    });
+
     it("adds no more than four", () => {
         const graph = pathwayGraph(stepsOf(...d3.range(7).flatMap(i => [
             `A${i} 1.1.1.${i} -> B${i}`, ...i > 0 ? [`B${i - 1} 2.2.2.${i} -> A${i}`] : []

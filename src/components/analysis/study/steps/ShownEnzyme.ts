@@ -69,10 +69,14 @@ export function stepAnswer(
         return "Not clearly: the samples do not agree";
     }
     if (seems) {
-        return `It seems ${seems}, but ${change.correctedPValue <= ERROR_RATE ? "the average hardly shows it" : "that can be chance"}`;
+        return `It ${seemsText({ change, seems })}`;
     }
     return change.correctedPValue <= ERROR_RATE ? `Only a little ${directionOf(change)}` : "Not clearly";
 }
+
+/** Where a step seems to go, and why that is not clear. */
+export const seemsText = ({ change, seems }: Pick<ShownEnzyme, "change" | "seems">): string =>
+    `seems ${seems}, but ${change!.correctedPValue <= ERROR_RATE ? "the average hardly shows it" : "that can be chance"}`;
 
 /** A part of a bar, as a share of the protein of all microbes. */
 export interface BarPart {

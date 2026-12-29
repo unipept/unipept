@@ -1,15 +1,11 @@
-import type {Route} from '@playwright/test';
 import {test, expect} from './fixtures';
 import {openProject} from './openProject';
 
 const PEPT2DATA = /\/mpa\/pept2/;
 const PATHWAYPILOT = 'https://pathwaypilot.ugent.be/**';
 
-/** The website does not send a refused request again, as it does with one that got lost. */
-const refuse = (route: Route) => route.fulfill({status: 400, headers: {'access-control-allow-origin': '*'}});
-
 test('Metaproteomics Analysis / A failed sample shows its error and can be analysed again', async ({page}) => {
-    await page.route(PEPT2DATA, refuse);
+    await page.route(PEPT2DATA, route => route.abort());
 
     await page.goto('/mpa');
     await page.locator('textarea').first().fill('AALTER\nTTTVPWLELR');
@@ -33,7 +29,7 @@ test('Metaproteomics Analysis / A failed sample shows its error and can be analy
 
 test('Metaproteomics Analysis / Failed samples of a comparison can be analysed again', async ({page}) => {
     test.setTimeout(180000);
-    await page.route(PEPT2DATA, refuse);
+    await page.route(PEPT2DATA, route => route.abort());
 
     await page.goto('/mpa');
     await page.getByText('Select a demo project').click();

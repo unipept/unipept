@@ -16,10 +16,7 @@
         <p>
             <slot name="answer" />
         </p>
-        <div
-            v-if="$slots.default"
-            class="overview-card__picture"
-        >
+        <div class="overview-card__picture">
             <slot />
         </div>
     </section>
@@ -74,10 +71,11 @@ defineProps<{
     text-decoration: none;
 }
 
-/* The link covers the card, and its name is only the question. */
+/* The link covers the card with its icons, and its name is only the question. */
 .overview-card h2 a::after {
     content: "";
     position: absolute;
+    z-index: 1;
     inset: 0;
     border-radius: 8px;
 }
@@ -96,5 +94,9 @@ defineProps<{
     align-self: center;
     min-width: 0;
     padding-top: 12px;
+}
+
+.overview-card__picture:empty {
+    display: none;
 }
 </style>

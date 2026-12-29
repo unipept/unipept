@@ -13,8 +13,8 @@ export function changesTable(changes: ShownChange[], [firstGroup, secondGroup]: 
         `Part of the family in ${secondGroup}`, "Change of the typical peptide (log2)", "p-value", "Corrected p-value",
         "Peptides"
     ];
-    return [header, ...changes.flatMap(({ main, name, others, familyName, makers }, i) =>
-        [{ ...main, name }, ...others].map(row => [
+    return [header, ...changes.flatMap(({ main, name, mostOf, others, familyName, makers }, i) =>
+        [{ ...main, name: mostOf ?? name }, ...others].map(row => [
             `${i + 1}`,
             row.name,
             functionCode(row),

@@ -52,7 +52,7 @@
                         <span
                             v-else-if="id !== UNKNOWN"
                             class="study-table__note"
-                        >{{ leftOut.has(id) ? "not compared: the family itself changes too much" : "too little to test" }}</span>
+                        >{{ notTestedText(id) }}</span>
                     </td>
                 </tr>
             </tbody>
@@ -81,6 +81,7 @@ import { usePage } from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
 import { plural } from "@/logic/utils/Formatting";
+import useStudyStore from "@/store/StudyStore";
 
 /**
  * Who makes an enzyme: a row for every family, with its largest species. For a family there is also the part of its own
@@ -97,6 +98,15 @@ const props = defineProps<{
     /** The families that change too much themselves to say more about their enzymes. */
     leftOut: Set<NcbiId>;
 }>();
+
+const study = useStudyStore();
+
+const notTestedText = (family: NcbiId) => {
+    if (!study.canTest) {
+        return "the groups are too small to test";
+    }
+    return props.leftOut.has(family) ? "not compared: the family itself changes too much" : "too little to test";
+};
 
 /** The id of the row with what comes from an unknown family. */
 const UNKNOWN = 0;

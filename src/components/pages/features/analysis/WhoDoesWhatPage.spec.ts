@@ -186,6 +186,15 @@ describe("WhoDoesWhatPage", () => {
         expect(listed(page)).toEqual(["Unknown species 2.2% → 18%"]);
     });
 
+    it("still calls the species of a family unknown when the pathways have no species at all", async () => {
+        const page = await openReport(WhoDoesWhatPage, studyOf(
+            peptides(60, BACTEROIDACEAE, EQUAL), peptides(60, HALLII, EQUAL),
+            ...SUGARS.map(enzyme => peptides(5, BACTEROIDACEAE, [20, 21, 19, 200, 210, 190], enzyme))
+        ));
+
+        expect(facts(page)).toEqual(["Largest part of what was added: Unknown species of Bacteroidaceae 100% of it"]);
+    });
+
     it("shows the largest pathways without a verdict when the groups are too small", async () => {
         const page = await openReport(WhoDoesWhatPage, study(), 2);
 

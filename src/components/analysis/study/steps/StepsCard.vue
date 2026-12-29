@@ -165,18 +165,18 @@
             <template v-if="view === 'drawing' && drawing">
                 These are
                 {{ drawing.shown === drawing.seen ? "all" : `${drawing.shown} of the` }} {{ drawing.seen }} steps that we
-                saw.
+                saw{{ missing.length > 0 ? " and that have a place in the picture" : "" }}.
                 <template v-if="width > 0 && drawing.width > width">Scroll to the right to see the rest.</template>
+                <template v-if="missing.length > 0">
+                    <br>Not in the picture, because KEGG gives {{ missing.length === 1 ? "it" : "them" }} no place between
+                    two substances: {{ missingText }}.
+                </template>
             </template>
             <template v-else>
                 Scroll to zoom, and drag to move the map.
                 <template v-if="!canDraw">
                     KEGG gives too few of these enzymes a place between two substances, so this is its own map.
                 </template>
-            </template>
-            <template v-if="missing.length > 0">
-                <br>Not in the picture, because KEGG gives {{ missing.length === 1 ? "it" : "them" }} no place:
-                {{ missingText }}.
             </template>
         </template>
     </report-card>

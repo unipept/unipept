@@ -1,7 +1,7 @@
 <template>
     <template
         v-for="{ isSpecies, name, verb, share } of sentences"
-        :key="name"
+        :key="share"
     >
         <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
         {{ verb }} {{ share }}.{{ " " }}
