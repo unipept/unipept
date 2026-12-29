@@ -51,6 +51,9 @@ describe("drawPathway", () => {
         expect(dot.y).toBe(first.y + first.height + 26);
         expect(second.y).toBe(dot.y + dot.height + 26);
         expect(dot.x + dot.width / 2).toBeCloseTo(first.x + first.width / 2, 5);
+
+        const { substances: [, wide] } = draw(["Sugar 1.1.1.1 -> ?1", "?1 1.1.1.2 -> Starch"], { isFilled: true });
+        expect(wide).toMatchObject({ width: 12, height: 12 });
     });
 
     it("has a head where a step makes something, and one into the box when it runs upwards", () => {
