@@ -59,6 +59,27 @@
                     :reasons="reasons"
                 />
             </overview-card>
+            <overview-card
+                title="Who does what?"
+                icon="mdi-dots-grid"
+                page="mpaStudyMakers"
+            >
+                <template #answer>
+                    <template v-if="reasons.length === 0">{{ reasonsText }}</template>
+                    <makers-answer
+                        v-else-if="!taxa.isLoading.value"
+                        v-bind="makers.main.value"
+                        :kind="makers.kind.value"
+                        :name-of="taxa.nameOf"
+                    />
+                </template>
+                <pathway-makers
+                    v-if="reasons.length > 0 && !taxa.isLoading.value"
+                    :pathways="makers.clear.value"
+                    :kind="makers.kind.value"
+                    :microbes="makers.kind.value === 'species' ? species : families"
+                />
+            </overview-card>
         </div>
 
         <template #sure>
@@ -73,14 +94,17 @@
 import * as d3 from "d3";
 import { computed } from "vue";
 import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
+import MakersAnswer from "@/components/analysis/study/makers/MakersAnswer.vue";
 import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import GroupSpecies from "@/components/analysis/study/overview/GroupSpecies.vue";
 import OverviewCard from "@/components/analysis/study/overview/OverviewCard.vue";
+import PathwayMakers from "@/components/analysis/study/overview/PathwayMakers.vue";
 import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
+import useStudyMakers from "@/composables/study/useStudyMakers";
 import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
 import useStudyFunctions from "@/composables/study/useStudyFunctions";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
@@ -107,6 +131,7 @@ const title = computed(() => study.firstGroup && study.secondGroup
 
 const taxa = useStudyTaxa();
 const { species, families, growth, loss } = taxa;
+const makers = useStudyMakers();
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
 const allFunctions = useStudyFunctions();

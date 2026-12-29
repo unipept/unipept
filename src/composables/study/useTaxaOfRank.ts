@@ -32,5 +32,9 @@ export default function useTaxaOfRank({ species, families }: ReturnType<typeof u
             ? families.value
             : shownTaxa(rank.value, parts.value, study.comparison?.otherRanks[rank.value] ?? {}, names.nameOf);
     });
-    return { rank, taxa, isLoading: names.isLoading };
+    /** The number of microbes at the rank with the most of them. */
+    const mostTaxa = computed(() =>
+        Math.max(...[species.value, families.value, ...Object.values(study.parts?.otherRanks ?? {})].map(all => all.length)));
+
+    return { rank, taxa, mostTaxa, isLoading: names.isLoading };
 }

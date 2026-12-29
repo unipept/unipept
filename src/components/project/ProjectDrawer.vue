@@ -83,7 +83,8 @@ const STUDY_PAGES = [
     { title: "Overview", icon: "mdi-view-dashboard-outline", to: { name: "mpaStudyOverview" } },
     { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } },
     { title: "What changed?", icon: "mdi-swap-vertical", to: { name: "mpaStudyChanged" } },
-    { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } }
+    { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } },
+    { title: "Who does what?", icon: "mdi-dots-grid", to: { name: "mpaStudyMakers" } }
 ];
 
 const route = useRoute();

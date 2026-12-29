@@ -46,7 +46,7 @@ const study = (microbes = 100): Study => {
     const amounts = (amount: number) => new Float64Array(6).fill(amount);
     return {
         peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: amounts(100) }],
-        nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
+        nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), higherTaxa: new Map(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([[PRAUSNITZII, amounts(50)], [HALLII, amounts(30)]]),
         families: new Map([[OSCILLO, amounts(50)], [LACHNO, amounts(30)], [BACTEROIDACEAE, amounts(20)]]),
         totals: amounts(100), measured: amounts(100), microbes: amounts(100).with(1, microbes)
@@ -88,7 +88,7 @@ const answerComparison = async (pathways: PathwayReasons) => {
         species: [], families: [], familiesNextToMiddle: [], familiesLeftOut: [], otherRanks: noOtherChanges(),
         organisms: { species: [], family: [], genus: [], order: [], class: [], phylum: [], domain: [] },
         annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
-        proteins: [], pathways
+        proteins: [], pathways, makers: undefined
     };
     FakeWorker.started.at(-1)!.answer(comparison);
     await flushPromises();

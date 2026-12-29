@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import type { StudyStore } from "@/store/StudyStore";
 import {
-    familyChangesTable, functionsTable, namedPartsTable, numberCell, organismsTable, reasonsTable, taxaTable
+    familyChangesTable, functionsTable, makersTable, namedPartsTable, numberCell, organismsTable, reasonsTable,
+    taxaTable
 } from "./studyTables";
 import type { Table } from "./studyTables";
 
@@ -91,5 +94,21 @@ describe("the tables of a study", () => {
             Pathway: "Sugar", Code: "map1", "Pathways with the same proteins": "Syrup, Honey", ...OF_MICROBES, ...TESTED,
             Reason: "Each makes more", "Adds most by its number": "Name of 8", "Adds most by what it makes": "Name of 7"
         }]);
+    });
+
+    it("has all makers of every pathway at one rank", () => {
+        const maker = (microbe: number) => [microbe, { microbe, pathway: "KEGG:map1", averages }] as const;
+        const pathway = {
+            key: "KEGG:map1", name: "Sugar", otherNames: [], ...shares, change,
+            makers: { species: new Map([maker(7)]), family: new Map([maker(8)]) }
+        } as unknown as ShownPathway;
+
+        // The second one makes nothing of it
+        const taxon = (id: number) => ({ id, name: nameOf(id), kind: "species" }) as ShownTaxon;
+        const common = { Pathway: "Sugar", Code: "map1", ...OF_MICROBES };
+        expect(records(makersTable([pathway], [taxon(7), taxon(9)], names))).toEqual([
+            { ...common, "Made by": "All microbes", Rank: "", ...TESTED },
+            { ...common, "Made by": "Name of 7", Rank: "species", ...UNTESTED }
+        ]);
     });
 });

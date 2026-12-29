@@ -7,8 +7,8 @@ import type { NcbiId, NcbiTaxon } from "@/logic/ontology/taxonomic/Ncbi";
 import TaxonRanks from "@/logic/ontology/taxonomic/TaxonRanks";
 import AnnotationVote, { nearMissAnnotations } from "@/logic/processors/functional/AnnotationVote";
 import { familyAmounts } from "@/logic/processors/taxonomic/FamilyAmounts";
-import { rankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
-import type { OtherRank, RankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
+import { higherTaxa, rankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
+import type { HigherTaxa, OtherRank, RankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
 import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
@@ -51,6 +51,8 @@ export interface StudyPeptide extends PeptidePlacement {
     annotations: string[];
     /** Whether it can come from animals and plants only, as far as is known. */
     isAnimalOrPlant: boolean;
+    /** The higher taxa that it can only come from. Only for a peptide without a species. */
+    higherTaxa?: HigherTaxa;
     /** The amount in each sample. */
     amounts: Float64Array;
 }
@@ -71,6 +73,8 @@ export interface Study {
     otherRanks: Record<OtherRank, Map<NcbiId, Float64Array>>;
     /** The same, with the animals and plants. */
     otherRanksOfAll: RankAmounts;
+    /** The higher taxa of every species. */
+    higherTaxa: Map<NcbiId, HigherTaxa>;
     /** For every species the number of peptides that match no other species. */
     ownPeptides: Map<NcbiId, number>;
     /** The species and families that are not microbes, such as the host and its food. */
@@ -206,6 +210,8 @@ function calculateStudy(
     const recognised = new RecognisedTaxa(ranks, taxaOfMatches, nearMisses.map(nearMiss => nearMiss.taxa));
     const vote = new AnnotationVote(ranks, taxaOfMatches);
 
+    const higher = higherTaxa(ranks, taxa);
+
     const isMicrobe = (id: NcbiId) => !ranks.isAnimalOrPlant[id];
 
     const peptides = matches.map(({ sequence, fa, taxa_fa }, i): StudyPeptide => {
@@ -217,6 +223,11 @@ function calculateStudy(
             isAnimalOrPlant: placement.species.length > 0
                 ? !placement.species.some(isMicrobe)
                 : recognised.fitsAnimalsAndPlantsOnly(taxaOfMatches[i]),
+            ...placement.species.length === 0 && {
+                higherTaxa: higher.ofPeptide({
+                    genus: recognised.genusOf(taxaOfMatches[i]), families: recognised.recognisedFamilies(taxaOfMatches[i])
+                })
+            },
             amounts: amounts.get(sequence)!
         };
     });
@@ -224,20 +235,19 @@ function calculateStudy(
     const families = familyAmounts(ranks, species, peptides);
 
     const samples = peptides[0]?.amounts.length ?? 0;
-    const unnamed = matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
-        ? []
-        : [{
-            genus: recognised.genusOf(taxaOfMatches[i]),
-            families: recognised.recognisedFamilies(taxaOfMatches[i]),
-            amounts: amounts.get(sequence)!
-        }]);
+    const higherTaxaOfSpecies = new Map([...species.keys()].map(id => [id, higher.ofSpecies(id)]));
+    const partsOfSpecies = [...species].map(([id, amounts]) =>
+        ({ amounts, higherTaxa: higherTaxaOfSpecies.get(id)!, isAnimalOrPlant: !isMicrobe(id) }));
+    const unnamed = peptides.flatMap(({ higherTaxa, ...peptide }) => higherTaxa ? [{ ...peptide, higherTaxa }] : []);
+    const parts = [...partsOfSpecies, ...unnamed];
     return {
         peptides,
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),
         species,
         families,
-        otherRanks: rankAmounts(ranks, taxa, species, unnamed, isMicrobe),
-        otherRanksOfAll: rankAmounts(ranks, taxa, species, unnamed),
+        otherRanks: rankAmounts(parts.filter(({ isAnimalOrPlant }) => !isAnimalOrPlant)),
+        otherRanksOfAll: rankAmounts(parts),
+        higherTaxa: higherTaxaOfSpecies,
         ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),

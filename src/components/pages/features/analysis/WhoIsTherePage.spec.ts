@@ -68,7 +68,7 @@ const studyOf = (species: Rows, families: Rows = {}, ownPeptides: Record<number,
             ...rows.filter(([id]) => TAXA[id][1] === family).map(([, row]) => row),
             families[family] ?? totals.map(() => 0) as unknown as number[]
         ])])),
-        otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(rows.map(([id]) => [id, ownPeptides[id] ?? 200])),
+        otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), higherTaxa: new Map(), ownPeptides: new Map(rows.map(([id]) => [id, ownPeptides[id] ?? 200])),
         animalsAndPlants: new Set([HUMAN, 9604]),
         totals,
         measured: totals.map(total => 1.25 * total),

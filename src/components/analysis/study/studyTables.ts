@@ -2,6 +2,8 @@ import { sampleNames } from "@/components/analysis/study/sampleNames";
 import type { ComparedGroups } from "@/components/analysis/study/sampleNames";
 import type { ShownFamilyChanges } from "@/components/analysis/study/changed/ShownChange";
 import type { ShownFunction } from "@/components/analysis/study/changed/ShownFunction";
+import { makersOf } from "@/components/analysis/study/makers/ShownPathway";
+import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
@@ -94,4 +96,14 @@ export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => str
             ...[number, making].map(microbe => microbe ? nameOf(microbe.species ?? microbe.family) : "")
         ];
     })
+];
+
+/** Every pathway with a row for all microbes together, and one for every microbe that makes a part of it. */
+export const makersTable = (pathways: ShownPathway[], taxa: ShownTaxon[], names: ComparedGroups): Table => [
+    ["Pathway", "Code", "Made by", "Rank", ...shareTitles(names, "all microbes"), ...changeTitles("sample")],
+    ...pathways.flatMap(({ name, key, averages, change, makers }) => [
+        { maker: "All microbes", rank: "", averages, change },
+        ...makersOf(makers, taxa).map(({ name, kind, averages, change }) => ({ maker: name, rank: kind, averages, change }))
+    ].map(({ maker, rank, averages, change }) =>
+        [name, codeOf(key), maker, rank, ...averages.map(numberCell), ...changeCells(change)]))
 ];

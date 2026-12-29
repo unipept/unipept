@@ -35,7 +35,7 @@ describe("analyseStudy", () => {
 
         const { peptides } = await analyse();
 
-        expect(peptides.map(peptide => ({
+        expect(peptides.map(({ higherTaxa: _, ...peptide }) => ({
             ...peptide, annotations: peptide.annotations.sort(), amounts: [...peptide.amounts]
         }))).toEqual(madeUpStudy.peptides.map(({ matches: _, ...expected }) =>
             ({ ...expected, isAnimalOrPlant: false })));
@@ -84,7 +84,7 @@ describe("analyseStudy", () => {
         const taxa = [...shared.matches.map(([taxon]) => taxon), 853];
         mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa, annotations: [] }] } });
 
-        const { families, otherRanks: { genus, phylum } } = await analyse();
+        const { peptides, species, families, higherTaxa, otherRanks: { genus, phylum } } = await analyse();
 
         expect([...genus.keys()].sort((a, b) => a - b)).toEqual([816, 841, 1263, 909656]);
         // The genus 1263 has no known species, but it has the peptides of which all taxa are in it
@@ -96,6 +96,29 @@ describe("analyseStudy", () => {
         expect(phylum.get(976)).toEqual(families.get(815));
         expect(sum([phylum.get(1239)!]))
             .toBeCloseTo(sum([families.get(186803)!, families.get(216572)!, shared.amounts]), 6);
+
+        // The analysis of the pathways needs the ranks too, of the species and of every peptide without one
+        expect(peptides.find(({ sequence }) => sequence === shared.sequence)!.higherTaxa).toMatchObject({ genus: 0, phylum: 1239 });
+        expect([...higherTaxa.keys()]).toEqual([...species.keys()]);
+        expect([...higherTaxa.values()].map(({ genus }) => genus).every(id => [816, 841, 909656].includes(id))).toBe(true);
+        expect(peptides.every(({ species, higherTaxa }) => (species.length === 0) === Boolean(higherTaxa))).toBe(true);
+    });
+
+    it("leaves animals out of the other ranks of the microbes, also when only their family is known", async () => {
+        // One family is now of animals, with peptides without a species. One of them also matches a microbe
+        const ofFamily = madeUpStudy.taxa.filter(({ family }) => family === 186803).map(({ id }) => id);
+        const animals = Object.fromEntries(ofFamily.map(id => [id, { kingdom: 33208, phylum: 7711 }]));
+        const isUnnamed = ({ species, family }: { species: number[], family: number }) => species.length === 0 && family === 186803;
+        const shared = madeUpStudy.peptides.find(isUnnamed)!;
+        const taxa = [...shared.matches.map(([taxon]) => taxon), 853];
+        mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa, annotations: [] }] } }, [], animals);
+
+        const { peptides, families, otherRanks, otherRanksOfAll } = await analyse();
+
+        expect(peptides.filter(peptide => isUnnamed(peptide) && peptide.isAnimalOrPlant)).not.toEqual([]);
+        expect([...otherRanks.phylum.keys()].sort((a, b) => a - b)).toEqual([976, 1239]);
+        expect(peptides.find(({ sequence }) => sequence === shared.sequence)!.higherTaxa!.phylum).toBe(0);
+        expect(otherRanksOfAll.phylum.get(7711)).toEqual(families.get(186803));
     });
 
     it("counts no peptide as a microbe that fits animals and plants only, also without a family", async () => {

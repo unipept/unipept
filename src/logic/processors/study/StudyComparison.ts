@@ -7,6 +7,9 @@ import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnota
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { AmountRank, OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { microbePathways } from "./MicrobePathways";
+import { pathwayMakers } from "./PathwayMakers";
+import type { PathwayMakers } from "./PathwayMakers";
 import { pathwayReasons } from "./PathwayReasons";
 import type { PathwayReasons } from "./PathwayReasons";
 import { proteinChanges } from "./ProteinChanges";
@@ -44,6 +47,8 @@ export interface StudyComparison {
     proteins: ProteinChange[];
     /** Why the pathways of all microbes together change. */
     pathways: PathwayReasons;
+    /** Who makes the pathways. Not there when a sample has no microbes. */
+    makers?: PathwayMakers;
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -75,6 +80,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         EC: beyondFamily("EC"), GO: beyondFamily("GO"), IPR: beyondFamily("IPR"), KEGG: beyondFamily("KEGG")
     };
     const amountsPerSpecies = divisionOverSpecies(study.peptides);
+    const community = microbePathways({ study, pathways, first, second, amountsPerSpecies });
     return {
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
@@ -87,9 +93,9 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         annotations,
         familiesLeftOut,
         proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
-        pathways: pathwayReasons({
-            study, pathways, first, second, amountsPerSpecies,
-            leftOut: new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)])
-        })
+        pathways: community
+            ? pathwayReasons(community, first, second, new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)]))
+            : { tested: 0, reasons: [] },
+        makers: community && pathwayMakers(community, study.higherTaxa)
     };
 }

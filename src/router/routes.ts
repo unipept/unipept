@@ -96,6 +96,12 @@ export const routes: RouteRecordRaw[] = [
                 meta: { ...mpaMeta, docsFrame: true }
             },
             {
+                path: "study/makers",
+                name: "mpaStudyMakers",
+                component: () => import("@/components/pages/features/analysis/WhoDoesWhatPage.vue"),
+                meta: { ...mpaMeta, docsFrame: true }
+            },
+            {
                 path: "study/who",
                 name: "mpaStudyWho",
                 component: () => import("@/components/pages/features/analysis/WhoIsTherePage.vue"),
