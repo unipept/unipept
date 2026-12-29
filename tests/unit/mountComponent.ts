@@ -49,7 +49,7 @@ export const segments = (page: Page) => page.findAll("button[aria-pressed]")
     .map(button => [button.text().replace(/\s+/g, " "), button.attributes("aria-pressed") === "true"]);
 
 /** Clicks on the segment that starts with the given text. */
-export async function choose(page: Page, title: string) {
+export async function choose(page: Pick<Page, "findAll">, title: string) {
     await page.findAll("button[aria-pressed]").find(button => button.text().startsWith(title))!.trigger("click");
     await flushPromises();
 }

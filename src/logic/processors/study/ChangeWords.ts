@@ -1,5 +1,5 @@
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { formatNumber } from "@/logic/utils/Formatting";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
 
 /** The answer of a page that needs a test. */
 export const TOO_SMALL_TEXT =
@@ -105,6 +105,16 @@ export function insideFamiliesText(
     const families = clear.length > 0 ? clear : changes;
     const where = families.length === 1 ? nameOf(families[0].family) : `${families.length} families`;
     return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
+}
+
+/** Which functions change in all microbes together, for example "12 enzymes and 1 pathway". Not there when none does. */
+export function changedFunctionsText(
+    { EC: enzymes, KEGG: pathways }: Record<"EC" | "KEGG", { change?: { isClear: boolean } }[]>
+): string | undefined {
+    const counts = ([[enzymes, "enzyme", "enzymes"], [pathways, "pathway", "pathways"]] as const)
+        .map(([functions, one, many]) => ({ count: functions.filter(({ change }) => change?.isClear).length, one, many }))
+        .filter(({ count }) => count > 0);
+    return counts.length > 0 ? counts.map(({ count, one, many }) => plural(count, one, many)).join(" and ") : undefined;
 }
 
 /** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */
