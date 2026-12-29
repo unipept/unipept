@@ -48,6 +48,16 @@ export function sizeText(change: number): string {
     return `${Number(times.toFixed(isJustTooSmall ? 2 : 1))} times ${direction}`;
 }
 
+/** How many clear changes there are, and where most of them go, for example "108 clear changes. Most go up." */
+export function changesText(changes: { isMore: boolean }[]): string {
+    const all = changes.length;
+    const up = changes.filter(({ isMore }) => isMore).length;
+    const direction = 2 * up === all ? "Half of them go up" : `${up === 0 || up === all
+        ? all === 1 ? "It goes" : "All go"
+        : "Most go"} ${2 * up > all ? "up" : "down"}`;
+    return `${plural(all, "clear change", "clear changes")}. ${direction}.`;
+}
+
 /** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
 export function gainText([first, second]: [number, number]): string {
     if (second > first) {

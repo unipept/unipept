@@ -63,7 +63,7 @@
                     aria-hidden="true"
                 />
                 <div>
-                    <h2 id="how-sure">How sure is this?</h2>
+                    <h2 id="how-sure">{{ sureTitle }}</h2>
                     <p><slot name="sure" /></p>
                 </div>
             </div>
@@ -109,10 +109,12 @@ import useStudyStore from "@/store/StudyStore";
  * A page that answers one question about the two chosen groups: which groups these are, the question with the main results,
  * the cards, and how sure the answer is. Without a report, it shows the card that makes one, and none of the slots.
  */
-const { facts = [] } = defineProps<{
+const { sureTitle = "How sure is this?", facts = [] } = defineProps<{
     title: string;
     /** The main results. The answer slot is for what needs a sentence. */
     facts?: StudyFact[];
+    /** The question that the last block of the page answers. */
+    sureTitle?: string;
 }>();
 
 const project = useProjectAnalysisStore();

@@ -11,7 +11,7 @@
 <script setup lang="ts">
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 
-/** The name of a sample in a figure, with the mark of its group. */
+/** The name of a sample, or of a group, in a figure, with the mark of its group. */
 defineProps<{
     /** Pointing at the short name shows the whole one. */
     sample: { name: string, shortName: string, second: boolean };

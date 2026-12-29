@@ -20,7 +20,7 @@ vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => i
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/changed", name: "mpaStudyChanged", component: {} }]
+    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/overview", name: "mpaStudyOverview", component: {} }]
 });
 
 const row = (...amounts: number[]) => Float64Array.from({ length: 10 }, (_, i) => amounts[i] ?? 0);
@@ -91,7 +91,7 @@ describe("ChooseComparisonPage", () => {
 
         expect(focused()).toBe("What we found");
         expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family of microbes");
-        expect(report(page).get("a").attributes("href")).toBe("/changed");
+        expect(report(page).get("a").attributes("href")).toBe("/overview");
         expect(button(page, "Make the report")).toBeUndefined();
     });
 

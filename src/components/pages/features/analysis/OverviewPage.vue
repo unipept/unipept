@@ -1,0 +1,172 @@
+<template>
+    <study-page
+        :title="title"
+        sure-title="What does “clear” mean?"
+        :facts="facts"
+    >
+        <template #answer>
+            <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
+        </template>
+
+        <pathways-missing />
+        <div class="overview-page__cards">
+            <overview-card
+                title="Who is there?"
+                icon="mdi-bacteria-outline"
+                page="mpaStudyWho"
+            >
+                <template #answer>
+                    <names-loading v-if="taxa.isLoading.value" />
+                    <template v-else-if="study.canTest && samplesWithoutMicrobes.length > 0">{{ NO_MICROBES }}</template>
+                    <template v-else>
+                        <template v-if="growth"><taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
+                        <template v-if="loss"><taxon-gain :taxon="loss" />.</template>
+                        <template v-if="!growth && !loss">
+                            {{ study.canTest
+                                ? `No ${species.length > 0 ? "species" : "family"} changes clearly.`
+                                : `${plural(species.length, "species", "species")} and ${plural(families.length, "family", "families")}.` }}
+                        </template>
+                    </template>
+                </template>
+                <group-species
+                    v-if="species.length > 0 && !taxa.isLoading.value"
+                    :species="species"
+                />
+            </overview-card>
+            <overview-card
+                title="What changed?"
+                icon="mdi-swap-vertical"
+                page="mpaStudyChanged"
+            >
+                <template #answer>
+                    {{ proteinsText }}
+                </template>
+                <family-bars
+                    v-if="changedFamilies.length > 0"
+                    :families="changedFamilies"
+                />
+            </overview-card>
+            <overview-card
+                title="Why did it change?"
+                icon="mdi-help-circle-outline"
+                page="mpaStudyWhy"
+            >
+                <template #answer>
+                    {{ reasonsText }}
+                </template>
+                <reason-counts
+                    v-if="reasons.length > 0"
+                    :reasons="reasons"
+                />
+            </overview-card>
+        </div>
+
+        <template #sure>
+            At least 1.5 times more or less, while chance alone seldom gives such a difference: Welch’s t-test gives a p-value of at most
+            {{ ERROR_RATE }}, after the correction of Benjamini and Hochberg for the number of tests. The averages must show
+            the change too. Open the details of a change to see its numbers.
+        </template>
+    </study-page>
+</template>
+
+<script setup lang="ts">
+import * as d3 from "d3";
+import { computed } from "vue";
+import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
+import GroupSpecies from "@/components/analysis/study/overview/GroupSpecies.vue";
+import OverviewCard from "@/components/analysis/study/overview/OverviewCard.vue";
+import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue";
+import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
+import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
+import StudyPage from "@/components/analysis/study/StudyPage.vue";
+import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
+import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
+import useStudyFunctions from "@/composables/study/useStudyFunctions";
+import useStudyTaxa from "@/composables/study/useStudyTaxa";
+import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
+import { changedFunctionsText, changesText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
+import useStudyStore from "@/store/StudyStore";
+
+/** The report at a glance: the answer to every question about the two groups, each with a link to its page. */
+
+/** The answer of a card that needs a test. */
+const SMALL_GROUPS = "This needs at least three samples in each group.";
+/** The answer about microbes when one of the samples has none. */
+const NO_MICROBES = "A sample has no microbes, so they are not compared.";
+/** The number of families with bars. */
+const FAMILIES = 4;
+
+const study = useStudyStore();
+
+const title = computed(() => study.firstGroup && study.secondGroup
+    ? `${study.firstGroup.name} compared with ${study.secondGroup.name}`
+    : "Overview");
+
+const taxa = useStudyTaxa();
+const { species, families, growth, loss } = taxa;
+
+const proteins = computed(() => study.comparison?.proteins ?? []);
+const allFunctions = useStudyFunctions();
+const proteinsText = computed(() => {
+    if (!study.canTest) {
+        return SMALL_GROUPS;
+    }
+    if (proteins.value.length > 0) {
+        return changesText(proteins.value);
+    }
+    // The card "Why did it change?" counts the pathways, and pathways with the same enzymes only once
+    const changed = allFunctions.value && changedFunctionsText({ ...allFunctions.value.perKind, KEGG: [] });
+    return "No clear changes inside the families."
+        + (changed ? ` All microbes together have clearly more or less of ${changed}.` : "");
+});
+const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFamily(proteins.value)
+    .slice(0, FAMILIES)
+    .map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
+
+const samplesWithoutMicrobes = useSamplesWithoutMicrobes();
+const tested = computed(() => study.comparison?.pathways.tested ?? 0);
+const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
+const reasonsText = computed(() => {
+    if (!study.canTest) {
+        return SMALL_GROUPS;
+    }
+    if (study.lacksPathways) {
+        return "The pathways could not be loaded.";
+    }
+    if (samplesWithoutMicrobes.value.length > 0) {
+        return NO_MICROBES;
+    }
+    if (tested.value === 0) {
+        return "There are too few enzymes.";
+    }
+    return `${reasons.value.length > 0 ? formatNumber(reasons.value.length) : "No"} `
+        + `${reasons.value.length < 2 ? "pathway changes" : "pathways change"} clearly.`;
+});
+
+const facts = computed((): StudyFact[] => {
+    const { parts, canTest } = study;
+    if (!parts) {
+        return [];
+    }
+    const matched = 1 - d3.mean(parts.unrecognised.match.averages)!;
+    return [
+        ...canTest && tested.value > 0
+            ? [{ title: "Pathways that change", value: formatNumber(reasons.value.length) }]
+            : [],
+        ...canTest ? [{ title: "Changes inside families", value: formatNumber(proteins.value.length) }] : [],
+        { title: "Protein from microbes", value: parts.microbes.averages.map(shareText).join(" → ") },
+        { title: "Peptides with a match", value: shareText(matched) }
+    ];
+});
+</script>
+
+<style scoped>
+.overview-page__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 20px;
+}
+</style>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, changedFunctionsText, correctedFact, identityText, insideFamiliesText, partText, shareText, sizeText, timesText,
-    verdictText
+    chanceFacts, changedFunctionsText, changesText, correctedFact, identityText, insideFamiliesText, partText, shareText,
+    sizeText, timesText, verdictText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -134,5 +134,18 @@ describe("identityText", () => {
             "Probably this species, or a close relative",
             "Cannot be told apart from a close relative"
         ]);
+    });
+});
+
+describe("changesText", () => {
+    it.each([
+        { up: 1, down: 0, text: "1 clear change. It goes up." },
+        { up: 0, down: 2, text: "2 clear changes. All go down." },
+        { up: 2, down: 1, text: "3 clear changes. Most go up." },
+        { up: 1, down: 3, text: "4 clear changes. Most go down." },
+        { up: 1, down: 1, text: "2 clear changes. Half of them go up." }
+    ])("gives '$text'", ({ up, down, text }) => {
+        const changes = [...Array(up).fill({ isMore: true }), ...Array(down).fill({ isMore: false })];
+        expect(changesText(changes)).toBe(text);
     });
 });

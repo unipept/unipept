@@ -80,6 +80,7 @@ import ProjectDrawerItem from "@/components/project/ProjectDrawerItem.vue";
 /** The pages that compare two groups: first the microbes, then what they do. */
 const STUDY_PAGES = [
     { title: "Choose what to compare", icon: "mdi-swap-horizontal", to: { name: "mpaStudy" } },
+    { title: "Overview", icon: "mdi-view-dashboard-outline", to: { name: "mpaStudyOverview" } },
     { title: "Who is there?", icon: "mdi-bacteria-outline", to: { name: "mpaStudyWho" } },
     { title: "What changed?", icon: "mdi-swap-vertical", to: { name: "mpaStudyChanged" } },
     { title: "Why did it change?", icon: "mdi-help-circle-outline", to: { name: "mpaStudyWhy" } }
