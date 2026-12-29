@@ -4,6 +4,12 @@ import { computed, type MaybeRefOrGetter, ref, shallowRef, toValue, watch } from
 /** An edge with less than this past it, in pixels, does not fade: sizes are not always whole pixels. */
 const ROUNDING = 2;
 
+/**
+ * A fade starts this far under what stays in view, in pixels. That can end between two pixels of the screen, where a line
+ * of what scrolls below it would show.
+ */
+const OVERLAP = 1;
+
 /** A movement is over when nothing scrolls for this long, in milliseconds. */
 const PAUSE = 150;
 
@@ -29,10 +35,10 @@ function fadeEdges(box: HTMLElement): boolean {
     box.toggleAttribute("data-still", Boolean(head ?? cell));
     if (head) {
         const isSticky = getComputedStyle(head).position === "sticky";
-        box.style.setProperty("--ui-fade-head", `${isSticky ? head.getBoundingClientRect().bottom - top : 0}px`);
+        box.style.setProperty("--ui-fade-head", `${isSticky ? head.getBoundingClientRect().bottom - top - OVERLAP : 0}px`);
     }
     if (cell) {
-        box.style.setProperty("--ui-fade-side", `${cell.getBoundingClientRect().right - left}px`);
+        box.style.setProperty("--ui-fade-side", `${cell.getBoundingClientRect().right - left - OVERLAP}px`);
     }
     return edges.length > 0;
 }

@@ -89,8 +89,9 @@ describe("FadedScroll", () => {
         ]);
 
         const { style } = page.get<HTMLElement>(".faded-scroll").element;
-        expect(style.getPropertyValue("--ui-fade-head")).toBe("30px");
-        expect(style.getPropertyValue("--ui-fade-side")).toBe("80px");
+        // One pixel under them, so that no line shows between them and the fade
+        expect(style.getPropertyValue("--ui-fade-head")).toBe("29px");
+        expect(style.getPropertyValue("--ui-fade-side")).toBe("79px");
     });
 
     it.each([
