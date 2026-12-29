@@ -93,7 +93,7 @@ export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => str
 
 /** Every pathway with a row for all microbes together, and one for every species and family that makes a part of it. */
 export const makersTable = (pathways: ShownPathway[], nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
-    ["Pathway", "Code", "Made by", "Rank", ...shareTitles(names, "all microbes"), ...CHANGE_TITLES],
+    ["Pathway", "Code", "Made by", "Rank", ...shareTitles(names, "all microbes"), ...changeTitles("sample")],
     ...pathways.flatMap(({ name, key, averages, change, makers }) => [
         { maker: "All microbes", rank: "", averages, change },
         ...(["family", "species"] as const).flatMap(rank => [...makers[rank].values()]
