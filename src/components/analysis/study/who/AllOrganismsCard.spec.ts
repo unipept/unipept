@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as d3 from "d3";
 import { createPinia, setActivePinia } from "pinia";
 import { flushPromises } from "@vue/test-utils";
 import mountComponent, { choose, type Page } from "../../../../../tests/unit/mountComponent";
@@ -30,10 +31,14 @@ const tree = () => node(1, "All organisms", "root", [1, 1], undefined, [node(2, 
     node(12, "Fusobacteriota", "phylum", [0.1, 0.1], 0)
 ])]);
 
-const styles = { "--ui-more": "#cf7420", "--ui-less": "#5878a3", "--ui-taxon-other": "#c4c9d4", "--ui-data-1": "#1f77b4" };
+const styles = {
+    "--ui-more": "#cf7420", "--ui-less": "#5878a3", "--ui-taxon-other": "#c4c9d4",
+    "--ui-more-unsure": "#e6b17c", "--ui-less-unsure": "#a9bcd8", "--ui-more-and-less": "#c3a6bd", "--ui-data-1": "#1f77b4"
+};
 const cell = (page: Page, name: string) => page.findAll(".cell").find(one => one.attributes("aria-label")!.startsWith(name))!;
 const names = (page: Page) => page.findAll(".cell").map(one => one.attributes("aria-label")!.split(",")[0]);
 const color = (page: Page, name: string) => cell(page, name).get<SVGElement>("rect").element.style.fill;
+const arcName = (arc: Element) => d3.select<Element, { data: OrganismNode }>(arc).datum().data.name;
 const chosen = (page: Page) => page.find(".all-organisms__chosen");
 
 describe("AllOrganismsCard", () => {
@@ -62,8 +67,23 @@ describe("AllOrganismsCard", () => {
         expect(names(page)).toEqual(expect.arrayContaining(["Bacteria", "Bacillota", "Lachnospiraceae", "Blautia obeum"]));
         expect(["Bacteria", "Bacillota", "Bacteroidota", "Blautia wexlerae"].map(name => color(page, name)))
             .toEqual([styles["--ui-more"], styles["--ui-more"], styles["--ui-less"], styles["--ui-taxon-other"]]);
-        expect(page.findAll(".card-legend li").map(text).slice(0, 3)).toEqual(["clearly more", "clearly less", "not clear"]);
+        expect(page.findAll(".card-legend li").map(text).slice(0, 2)).toEqual(["clearly more", "clearly less"]);
         expect(chosen(page).exists()).toBe(false);
+    });
+
+    it("has a lighter colour for a taxon in which only a part changes", async () => {
+        const family = (id: number, change: number) => node(id, `Family ${id}`, "family", [0.1, 0.1], change);
+        const { page } = await mountComponent(AllOrganismsCard, {
+            tree: node(1, "All organisms", "root", [1, 1], undefined, [
+                node(10, "Both", "phylum", [0.4, 0.4], 0, [family(40, 1), family(41, -1)]),
+                node(11, "Gain", "phylum", [0.3, 0.3], 0, [family(42, 1), family(43, 0)]),
+                node(12, "Loss", "phylum", [0.3, 0.3], undefined, [family(44, -1)])
+            ])
+        });
+
+        expect(["Both", "Gain", "Loss", "Family 43"].map(name => color(page, name))).toEqual([
+            styles["--ui-more-and-less"], styles["--ui-more-unsure"], styles["--ui-less-unsure"], styles["--ui-taxon-other"]
+        ]);
     });
 
     it("leaves a place without a colour for what has no known name", async () => {
@@ -146,8 +166,18 @@ describe("AllOrganismsCard", () => {
         await choose(page, "Sunburst");
         await vi.waitFor(() => expect(page.findAll(".arc").length).toBeGreaterThan(3));
         expect(chosen(page).exists()).toBe(false);
-        expect(text(page.get(".report-card__footer"))).toBe("Click a part to zoom in, and the middle to zoom out.");
+        expect(text(page.get(".report-card__footer"))).toBe(
+            "Click a part to zoom in, and the middle to zoom out. The rings are domain, phylum, family and species.");
         const fills = page.findAll(".arc").map(arc => (arc.element as SVGElement).style.fill);
         expect(fills).toEqual(expect.arrayContaining([styles["--ui-more"], styles["--ui-less"]]));
+
+        // All ranks are there from the start, with as much of their names as fits
+        const labels = () => page.findAll("svg text").map(label => label.text());
+        expect(page.findAll(".arc.toHide")).toHaveLength(0);
+        expect(labels()).toEqual(expect.arrayContaining(["All", "Bacteria", "Lachnospi…", "B. obeum"]));
+
+        // The rings are wider when the user zooms in
+        await page.findAll(".arc").find(({ element }) => arcName(element) === "Lachnospiraceae")!.trigger("click");
+        await vi.waitFor(() => expect(labels()).toContain("Lachnospiraceae"));
     });
 });
