@@ -16,6 +16,12 @@ export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
 /** The name of a rank with a capital. */
 export const rankTitle = (rank: TaxonRank): string => RANK_NAMES[rank].one.replace(/^./, first => first.toUpperCase());
 
+/** The ranks on a page that has only two of them, and the choices of its control. */
+export type MicrobeKind = "species" | "family";
+export const MICROBE_KINDS: { value: MicrobeKind, title: string }[] = [
+    { value: "species", title: "Species" }, { value: "family", title: "Families" }
+];
+
 /** The text for a rank at which no microbe is known. */
 export const noTaxaText = (rank: TaxonRank): string => rank === "species"
     ? "No microbe has enough peptides of its own to tell its species. Choose a higher rank."
