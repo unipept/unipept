@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { VTooltip } from "vuetify/components";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
@@ -245,7 +246,7 @@ describe("WhoIsTherePage", () => {
         expect([cells[0], cells[39]].map(cell => parseInt((cell.element as HTMLElement).style.getPropertyValue("--part"))))
             .toEqual([100, 51]);
 
-        const tooltips = () => animals.findAllComponents({ name: "VTooltip" }).map(tooltip => tooltip.props("text"));
+        const tooltips = () => animals.findAllComponents(VTooltip).map(tooltip => tooltip.props("text"));
         await cells[39].trigger("mouseenter");
         expect(tooltips()).toContain("Homo sapiens in Ill 20: 3.2%");
         await cells[39].trigger("mouseleave");
