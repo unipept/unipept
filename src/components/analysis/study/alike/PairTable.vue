@@ -142,11 +142,14 @@ const largest = computed(() => d3.max(props.distances.flat()) || 1);
     max-height: none;
 }
 
-thead {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--ui-surface);
+/* In a low window, the names above the columns would take most of the table. */
+@media (min-height: 500px) {
+    thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--ui-surface);
+    }
 }
 
 thead th {
