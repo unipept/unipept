@@ -197,10 +197,10 @@ const proteinsText = computed(() => {
     if (proteins.value.length > 0) {
         return changesText(proteins.value);
     }
-    const changed = allFunctions.value && changedFunctionsText(allFunctions.value.perKind);
-    return changed
-        ? `No clear changes inside the families. All microbes together have clearly more or less of ${changed}.`
-        : "No clear changes.";
+    // The card "Why did it change?" counts the pathways, and pathways with the same enzymes only once
+    const changed = allFunctions.value && changedFunctionsText({ ...allFunctions.value.perKind, KEGG: [] });
+    return "No clear changes inside the families."
+        + (changed ? ` All microbes together have clearly more or less of ${changed}.` : "");
 });
 const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFamily(proteins.value)
     .slice(0, FAMILIES)
@@ -239,7 +239,7 @@ const facts = computed((): StudyFact[] => {
         ...canTest && tested.value > 0
             ? [{ title: "Pathways that change", value: formatNumber(reasons.value.length) }]
             : [],
-        ...canTest ? [{ title: "Changes in families", value: formatNumber(proteins.value.length) }] : [],
+        ...canTest ? [{ title: "Changes inside families", value: formatNumber(proteins.value.length) }] : [],
         { title: "Protein from microbes", value: parts.microbes.averages.map(shareText).join(" → ") },
         { title: "Peptides with a match", value: shareText(matched) }
     ];

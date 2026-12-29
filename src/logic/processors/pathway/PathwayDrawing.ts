@@ -139,6 +139,9 @@ function fits(parts: PlacedPart[], { width, height }: DrawingSize): boolean {
     return own.width <= width && own.height <= height;
 }
 
+/** A substance without a name stays round. */
+const isDot = ({ lines }: PartLayout["nodes"][number]): boolean => lines?.length === 0;
+
 /** Makes the boxes and the distances between them wider, until the drawing has this width. */
 function widened(parts: PlacedPart[], width: number): PlacedPart[] {
     const stretch = Math.min(MAX_STRETCH, Math.max(1, width / sizeOf(parts).width));
@@ -148,7 +151,9 @@ function widened(parts: PlacedPart[], width: number): PlacedPart[] {
         part: {
             ...part,
             width: stretch * part.width,
-            nodes: part.nodes.map(node => ({ ...node, x: stretch * node.x, width: stretch * node.width })),
+            nodes: part.nodes.map(node => ({
+                ...node, x: stretch * node.x, width: isDot(node) ? node.width : stretch * node.width
+            })),
             wires: part.wires.map(wire => ({ ...wire, path: wire.path.map(node => ({ ...node, x: stretch * node.x })) }))
         }
     }));
