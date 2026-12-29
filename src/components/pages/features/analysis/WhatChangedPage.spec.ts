@@ -152,7 +152,7 @@ describe("WhatChangedPage", () => {
     it("names a family that changes too much to compare, also when nothing else changes", async () => {
         const rest = "A family that changes more than 5 times itself has too little protein left in one of the groups.";
         const page = await openReport(studyOf(disappearing(1)));
-        expect(answer(page)).toContain("No clear changes.");
+        expect(answer(page)).toContain("No clear changes inside the families.");
         expect(answer(page)).not.toContain("Below is everything");
         expect(notCompared(page)).toEqual([`Not compared: Family 1 (more than 10 times less). ${rest}`]);
     });
@@ -352,7 +352,7 @@ describe("WhatChangedPage", () => {
     it("tells that nothing changes clearly, and what that means", async () => {
         const page = await openReport(studyOf());
 
-        expect(answer(page)).toContain("No clear changes. That does not mean that nothing changes.");
+        expect(answer(page)).toContain("No clear changes inside the families. That does not mean that nothing changes.");
         expect(answer(page)).not.toContain("Below is everything");
         expect(page.find("#changes").exists()).toBe(false);
         // There is not one function, so there is nothing to look up either
@@ -384,7 +384,7 @@ describe("WhatChangedPage", () => {
 
             expect(functions(page)).toEqual([
                 ["formate C-acetyltransferase", "Enzyme 2.3.1.54", expect.stringContaining("8.9% → 0.97%"), "Clear in Lachnospiraceae"],
-                ["1.1.1.1", "Enzyme 1.1.1.1", "2.2% → 2.4%1.1 times more", "Not clear in Lachnospiraceae"],
+                ["1.1.1.1", "Enzyme 1.1.1.1", "2.2% → 2.4%1.1 times more, not clear", "Not clear in Lachnospiraceae"],
                 ["sugar store enzyme", "Enzyme 9.9.9.1", expect.stringContaining("→"), "Too little to test"]
             ]);
         });
@@ -414,7 +414,37 @@ describe("WhatChangedPage", () => {
             expect(functions(page).map(row => [row[0], row.at(-1)])).toEqual([
                 ["1.1.1.1", "Not clear in Lachnospiraceae"], ["sugar store enzyme", "Not compared"]
             ]);
-            expect(answer(page)).toContain("Below is everything that we found.");
+            expect(answer(page)).toBe("No clear changes inside the families. "
+                + "But all microbes together have clearly more or less of 2 enzymes: see “All functions”.");
+            expect(notCompared(page)[0]).toContain("What that does to all microbes together is in “All functions”.");
+        });
+
+        it("shows what changes in all microbes together, the largest change first", async () => {
+            const page = await openReport(studyOf(
+                steady(), rare(), disappearing(1), peptides(6, 1, [], [90, 90, 90, 1, 1, 1], "EC:9.9.9.1"),
+                peptides(6, 1, [], [190, 190, 190, 1, 1, 1], "EC:9.9.9.2")
+            ));
+            const result = () => text(card(page, "functions").get(".report-card__result"));
+            expect(result()).toBe("In all microbes together, 3 enzymes change clearly");
+
+            await choose(page, "Less");
+            expect(functions(page).map(row => [row[0], row[2]])).toEqual([
+                ["9.9.9.2", expect.stringMatching(/ times less, clear$/)], ["sugar store enzyme", expect.stringMatching(/ times less, clear$/)]
+            ]);
+            await toggleDetails(page, "9.9.9.2");
+            expect(details(page)[0]).toMatch(/Can it be chance\?Probably not: it is a clear change.*Corrected for 3 enzymes/);
+            expect(details(page)[0]).toContain("We test whether it changes more than 1.2 times.");
+
+            // A family disappears, so the others are a larger part
+            await choose(page, "More");
+            expect(functions(page).map(([name]) => name)).toEqual(["1.1.1.1"]);
+        });
+
+        it("says that nothing goes down", async () => {
+            const page = await openReport(studyOf(steady(), up(), peptides(60, LACHNO, [HALLII], Array(6).fill(500))));
+
+            await choose(card(page, "functions"), "Less");
+            expect(text(card(page, "functions").get(".functions-card__message"))).toBe("No enzyme goes down clearly.");
         });
 
         it("tells when the peptides of a family go another way than their sum", async () => {
@@ -479,8 +509,8 @@ describe("WhatChangedPage", () => {
             const { filename, header, rows } = await downloadTable(page, "functions");
             expect(filename).toBe("unipept_functions_GO.tsv");
             expect(header.slice(0, 6)).toEqual(["Name", "Code", "Peptides", "Part of all microbes in Healthy",
-                "Part of all microbes in Ill", "Inside the families"]);
-            expect(rows.map(row => [...row.slice(0, 3), row[5]])).toEqual([
+                "Part of all microbes in Ill", "Change of the typical sample (log2)"]);
+            expect(rows.map(row => [...row.slice(0, 3), row[header.indexOf("Inside the families")]])).toEqual([
                 ["formate C-acetyltransferase activity", "GO term GO:0008861", "6", "Clear in Lachnospiraceae"]
             ]);
         });
