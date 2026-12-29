@@ -1,9 +1,9 @@
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
-import { plural } from "@/logic/utils/Formatting";
 import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { plural } from "@/logic/utils/Formatting";
 
 /** The names of the ranks. */
 export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
