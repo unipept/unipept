@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findNode, membersAt, organismTree, TREE_RANKS } from "./OrganismTree";
-import type { OrganismNode } from "./OrganismTree";
+import { findNode, membersAt, organismTree, TREE_RANKS, withUnnamed } from "./OrganismTree";
+import type { PictureNode } from "./OrganismTree";
 import type { AmountRank } from "@/logic/processors/taxonomic/RankAmounts";
 
 const BACTERIA = 2, PHYLUM = 10, ORDER = 30, FAMILY = 40, SPECIES = 60, OTHER = 61, LOOSE = 62;
@@ -23,7 +23,7 @@ const treeOf = (parts: Partial<Record<AmountRank, ReturnType<typeof part>[]>>) =
     id => `Taxon ${id}`
 );
 /** The names with their counts, one line for each taxon. */
-const lines = (node: OrganismNode, depth = 0): string[] => [
+const lines = (node: PictureNode, depth = 0): string[] => [
     `${"  ".repeat(depth)}${node.extra.rank} ${node.name}: ${node.count.toFixed(2)}, own ${node.selfCount.toFixed(2)}`,
     ...node.children.flatMap(child => lines(child, depth + 1))
 ];
@@ -59,6 +59,35 @@ describe("organismTree", () => {
     it("makes a taxon at least as large as what is in it", () => {
         const root = treeOf({ family: [part(FAMILY, 0.1, 0.1)], species: [part(SPECIES, 0.2, 0.2)] });
         expect(findNode(root, FAMILY)).toMatchObject({ count: 0.2, selfCount: 0 });
+    });
+});
+
+describe("withUnnamed", () => {
+    it("gives what has no known name a place next to the children of a taxon", () => {
+        expect(lines(withUnnamed(tree()))).toEqual([
+            "root All organisms: 1.00, own 0.10",
+            "  domain Taxon 2: 0.80, own 0.10",
+            "    phylum Taxon 10: 0.70, own 0.10",
+            "      order Taxon 30: 0.60, own 0.10",
+            "        family Taxon 40: 0.50, own 0.20",
+            "          species Taxon 60: 0.20, own 0.20",
+            "          species Taxon 61: 0.10, own 0.10",
+            "          species No known name: 0.20, own 0.20",
+            "        family No known name: 0.10, own 0.10",
+            "      order No known name: 0.10, own 0.10",
+            "    phylum No known name: 0.10, own 0.10",
+            "  species Taxon 62: 0.10, own 0.10",
+            "  domain No known name: 0.10, own 0.10"
+        ]);
+    });
+
+    it("leaves out less than a hundredth of the taxon", () => {
+        const familyOf = (share: number) => withUnnamed(findNode(
+            treeOf({ family: [part(FAMILY, 0.5, 0.5)], species: [part(SPECIES, share, share)] }), FAMILY
+        )!);
+
+        expect(familyOf(0.496).children.map(({ name }) => name)).toEqual(["Taxon 60"]);
+        expect(familyOf(0.494).children).toHaveLength(2);
     });
 });
 
