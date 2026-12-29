@@ -136,6 +136,30 @@ describe("RecognisedTaxa", () => {
         });
     });
 
+    describe("genera", () => {
+        it("gives the genus that all taxa of a peptide are in, from five such peptides without a species", () => {
+            const enough = recognised(peptides(5, 1, 2));
+            expect([[1, 2], [1, 10], [1, 3], [3], [1, NOT_IN_ONTOLOGY], [NOT_IN_ONTOLOGY]].map(taxa => enough.genusOf(taxa)))
+                .toEqual([10, 10, 0, 0, 10, 0]);
+            expect(recognised(peptides(4, 1, 2)).genusOf([1, 2])).toBe(0);
+        });
+
+        it("needs a tenth of the peptides of the largest genus in the same family", () => {
+            const small = peptides(5, 1, 2);
+
+            expect(recognised([...small, ...peptides(50, 3)]).genusOf([1, 2])).toBe(10);
+            expect(recognised([...small, ...peptides(51, 3)]).genusOf([1, 2])).toBe(0);
+        });
+
+        it("needs a recognised family", () => {
+            // The family has less than a tenth of the peptides of the other one in its phylum
+            const taxa = recognised([...peptides(5, 1, 2), ...peptides(51, 4)]);
+
+            expect(taxa.isRecognisedFamily(100)).toBe(false);
+            expect(taxa.genusOf([1, 2])).toBe(0);
+        });
+    });
+
     describe("place", () => {
         it("sorts the species by id", () => {
             const taxa = recognised([...peptides(5, 4), ...peptides(5, 20)]);

@@ -70,6 +70,35 @@ function addUp(node: OrganismNode) {
     node.selfCount = node.count - inChildren;
 }
 
+/** The name of what has no known name. */
+export const UNNAMED = "No known name";
+/** From this part of a taxon on, what has no known name has a place in a picture. */
+const MIN_UNNAMED = 0.01;
+
+/** A node of a picture. What has no known name has no id. */
+export interface PictureNode extends Pick<OrganismNode, "name" | "count" | "selfCount"> {
+    id?: NcbiId;
+    children: PictureNode[];
+    extra: Partial<OrganismNode["extra"]>;
+}
+
+/**
+ * The same tree, in which the part of a taxon that is in none of its children is a child too. So the children together
+ * are as large as the taxon.
+ */
+export function withUnnamed(node: OrganismNode): PictureNode {
+    const { children, count, selfCount } = node;
+    const hasUnnamed = children.length > 0 && selfCount >= MIN_UNNAMED * count;
+    const rank = TREE_RANKS.find(rank => children.some(child => child.extra.rank === rank));
+    return {
+        ...node,
+        children: [
+            ...children.map(withUnnamed),
+            ...hasUnnamed ? [{ name: UNNAMED, count: selfCount, selfCount, children: [], extra: { rank } }] : []
+        ]
+    };
+}
+
 /** The taxa of a rank that are in a taxon, on all levels below it. */
 export const membersAt = ({ children }: OrganismNode, rank: AmountRank): OrganismNode[] =>
     children.flatMap(child => [...child.extra.rank === rank ? [child] : [], ...membersAt(child, rank)]);

@@ -248,11 +248,8 @@ const note = computed(() => {
     if (rank.value === "species") {
         return "A peptide that many species share has no species here. Choose a higher rank to see where it belongs.";
     }
-    if (rank.value === "genus") {
-        return "A genus is the sum of its species.";
-    }
     const taxon = rank.value === "order" ? "An order" : `A ${rank.value}`;
-    const parts = rank.value === "family" ? "species" : "families";
+    const parts = ["genus", "family"].includes(rank.value) ? "species" : "families";
     return `${taxon} also has the peptides that its ${parts} share. A higher rank leaves less unknown, but it also `
         + "tells less.";
 });
