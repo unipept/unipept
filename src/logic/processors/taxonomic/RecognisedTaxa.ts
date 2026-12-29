@@ -20,7 +20,7 @@ export enum SpeciesRole {
     Recognised,
     /** A close relative of a recognised species. It occurs in nearly as many peptides, so it is not ruled out. */
     Relative,
-    /** It probably takes the place of a species that is not in UniProtKB. Only its family is trusted. */
+    /** It probably takes the place of a species that is not in UniProtKB. Only its genus and its family can be right. */
     StandIn
 }
 

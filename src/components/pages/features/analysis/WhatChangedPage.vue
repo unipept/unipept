@@ -25,7 +25,7 @@
             v-if="!isLoading"
             :families="leftOut"
         >
-            <template v-if="hasFunctions">What that does to all microbes together is in “All functions”.</template>
+            <template v-if="hasFunctions && samplesWithoutMicrobes.length === 0">What that does to all microbes together is in “All functions”.</template>
         </left-out-families>
         <template v-if="proteins.length > 0">
             <p
@@ -74,6 +74,7 @@ import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
+import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
 import useStudyFunctions from "@/composables/study/useStudyFunctions";
 import { changedFunctionsText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionCode, functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
@@ -153,6 +154,7 @@ const families = computed(() =>
 const leftOut = computed(() => study.comparison?.familiesLeftOut.map(({ family, change }) =>
     ({ name: taxa.nameOf(family), change })) ?? []);
 
+const samplesWithoutMicrobes = useSamplesWithoutMicrobes();
 const allFunctions = useStudyFunctions();
 const hasFunctions = computed(() =>
     Object.values(allFunctions.value?.perKind ?? {}).some(functions => functions.length > 0));

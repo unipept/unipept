@@ -21,17 +21,24 @@ describe("PathwayImageOverlay", () => {
 
     const mount = async (...areas: unknown[]) => (await mountComponent(PathwayImageOverlay, { areas, scale: 1 })).page;
 
-    it("colours a line of an enzyme over its whole length, with a part for every colour", async () => {
+    it("colours a box along a line, with a part for every colour", async () => {
         const page = await mount(area("9.9.9.1", BOX, { colors: ["red"] }), area("9.9.9.2", LINE, { colors: ["red", "blue"] }));
         const [box, line] = page.findAll("g.cursor-events");
 
-        expect(box.findAll("line")).toHaveLength(0);
-        expect(line.findAll("rect")).toHaveLength(0);
-        const placeOf = ["stroke", "x1", "y1", "x2", "y2"];
-        expect(line.findAll("line").map(part => placeOf.map(name => part.attributes(name)))).toEqual([
-            ["red", "102", "200", "132", "170"], ["blue", "132", "170", "162", "140"],
-            ["transparent", "102", "200", "162", "140"]
-        ]);
+        expect(box.attributes("transform")!.trim()).toBe("scale(1)");
+        expect(line.attributes("transform")).toBe("scale(1) translate(102 200) rotate(-45)");
+        const [red, blue] = line.findAll("rect").map(rect =>
+            [rect.attributes("fill"), ...["x", "y", "width", "height"].map(name => Number(rect.attributes(name)))]);
+        const half = Math.hypot(60, 60) / 2;
+        expect(red).toEqual(["red", 0, -7, expect.closeTo(half), 14]);
+        expect(blue).toEqual(["blue", expect.closeTo(half), -7, expect.closeTo(half), 14]);
+    });
+
+    it("leaves the lines of an overview map alone, where some of them bend", async () => {
+        const bent = { shape: "poly", points: "0,0,10,0,10,20,14,20,14,4,0,4" };
+        const page = await mount(area("9.9.9.1", LINE, { colors: ["red"] }), area("9.9.9.2", bent, { colors: ["red"] }));
+
+        expect(page.findAll("g.cursor-events")).toHaveLength(0);
     });
 
     it("has an outline around the chosen line, and tells which line the user clicks on", async () => {
@@ -39,7 +46,7 @@ describe("PathwayImageOverlay", () => {
             areas: [area("9.9.9.1", LINE, { isChosen: true }), area("9.9.9.2", LINE, { isChosen: false })], scale: 1
         });
         const lines = page.findAll("g.cursor-events");
-        expect(lines.map(line => line.find("line[stroke=black]").exists())).toEqual([true, false]);
+        expect(lines.map(line => line.find("rect[stroke=black]").exists())).toEqual([true, false]);
 
         await lines[1].trigger("click");
         expect(wrapper.emitted("click:area")![0]).toMatchObject([{ info: { ecNumbers: [{ id: "9.9.9.2" }] } }]);
