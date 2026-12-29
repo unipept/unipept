@@ -10,7 +10,7 @@
             <control-select
                 key="rank"
                 v-model="rank"
-                :items="RANKS"
+                :items="RANK_ITEMS"
                 :width="136"
                 aria-label="Rank"
             />
@@ -74,9 +74,7 @@
                 v-if="taxa.length === 0"
                 class="taxa-card__none"
             >
-                {{ rank === "species"
-                    ? "No microbe has enough peptides of its own to tell its species. Choose a higher rank."
-                    : `We do not know the ${RANK_NAMES[rank].one} of any microbe.` }}
+                {{ noTaxaText(rank) }}
             </p>
             <p
                 v-else-if="found.length === 0"
@@ -202,8 +200,8 @@ import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import { COLORS } from "@/components/analysis/study/taxonColors";
 import SampleBars from "@/components/analysis/study/who/SampleBars.vue";
 import SampleHeatmap from "@/components/analysis/study/who/SampleHeatmap.vue";
-import { isSpecies, RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
-import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import { isSpecies, noTaxaText, RANK_ITEMS, RANK_NAMES, rankTitle } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
 import { taxaTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
@@ -215,6 +213,7 @@ import useShownRows from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName, sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
 import { changesFirst } from "@/logic/processors/study/StudyParts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -238,9 +237,7 @@ const study = useStudyStore();
 const rank = defineModel<TaxonRank>("rank", { required: true });
 const search = defineModel<string>("search", { required: true });
 
-const titleOf = (name: string) => name[0].toUpperCase() + name.slice(1);
-const RANKS = (Object.keys(RANK_NAMES) as TaxonRank[]).map(value => ({ value, title: titleOf(RANK_NAMES[value].one) }));
-const title = computed(() => titleOf(RANK_NAMES[rank.value].one));
+const title = computed(() => rankTitle(rank.value));
 
 /** What this rank has that the one below it does not have. */
 const note = computed(() => {
