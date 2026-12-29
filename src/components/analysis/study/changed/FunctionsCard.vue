@@ -147,7 +147,6 @@
 </template>
 
 <script setup lang="ts">
-import * as d3 from "d3";
 import { computed, ref, watch } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
@@ -177,7 +176,7 @@ import { TESTED_TIMES } from "@/logic/processors/study/FunctionShares";
 import type { FunctionShare, StudyFunctions } from "@/logic/processors/study/FunctionShares";
 import { ANNOTATION_KINDS } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind } from "@/logic/processors/study/ProteinChanges";
-import { changeSize } from "@/logic/processors/study/StudyParts";
+import { changesFirst } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -214,14 +213,13 @@ const clear = computed(() => ofKind.value.filter(({ change }) => change?.isClear
 const hasClear = computed(() => clear.value.length > 0);
 const direction = ref<Direction>("all");
 watch(hasClear, hasClear => direction.value = hasClear ? direction.value : "all");
-/** The clear changes start with the one that changes most. */
-const ofDirection = computed(() => direction.value === "all" ? ofKind.value : d3.sort(
-    clear.value.filter(({ change }) => change!.change > 0 === (direction.value === "more")), share => -changeSize(share)
-));
+const ofDirection = computed(() => changesFirst(direction.value === "all"
+    ? ofKind.value
+    : clear.value.filter(({ change }) => change!.change > 0 === (direction.value === "more"))));
 const result = computed(() => {
     const { one, many } = KINDS[kind.value];
     return hasClear.value
-        ? `In all microbes together, ${plural(clear.value.length, `${one} changes`, `${many} change`)} clearly`
+        ? `In all microbes together, ${plural(clear.value.length, `${one} changes`, `${many} change`)} clearly. The largest change first`
         : "Everything that we found in the microbes, also what does not change. The largest one first";
 });
 const emptyText = computed(() => {
@@ -246,7 +244,11 @@ const rows = computed(() => ofDirection.value.map((share): ShownFunction => ({
 /** The number of functions on a page of the table. */
 const ROWS = 10;
 const { search, page, canSearch, found, shown } = useShownRows(
-    () => rows.value, ROWS, ({ name, code, annotation }) => [name, code, annotation, annotation.replace(":", " ")]
+    () => rows.value,
+    ROWS,
+    ({ name, code, annotation }) => [name, code, annotation, annotation.replace(":", " ")],
+    undefined,
+    () => ofKind.value.length
 );
 
 /** The function with its details open. */

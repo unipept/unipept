@@ -59,9 +59,10 @@ import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import { usePage } from "@/composables/useShownRows";
 import { shareText } from "@/logic/processors/study/ChangeWords";
+import { changesFirst } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
-/** A list in pages, the largest one first. Each has its share in both groups, and a mark when it changes clearly. */
+/** A list in pages, with the clear changes first. Each has its share in both groups, and a mark when it changes clearly. */
 const props = defineProps<{
     items: {
         id: string | number;
@@ -77,7 +78,7 @@ const props = defineProps<{
 }>();
 
 const ROWS = 5;
-const { page, shown } = usePage(computed(() => props.items), () => ROWS);
+const { page, shown } = usePage(computed(() => changesFirst(props.items)), () => ROWS);
 
 const study = useStudyStore();
 const groups = computed(() => [study.firstGroup!.name, study.secondGroup!.name]);

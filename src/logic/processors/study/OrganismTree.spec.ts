@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findNode, membersAt, organismTree, TREE_RANKS, withUnnamed } from "./OrganismTree";
+import { changesInside, findNode, membersAt, onlyRanks, organismTree, TREE_RANKS, withUnnamed } from "./OrganismTree";
 import type { PictureNode } from "./OrganismTree";
 import type { AmountRank } from "@/logic/processors/taxonomic/RankAmounts";
 
@@ -102,5 +102,32 @@ describe("findNode", () => {
     it("finds nothing for an id that is not in the tree", () => {
         expect(findNode(tree(), 999)).toBeUndefined();
         expect(findNode(tree(), LOOSE)!.name).toBe("Taxon 62");
+    });
+});
+
+describe("onlyRanks", () => {
+    it("moves what is in a taxon of another rank to the one above it", () => {
+        expect(lines(onlyRanks(tree(), ["domain", "species"]))).toEqual([
+            "root All organisms: 1.00, own 0.10",
+            // Its own part, and those of the phylum, the order and the family
+            "  domain Taxon 2: 0.80, own 0.50",
+            "    species Taxon 60: 0.20, own 0.20",
+            "    species Taxon 61: 0.10, own 0.10",
+            "  species Taxon 62: 0.10, own 0.10"
+        ]);
+    });
+});
+
+describe("changesInside", () => {
+    it("finds the clear changes on all levels below a taxon, and not its own", () => {
+        const root = tree();
+        expect(changesInside(root)).toEqual({ more: true, less: false });
+        expect(changesInside(findNode(root, ORDER)!)).toEqual({ more: true, less: false });
+        expect(changesInside(findNode(root, FAMILY)!)).toEqual({ more: false, less: false });
+
+        findNode(root, OTHER)!.extra.change = { change: -1, isClear: true };
+        findNode(root, LOOSE)!.extra.change = { change: 2, isClear: false };
+        expect(changesInside(root)).toEqual({ more: true, less: true });
+        expect(changesInside(findNode(root, FAMILY)!)).toEqual({ more: false, less: true });
     });
 });
