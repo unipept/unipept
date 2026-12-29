@@ -258,8 +258,8 @@ describe("WhoIsTherePage", () => {
         // The cell goes away below the mouse
         await card(page, "microbes").get(".sample-heatmap tbody td").trigger("mouseenter");
         expect(tooltips()).toEqual(["Faecalibacterium prausnitzii in Healthy 1: 100%"]);
-        await chooseRank(page, "Family");
-        expect(tooltips()).toEqual([]);
+        await chooseIn(page, "Rank", "Family");
+        await vi.waitFor(() => expect(tooltips()).toEqual([]));
     });
 
     it("shows apart how much of every sample comes from animals and plants", async () => {
