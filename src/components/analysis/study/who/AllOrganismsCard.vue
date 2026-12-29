@@ -73,7 +73,10 @@
                 class="all-organisms"
             >
                 <card-legend :colors="legend" />
-                <div class="all-organisms__chart">
+                <div
+                    class="all-organisms__chart"
+                    @keydown.enter.space.capture="keepOut"
+                >
                     <icicle
                         v-if="view === 'icicle'"
                         ref="chart"
@@ -281,6 +284,13 @@ const colorOfNode = computed(() => {
 });
 /** In an icicle, the children fill their parent. A sunburst leaves room for what has no known name by itself. */
 const icicleTree = computed(() => withUnnamed(props.tree));
+/** The keyboard cannot zoom in to what has no known name either: there is nothing in it. */
+const keepOut = (event: KeyboardEvent) => {
+    if ((event.target as Element).getAttribute("aria-label")?.startsWith(UNNAMED)) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+};
 const configureIcicle = computed(() => {
     const colorOf = colorOfNode.value;
     return (settings: IcicleSettings) => {
@@ -292,7 +302,7 @@ const configureIcicle = computed(() => {
         settings.getTooltipText = (node, info) => info.kind === "node" && !info.expandedGroup
             ? tooltipText(node)
             : textOfGroup.call(settings, node, { ...info, grouped: info.grouped.filter(({ name }) => name !== UNNAMED) });
-        // Without a colour a cell cannot be clicked, and has no tooltip
+        // Without a colour, the mouse cannot click on a cell, and there is no tooltip
         settings.getColor = ({ id, name }) => name === UNNAMED ? "none" : colorOf.get(id) ?? changeColors.none;
     };
 });
