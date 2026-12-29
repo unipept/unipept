@@ -402,6 +402,20 @@ button.ui-link {
     overflow-y: auto;
 }
 
+/* The first cell of every row in a wide table, that stays in view when the table scrolls to the side. The shadow covers
+   the padding on its left. */
+.ui-sticky-cell {
+    position: sticky;
+    left: 0;
+    background: var(--ui-surface);
+    box-shadow: -16px 0 0 var(--ui-surface);
+}
+
+/* Above the names that are upright, because their transform puts them on top. */
+thead .ui-sticky-cell {
+    z-index: 1;
+}
+
 /* The bar at the top of the page, which holds the menus that replace the columns on a narrow screen. */
 .ui-layout__bar {
     display: none;
