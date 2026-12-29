@@ -3,6 +3,8 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { correctedPValues, median, welchTest } from "./Statistics";
 import type { TestResult } from "./Statistics";
 
+/** The number of samples that a group needs, to tell a real difference from chance. */
+export const MIN_TESTED_SAMPLES = 3;
 /** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
 const MIN_CHANGE = Math.log2(1.5);
 export const isLargeChange = (change: number): boolean => Math.abs(change) >= MIN_CHANGE;
@@ -14,7 +16,7 @@ const SMALL_AMOUNT = 0.5;
 /** The average amount that is needed in one of the groups, and for a family in both. */
 const MIN_AVERAGE_AMOUNT = 5;
 
-const MIN_FAMILY_PEPTIDES = 50;
+export const MIN_FAMILY_PEPTIDES = 50;
 const MIN_ANNOTATION_PEPTIDES = 5;
 /** The amount, in the compared samples together, from which the change of a peptide can be measured. */
 const MIN_PEPTIDE_AMOUNT = 4;
@@ -68,23 +70,23 @@ interface MeasuredPeptide {
  * Finds what differs between two groups of samples. The amounts are numbers of spectra. Divide the intensities of a
  * sample by their average first, so that an ordinary peptide counts as one spectrum.
  *
- * Every sample must be independent: three measurements of the same person count as one sample.
+ * Every sample must be independent: three measurements of the same person count as one sample. When one of the groups has
+ * fewer than three samples, nothing is tested, so there are no changes.
  */
 export default class GroupComparison {
     private readonly samples: number[];
     private readonly totals: number[];
+    private readonly canTest: boolean;
 
     /**
      * @param totals the amount of all matched peptides together, for each sample, in the same unit as the other amounts
-     * @param first the places of the samples of the first group in all lists of amounts, at least two
-     * @param second the places of the samples of the second group, at least two
+     * @param first the places of the samples of the first group in all lists of amounts
+     * @param second the places of the samples of the second group
      */
     constructor(totals: ArrayLike<number>, private readonly first: number[], second: number[]) {
         this.samples = [...first, ...second];
         this.totals = this.ofSamples(totals);
-        if (first.length < 2 || second.length < 2) {
-            throw new Error("A group needs at least two samples");
-        }
+        this.canTest = Math.min(first.length, second.length) >= MIN_TESTED_SAMPLES;
         if (new Set(this.samples).size < this.samples.length) {
             throw new Error("A sample can be used only once");
         }
@@ -101,13 +103,29 @@ export default class GroupComparison {
      * decide. The average share must confirm a clear change: it changes in the same direction, and at least half as much.
      *
      * @param rows for everything to compare its amount in each sample
+     * @param margin a change that is not larger does not count. It is a logarithm
      * @returns the changes, the most certain one first
      */
-    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
+    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>, margin = 0): AmountChange<K>[] {
         return judge(this.levels(rows).map(({ levels, averages, ...row }) => {
-            const result = this.test(levels);
+            const result = this.test(levels, margin);
             return { ...row, ...result, isConfirmed: isConfirmedBy(averages, result.change) };
         }));
+    }
+
+    /**
+     * What there is more than this many times more or less of, both on average and in the typical sample. So one sample
+     * without it does not decide.
+     *
+     * @returns the change of the average, the row with the largest share first
+     */
+    public changesOfMoreThan<K>(times: number, rows: Iterable<[K, ArrayLike<number>]>): { key: K, change: number }[] {
+        return d3.sort(this.levels(rows), ({ share }) => -share)
+            .map(({ key, averages: [first, second], levels }) =>
+                ({ key, change: Math.log2(second / first), typical: this.test(levels).change }))
+            .filter(({ change, typical }) =>
+                Math.min(Math.abs(change), Math.abs(typical)) > Math.log2(times) && change * typical > 0)
+            .map(({ key, change }) => ({ key, change }));
     }
 
     /**
@@ -150,6 +168,9 @@ export default class GroupComparison {
      */
     public beyondFamily(peptides: FamilyPeptide[]): AnnotationChange[] {
         const changes: (Omit<AnnotationChange, keyof CorrectedResult> & TestResult & { isConfirmed: boolean })[] = [];
+        if (!this.canTest) {
+            return [];
+        }
         for (const [family, members] of d3.group(peptides, peptide => peptide.family)) {
             const all: MeasuredPeptide[] = [];
             const perAnnotation = new Map<string, MeasuredPeptide[]>();
@@ -180,7 +201,7 @@ export default class GroupComparison {
                 }
                 const result = this.test(this.medians(own).map((median, i) => median - familyMedians[i]));
                 const { change: changeOfSum } = this.test(this.logSums(own).map((sum, i) => sum - familySums[i]));
-                const shares = this.sums(own).map((sum, i) => familyAmounts[i] > 0 ? sum / familyAmounts[i] : 0);
+                const shares = this.sums(own).map((sum, i) => familyAmounts[i] > 0 ? sum / familyAmounts[i] : undefined);
                 const isConfirmed = changeOfSum / result.change >= 0.5
                     && isConfirmedBy(this.averages(shares), result.change);
                 changes.push({ family, annotation, ...result, familyChange, peptides: measured, isConfirmed });
@@ -194,10 +215,16 @@ export default class GroupComparison {
         return this.samples.map(sample => row[sample]);
     }
 
-    /** The logarithms of the shares, and the average share of each group, for every row that is not rare in both groups. */
+    /**
+     * The logarithms of the shares, and the average share of each group, for every row that can be tested. A row that is
+     * rare in both groups cannot.
+     */
     private levels<K>(
         rows: Iterable<[K, ArrayLike<number>]>
     ): { key: K, share: number, averages: number[], levels: number[] }[] {
+        if (!this.canTest) {
+            return [];
+        }
         const averageTotal = d3.mean(this.totals)!;
         const result = [];
         for (const [key, row] of rows) {
@@ -212,12 +239,12 @@ export default class GroupComparison {
         return result;
     }
 
-    private test(values: number[]): TestResult {
-        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length));
+    private test(values: number[], margin = 0): TestResult {
+        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length), margin);
     }
 
-    /** The average of each group. */
-    private averages(values: number[]): number[] {
+    /** The average of each group. Samples without a value do not count. */
+    private averages(values: (number | undefined)[]): number[] {
         return [d3.mean(values.slice(0, this.first.length))!, d3.mean(values.slice(this.first.length))!];
     }
 

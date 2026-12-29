@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, correctedFact, identityText, shareText, sizeText, timesText, verdictText
+    chanceFacts, changedFunctionsText, correctedFact, identityText, insideFamiliesText, shareText, sizeText, timesText, verdictText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -64,6 +64,37 @@ describe("sizeText", () => {
     });
 });
 
+describe("changedFunctionsText", () => {
+    const functions = (clear: number) => [...Array(clear).fill({ change: { isClear: true } }), { change: { isClear: false } }, {}];
+    const none = functions(0);
+
+    it.each([
+        [2, 1, "2 enzymes and 1 pathway"], [1, 0, "1 enzyme"], [0, 3, "3 pathways"], [0, 0, undefined]
+    ])("counts %i enzymes and %i pathways that change clearly", (enzymes, pathways, expected) => {
+        expect(changedFunctionsText({ EC: functions(enzymes), GO: none, IPR: none, KEGG: functions(pathways) })).toBe(expected);
+    });
+
+    it("only counts the other names of proteins when no enzyme changes", () => {
+        const [GO, IPR] = [functions(3), functions(2)];
+        expect(changedFunctionsText({ EC: functions(1), GO, IPR })).toBe("1 enzyme");
+        expect(changedFunctionsText({ EC: none, GO, IPR })).toBe("3 GO terms");
+        expect(changedFunctionsText({ EC: none, GO: none, IPR })).toBe("2 InterPro entries");
+    });
+});
+
+describe("insideFamiliesText", () => {
+    const [clear, other] = [{ family: 1, isClear: true }, { family: 2, isClear: false }];
+    it.each([
+        { changes: [], text: "Too little to test" },
+        { changes: [other], text: "Not clear in Family 2" },
+        { changes: [other, other], text: "Not clear in 2 families" },
+        { changes: [other, clear], text: "Clear in Family 1" },
+        { changes: [clear, clear, other], text: "Clear in 2 families" }
+    ])("says $text", ({ changes, text }) => {
+        expect(insideFamiliesText(changes, family => `Family ${family}`)).toBe(text);
+    });
+});
+
 describe("verdictText", () => {
     it("tells a change that is not clear from one that is not tested", () => {
         expect([{ change: 1, isClear: true }, { change: 1, isClear: false }, undefined].map(result => verdictText(result)))
@@ -79,6 +110,8 @@ describe("verdictText", () => {
         { change: 1, averages: [0.2, 0.195], text: "not clear" }
     ])("tells when the typical sample changes by $change and the averages go the other way: $averages", ({ change, averages, text }) => {
         expect(verdictText({ change, isClear: false }, averages as [number, number])).toBe(text);
+        expect(verdictText({ change, isClear: false }, averages as [number, number], "peptides"))
+            .toBe(text.replace("samples", "peptides"));
     });
 });
 

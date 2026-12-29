@@ -55,6 +55,17 @@ export function sampleShares(
     return { first: ofFirst, second: ofSecond, averages: [d3.mean(ofFirst) ?? 0, d3.mean(ofSecond) ?? 0] };
 }
 
+/**
+ * The share of the amounts in those of a family. A sample without the family says nothing about what is in it, so it has
+ * no share and does not count in the averages.
+ */
+export function sharesOfFamily(
+    amounts: ArrayLike<number>, family: ArrayLike<number>, first: number[], second: number[]
+): SampleShares {
+    const isThere = (sample: number) => family[sample] > 0;
+    return sampleShares(amounts, family, first.filter(isThere), second.filter(isThere));
+}
+
 /** What is left of the samples next to these parts. It can be a bit below 0 by rounding, and is then 0. */
 export function restOf(parts: SampleShares[]): SampleShares {
     const without = (sharesOf: (part: SampleShares) => number[]) =>

@@ -90,7 +90,77 @@ describe("compareStudy", () => {
 
         const { annotations } = compareStudy({ study: { ...study, peptides }, first: [0, 1, 2], second: [3, 4, 5] });
 
-        expect(annotations).toEqual({ EC: [], GO: [], IPR: [] });
+        expect(annotations).toEqual({ EC: [], GO: [], IPR: [], KEGG: [] });
+    });
+
+    it("puts the clear annotations together that are on the same peptides", () => {
+        const { annotations, proteins } = compareStudy({ study, first: [0, 1, 2], second: [3, 4, 5] });
+        const clear = Object.values(annotations).flat().filter(({ isClear }) => isClear);
+
+        const together = proteins.flatMap(({ family, functions }) => functions.map(({ annotation }) => [family, annotation]));
+        expect(together.sort()).toEqual(clear.map(({ family, annotation }) => [family, annotation]).sort());
+        expect(clear).not.toEqual([]);
+    });
+
+    it("compares the pathways too, when it has them", () => {
+        const enzymes = ["9.9.9.1", "9.9.9.2", "9.9.9.3"];
+        const peptides = study.peptides.map((peptide, i) => ({ ...peptide, annotations: [`EC:${enzymes[i % 3]}`] }));
+        const pathways = new Map(enzymes.map(enzyme => [enzyme, ["map1"]]));
+
+        const { annotations } = compareStudy({
+            study: { ...study, peptides }, first: [0, 1, 2], second: [3, 4, 5], pathways
+        });
+
+        expect(new Set(annotations.KEGG.map(({ annotation }) => annotation))).toEqual(new Set(["KEGG:map1"]));
+    });
+
+    it("does not test the annotations of animals and plants", () => {
+        const { annotations } = compareStudy({
+            study: { ...study, animalsAndPlants: new Set([815]) }, first: [0, 1, 2], second: [3, 4, 5]
+        });
+
+        expect(Object.values(annotations).flat().map(({ family }) => family)).not.toContain(815);
+        expect(annotations.EC).not.toEqual([]);
+    });
+
+    it("does not compare the annotations of a family that changes more than 5 times as a part of the microbes", () => {
+        const input = { first: [0, 1, 2], second: [3, 4, 5] };
+        const { annotations: { EC } } = compareStudy({ study, ...input });
+        const family = EC[0].family;
+        const withChange = (times: number) => ({
+            ...study,
+            families: new Map([
+                ...study.families, [family, study.microbes.map((all, i) => all * (i < 3 ? 0.05 : 0.05 * times))]
+            ])
+        });
+
+        const { annotations, familiesLeftOut } = compareStudy({ study: withChange(6), ...input });
+        expect(familiesLeftOut).toEqual([{ family, change: expect.closeTo(Math.log2(6), 5) }]);
+        expect(annotations.EC.map(change => change.family)).not.toContain(family);
+        expect(annotations.EC.length).toBeGreaterThan(0);
+        expect(compareStudy({ study: withChange(4.5), ...input }).familiesLeftOut).toEqual([]);
+        // More of the host is no change of the microbes
+        const tenth = (amounts: Float64Array) => amounts.map((all, i) => i < 3 ? all / 10 : all);
+        const families = new Map([...study.families].map(([id, amounts]) => [id, tenth(amounts)]));
+        const withHost = { ...study, families, microbes: tenth(study.microbes) };
+        expect(compareStudy({ study: withHost, ...input }).familiesLeftOut).toEqual([]);
+        // Without microbes in a sample, it is a part of the whole sample
+        const withoutMicrobes = { ...withChange(6), microbes: study.microbes.with(4, 0) };
+        expect(compareStudy({ study: withoutMicrobes, ...input }).familiesLeftOut).toHaveLength(1);
+    });
+
+    it("does not name a family with too few peptides to compare", () => {
+        const [{ family }] = study.peptides.filter(({ family }) => family !== 0);
+        const families = new Map([[family, study.microbes.map((all, i) => i < 3 ? 0.5 * all : 0)]]);
+        const own = study.peptides.filter(peptide => peptide.family === family);
+        const unseen = { ...own[0], amounts: new Float64Array(own[0].amounts.length) };
+        const leftOutWith = (count: number) => compareStudy({
+            study: { ...study, families, peptides: [...Array.from({ length: count }, () => own[0]), unseen] },
+            first: [0, 1, 2], second: [3, 4, 5]
+        }).familiesLeftOut;
+
+        expect(leftOutWith(50)).toEqual([{ family, change: -Infinity }]);
+        expect(leftOutWith(49)).toEqual([]);
     });
 
     it("gives the opposite changes when the groups are swapped", () => {

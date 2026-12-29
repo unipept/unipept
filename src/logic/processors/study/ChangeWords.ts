@@ -1,4 +1,5 @@
-import { formatNumber } from "@/logic/utils/Formatting";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { formatNumber, plural } from "@/logic/utils/Formatting";
 
 /** The answer of a page that needs a test. */
 export const TOO_SMALL_TEXT =
@@ -72,9 +73,12 @@ export function identityText(ownPeptides: number): string {
  * Whether a change is clear.
  *
  * @param result there is none when there is too little to test
- * @param averages those of both groups, when they are beside this text. They can go the other way than the typical sample
+ * @param averages those of both groups, when they are beside this text. They can go the other way than the test
+ * @param compared what the test compares
  */
-export function verdictText(result?: { change: number, isClear: boolean }, averages?: [number, number]): string {
+export function verdictText(
+    result?: { change: number, isClear: boolean }, averages?: [number, number], compared: "samples" | "peptides" = "samples"
+): string {
     if (!result) {
         return "too little to test";
     }
@@ -82,8 +86,48 @@ export function verdictText(result?: { change: number, isClear: boolean }, avera
         return "clear";
     }
     return averages && isOpposite(result.change, Math.log2(averages[1] / averages[0]))
-        ? "not clear: the samples do not agree"
+        ? `not clear: the ${compared} do not agree`
         : "not clear";
+}
+
+/**
+ * In which families a function changes, for example "Clear in Lachnospiraceae" or "Not clear in 3 families".
+ *
+ * @param changes one for every family in which it was tested
+ */
+export function insideFamiliesText(
+    changes: { family: NcbiId, isClear: boolean }[], nameOf: (family: NcbiId) => string
+): string {
+    if (changes.length === 0) {
+        return "Too little to test";
+    }
+    const clear = changes.filter(({ isClear }) => isClear);
+    const families = clear.length > 0 ? clear : changes;
+    const where = families.length === 1 ? nameOf(families[0].family) : `${families.length} families`;
+    return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
+}
+
+/**
+ * Which functions change in all microbes together, for example "12 enzymes and 1 pathway". GO terms are only counted
+ * without a changed enzyme, and InterPro entries without both, because they are often other names for the same protein.
+ *
+ * @returns nothing when none of them changes
+ */
+export function changedFunctionsText(
+    { EC, GO, IPR, KEGG = [] }: Record<"EC" | "GO" | "IPR", ChangedFunction[]> & { KEGG?: ChangedFunction[] }
+): string | undefined {
+    const textOf = (functions: ChangedFunction[], one: string, many: string) => {
+        const count = functions.filter(({ change }) => change?.isClear).length;
+        return count > 0 ? [plural(count, one, many)] : [];
+    };
+    const [proteins] = [
+        ...textOf(EC, "enzyme", "enzymes"), ...textOf(GO, "GO term", "GO terms"),
+        ...textOf(IPR, "InterPro entry", "InterPro entries")
+    ];
+    return [...proteins ? [proteins] : [], ...textOf(KEGG, "pathway", "pathways")].join(" and ") || undefined;
+}
+interface ChangedFunction {
+    change?: { isClear: boolean };
 }
 
 /** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */

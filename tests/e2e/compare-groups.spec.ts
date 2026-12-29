@@ -15,9 +15,25 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await report.getByRole('button', {name: 'Make the report'}).click();
     await expect(report.getByRole('heading', {name: 'What we found'})).toBeVisible({timeout: 120000});
 
-    await report.getByRole('link', {name: 'See who is there'}).click();
-    await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
+    await report.getByRole('link', {name: 'See what changed'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
     const result = (title: string) => page.getByRole('term').filter({hasText: title}).locator('+ dd');
+    await expect(result('Clear changes')).toHaveText(/^[1-9]\d*$/);
+    const changes = page.getByRole('region', {name: 'Changes', exact: true}).getByRole('table');
+    const size = changes.getByRole('heading', {name: 'How large is it?'});
+    await expect(changes.getByRole('button', {name: /^Details of /}).first()).toBeVisible();
+    await expect(size).toBeHidden();
+    await changes.getByRole('button', {name: /^Details of /}).first().click();
+    await expect(size).toBeVisible();
+    await changes.getByRole('button', {name: /^Details of /, expanded: true}).click();
+    await expect(size).toBeHidden();
+    // A function that does not change can be found too
+    const functions = page.getByRole('region', {name: 'All functions'});
+    await functions.getByPlaceholder('Name or number').fill('2.7.7.6');
+    await expect(functions.getByRole('rowheader')).toHaveText(/^DNA-directed RNA polymerase/);
+
+    await page.getByRole('link', {name: 'Who is there?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
     await expect(result('Species').first()).toHaveText(/^[1-9]\d*$/);
     await expect(result('Families')).toHaveText(/^[1-9]\d*$/);
     const organisms = page.getByRole('region', {name: 'All organisms'});

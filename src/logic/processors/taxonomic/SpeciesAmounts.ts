@@ -15,28 +15,39 @@ interface PeptideAmounts {
 /** For every species one number per sample. */
 type SampleRows = Map<NcbiId, Float64Array>;
 
-/**
- * How much there is of every species in every sample. The amount of a peptide that several species share is divided
- * over them, in proportion to the average amount of the peptides that each has for itself in that sample. It is the
- * average and not the sum, because the number of own peptides tells how many relatives a species has in UniProtKB, not
- * how much there is of it. When none of the species has an amount of its own, they get equal parts.
- *
- * A peptide without a species is not in the result.
- */
+/** How much there is of every species in every sample. A peptide without a species is not in the result. */
 export function speciesAmounts(peptides: PeptideAmounts[]): SampleRows {
-    const averages = averageOwnAmounts(peptides);
+    const amountsPerSpecies = divisionOverSpecies(peptides);
     const result = emptyRows(peptides);
-    for (const { species, amounts } of peptides) {
-        const ownAverages = species.map(id => averages.get(id)!);
-        const rows = species.map(id => result.get(id)!);
-        amounts.forEach((amount, sample) => {
-            const total = ownAverages.reduce((sum, average) => sum + average[sample], 0);
-            rows.forEach((row, i) => {
-                row[sample] += amount * (total > 0 ? ownAverages[i][sample] / total : 1 / species.length);
-            });
-        });
+    for (const peptide of peptides) {
+        for (const [id, amounts] of amountsPerSpecies(peptide)) {
+            const row = result.get(id)!;
+            amounts.forEach((amount, sample) => row[sample] += amount);
+        }
     }
     return result;
+}
+
+/**
+ * The amount of a peptide that several species share is divided over them, in proportion to the average amount of the
+ * peptides that each has for itself in that sample. It is the average and not the sum, because the number of own
+ * peptides tells how many relatives a species has in UniProtKB, not how much there is of it. When none of the species
+ * has an amount of its own, they get equal parts.
+ *
+ * @param peptides all peptides of the study
+ * @returns a function that gives for one of the peptides the amounts of each of its species
+ */
+export function divisionOverSpecies(
+    peptides: PeptideAmounts[]
+): (peptide: PeptideAmounts) => [NcbiId, Float64Array][] {
+    const averages = averageOwnAmounts(peptides);
+    return ({ species, amounts }) => {
+        const ownAverages = species.map(id => averages.get(id)!);
+        const totals = amounts.map((_, sample) =>
+            ownAverages.reduce((sum, average) => sum + average[sample], 0));
+        return species.map((id, i) => [id, amounts.map((amount, sample) =>
+            amount * (totals[sample] > 0 ? ownAverages[i][sample] / totals[sample] : 1 / species.length))]);
+    };
 }
 
 /**

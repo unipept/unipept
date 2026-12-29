@@ -1,16 +1,27 @@
+import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import GroupComparison from "@/logic/processors/comparison/GroupComparison";
+import GroupComparison, { MIN_FAMILY_PEPTIDES } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import { withPathways } from "@/logic/processors/functional/PathwayAnnotations";
+import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
+import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { AmountRank, OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
-import type { Study } from "./StudyAnalysis";
+import { proteinChanges } from "./ProteinChanges";
+import type { AnnotationKind, ProteinChange } from "./ProteinChanges";
+import type { Study, StudyPeptide } from "./StudyAnalysis";
 import { mapRanks, organismRows } from "./StudyParts";
+
+/** The annotations of a family that changes more times than this are not compared. */
+const MAX_FAMILY_CHANGE = 5;
 
 export interface StudyComparisonInput {
     study: Study;
     /** The places of the samples of both groups in the study. */
     first: number[];
     second: number[];
+    /** Without them, the comparison has no pathways. */
+    pathways?: EnzymePathways;
 }
 
 export interface StudyComparison {
@@ -23,11 +34,15 @@ export interface StudyComparison {
     otherRanks: Record<OtherRank, { changes: AmountChange<NcbiId>[], nextToMiddle: AmountChange<NcbiId>[] }>;
     /** The changes of the microbes, animals and plants, as a share of the whole sample. */
     organisms: Record<AmountRank, AmountChange<NcbiId>[]>;
-    /** How much the annotations of the peptides change, compared with the family that has them. */
-    annotations: Record<"EC" | "GO" | "IPR", AnnotationChange[]>;
+    /** How much the annotations of the microbes change, compared with the family that has them. */
+    annotations: Record<AnnotationKind, AnnotationChange[]>;
+    /** The families that change too much themselves to compare their annotations, the one with the most protein first. */
+    familiesLeftOut: { family: NcbiId, change: number }[];
+    /** The annotations that change clearly, with those of the same proteins together. */
+    proteins: ProteinChange[];
 }
 
-export function compareStudy({ study, first, second }: StudyComparisonInput): StudyComparison {
+export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
     const ofMicrobes = [...first, ...second].every(sample => study.microbes[sample] > 0)
         ? new GroupComparison(study.microbes, first, second)
         : undefined;
@@ -37,11 +52,23 @@ export function compareStudy({ study, first, second }: StudyComparisonInput): St
 
     const comparison = new GroupComparison(study.totals, first, second);
 
-    const placed = study.peptides.filter(peptide => peptide.family !== 0);
-    const beyondFamily = (prefix: string) => comparison.beyondFamily(placed.map(peptide => ({
+    const peptides = withPathways(
+        study.peptides.filter(({ family }) => family !== 0 && !study.animalsAndPlants.has(family)), pathways
+    );
+    const isSeen = ({ amounts }: StudyPeptide) => [...first, ...second].some(sample => amounts[sample] > 0);
+    const sizes = d3.rollup(peptides.filter(isSeen), members => members.length, ({ family }) => family);
+    const familiesLeftOut = (ofMicrobes ?? comparison).changesOfMoreThan(MAX_FAMILY_CHANGE, families)
+        .filter(({ key }) => (sizes.get(key) ?? 0) >= MIN_FAMILY_PEPTIDES)
+        .map(({ key, change }) => ({ family: key, change }));
+    const leftOut = new Set(familiesLeftOut.map(({ family }) => family));
+    const comparedPeptides = peptides.filter(({ family }) => !leftOut.has(family));
+    const beyondFamily = (kind: AnnotationKind) => comparison.beyondFamily(comparedPeptides.map(peptide => ({
         ...peptide,
-        annotations: peptide.annotations.filter(annotation => annotation.startsWith(prefix))
+        annotations: peptide.annotations.filter(annotation => annotation.startsWith(`${kind}:`))
     })));
+    const annotations = {
+        EC: beyondFamily("EC"), GO: beyondFamily("GO"), IPR: beyondFamily("IPR"), KEGG: beyondFamily("KEGG")
+    };
     return {
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
@@ -51,6 +78,11 @@ export function compareStudy({ study, first, second }: StudyComparisonInput): St
             nextToMiddle: ofMicrobes?.changesNextToMiddle(study.otherRanks[rank]) ?? []
         }])) as StudyComparison["otherRanks"],
         organisms: mapRanks(organismRows(study), rows => comparison.changes(rows)),
-        annotations: { EC: beyondFamily("EC:"), GO: beyondFamily("GO:"), IPR: beyondFamily("IPR:") }
+        annotations,
+        familiesLeftOut,
+        proteins: proteinChanges({
+            peptides, changes: annotations, first, second, pathways,
+            amountsPerSpecies: divisionOverSpecies(study.peptides)
+        })
     };
 }

@@ -14,12 +14,13 @@ import ChooseComparisonPage from "./ChooseComparisonPage.vue";
 
 vi.mock("@/store/SingleAnalysisStore", async () =>
     (await import("../../../../../tests/unit/analysisFakes")).fakeSingleAnalysisStoreModule);
+vi.mock("@/logic/communicators/PathwayPilotCommunicator", () => import("../../../../../tests/unit/fakePathwayPilot"));
 vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/who", name: "mpaStudyWho", component: {} }]
+    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/changed", name: "mpaStudyChanged", component: {} }]
 });
 
 const row = (...amounts: number[]) => Float64Array.from({ length: 10 }, (_, i) => amounts[i] ?? 0);
@@ -90,7 +91,7 @@ describe("ChooseComparisonPage", () => {
 
         expect(focused()).toBe("What we found");
         expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family of microbes");
-        expect(report(page).get("a").attributes("href")).toBe("/who");
+        expect(report(page).get("a").attributes("href")).toBe("/changed");
         expect(button(page, "Make the report")).toBeUndefined();
     });
 
@@ -182,6 +183,7 @@ describe("ChooseComparisonPage", () => {
         expect(counts(page)).toEqual(["3 samples", "2 of 3 samples"]);
         await click(page, "Make the report");
         await answer(study);
+        await answer(comparison);
         expect(report(page).text()).toContain("What we found");
         expect(report(page).text()).toContain("A group of 2 samples is too small for a test.");
 
@@ -192,7 +194,7 @@ describe("ChooseComparisonPage", () => {
         expect(report(page).text()).toContain("Enough samples for a test.");
         await click(page, "Make the report");
         await answer(comparison);
-        expect(FakeWorker.started).toHaveLength(2);
+        expect(FakeWorker.started).toHaveLength(3);
         expect(report(page).text()).toContain("What we found");
 
         for (const box of boxes.slice(0, 3)) {
@@ -253,6 +255,7 @@ describe("ChooseComparisonPage", () => {
         await click(page, "Make the report");
         expect(button(page, "Keep duplicates").attributes()).toHaveProperty("disabled");
         await answer(study);
+        await answer(comparison);
         await click(page, "Keep duplicates");
 
         expect(document.activeElement?.className).toBe("choose-comparison__groups");

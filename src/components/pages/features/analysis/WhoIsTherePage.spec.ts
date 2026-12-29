@@ -21,6 +21,7 @@ import WhoIsTherePage from "./WhoIsTherePage.vue";
 vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
 vi.mock("@/store/SingleAnalysisStore", async () =>
     (await import("../../../../../tests/unit/analysisFakes")).fakeSingleAnalysisStoreModule);
+vi.mock("@/logic/communicators/PathwayPilotCommunicator", () => import("../../../../../tests/unit/fakePathwayPilot"));
 vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../../../../tests/unit/FakeWorker"));
 

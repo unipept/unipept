@@ -51,9 +51,9 @@
             class="ui-submit ui-submit--large"
             color="secondary"
             variant="flat"
-            :to="{ name: 'mpaStudyWho' }"
+            :to="{ name: 'mpaStudyChanged' }"
         >
-            See who is there
+            See what changed
         </v-btn>
         <v-btn
             v-else
