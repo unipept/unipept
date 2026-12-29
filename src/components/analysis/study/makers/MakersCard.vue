@@ -424,6 +424,11 @@ thead .makers-card__microbe {
     text-overflow: ellipsis;
 }
 
+.makers-card__table--narrow .details-toggle {
+    display: flex;
+    margin: 0 auto;
+}
+
 .makers-card__table--narrow .makers-card__microbe {
     padding-right: 1px;
     padding-left: 1px;
