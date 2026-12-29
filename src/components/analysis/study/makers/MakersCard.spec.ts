@@ -66,12 +66,16 @@ describe("MakersCard", () => {
     });
 
     it("keeps the search when only a few pathways change clearly, and at a rank with a few microbes", async () => {
-        const { page } = await mount({ clear: pathways("Clear", 1), taxa: microbes("family", 2), rank: "family" });
+        const { page } = await mount({
+            pathways: pathways("Large", 2), clear: pathways("Clear", 1), taxa: microbes("family", 2), rank: "family"
+        });
         expect(page.find("[aria-label='Find a pathway or family']").exists()).toBe(true);
     });
 
     it("has no search when everything is seen at once", async () => {
-        const { page } = await mount({ pathways: pathways("Large", 2), clear: [], taxa: microbes("family", 2), rank: "family" });
+        const { page } = await mount({
+            pathways: pathways("Large", 2), clear: [], taxa: microbes("family", 2), mostTaxa: 2, rank: "family"
+        });
         expect(page.find("input").exists()).toBe(false);
     });
 

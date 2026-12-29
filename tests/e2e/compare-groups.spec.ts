@@ -64,6 +64,9 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(makers).toBeHidden();
     await page.getByRole('button', {name: 'All pathways', exact: true}).click();
     await expect(page.getByRole('img', {name: /, (not )?clear$/}).first()).toBeVisible();
+    await page.getByRole('button', {name: /^Rank/}).click();
+    await page.getByRole('option', {name: 'Phylum', exact: true}).click();
+    await expect(page.getByRole('columnheader', {name: 'Bacteroidota'})).toBeVisible();
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
