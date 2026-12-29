@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { speciesAmounts } from "./SpeciesAmounts";
 
-/** The amounts per species of peptides that are given as their species and their amount in each sample. */
-const amountsOf = (...peptides: [species: number[], amounts: number[]][]) => {
-    const result = speciesAmounts(peptides.map(([species, amounts]) =>
-        ({ species, amounts: Float64Array.from(amounts) })));
+/** The amounts per species of peptides that are given as their species, their amount in each sample and their sequence. */
+const amountsOf = (...peptides: [species: number[], amounts: number[], sequence?: string][]) => {
+    const result = speciesAmounts(peptides.map(([species, amounts, sequence = "AAGK"]) =>
+        ({ sequence, species, amounts: Float64Array.from(amounts) })));
     return Object.fromEntries([...result].map(([species, amounts]) => [species, [...amounts]]));
 };
 
@@ -44,6 +44,16 @@ describe("speciesAmounts", () => {
 
     it("divides a shared peptide equally when none of its species has an own amount in the sample", () => {
         expect(amountsOf([[1], [0, 2]], [[1, 2], [6, 6]])).toEqual({ 1: [3, 8], 2: [3, 0] });
+    });
+
+    it("gives a pig nothing extra for the trypsin of the laboratory", () => {
+        const HUMAN = 9606, PIG = 9823;
+        // The amount of trypsin itself stays with the pig
+        expect(amountsOf([[HUMAN], [30]], [[PIG], [10]], [[PIG], [500], "LGEHNIDVLEGNEQFINAAK"], [[HUMAN, PIG], [40]]))
+            .toEqual({ [HUMAN]: [30 + 30], [PIG]: [10 + 500 + 10] });
+        // With an L in the place of an I, as some programs write it
+        expect(amountsOf([[HUMAN], [30]], [[PIG], [500], "LLTHPNFNGNTLDNDLMLLK"], [[HUMAN, PIG], [40]]))
+            .toEqual({ [HUMAN]: [30 + 40], [PIG]: [500] });
     });
 
     it("leaves out a peptide without a species", () => {

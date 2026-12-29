@@ -16,9 +16,9 @@ export const UNKNOWN = -1;
 export default class TaxonRanks {
     /** The species of every taxon, or UNKNOWN. */
     public readonly species: Int32Array;
-    /** The family of every taxon and of every species, or UNKNOWN. */
+    /** The family of every taxon, species and genus, or UNKNOWN. */
     public readonly family: Int32Array;
-    /** The genus of every species. */
+    /** The genus of every taxon and of every species, or UNKNOWN. */
     public readonly genus: Int32Array;
     /** The phylum of every family. Without a phylum it is the nearest rank above the family. */
     public readonly phylum: Int32Array;
@@ -33,18 +33,23 @@ export default class TaxonRanks {
         const size = taxa.reduce((max, { id, lineage }) => Math.max(max, id, ...lineage.map(lineageTaxon)), 0) + 1;
         this.species = new Int32Array(size).fill(UNKNOWN);
         this.family = new Int32Array(size).fill(UNKNOWN);
-        this.genus = new Int32Array(size);
+        this.genus = new Int32Array(size).fill(UNKNOWN);
         this.phylum = new Int32Array(size);
         this.isAnimalOrPlant = new Uint8Array(size);
 
         for (const { id, lineage } of taxa) {
             const species = atRank(lineage, NcbiRank.Species);
+            const genus = atRank(lineage, NcbiRank.Genus);
             const family = atRank(lineage, NcbiRank.Family);
             this.species[id] = species;
+            this.genus[id] = genus;
             this.family[id] = family;
             if (species) {
-                this.genus[species] = atRank(lineage, NcbiRank.Genus);
+                this.genus[species] = genus;
                 this.family[species] = family;
+            }
+            if (genus) {
+                this.family[genus] = family;
             }
             if (family) {
                 this.phylum[family] = atRank(lineage, NcbiRank.Phylum) || nearestAbove(lineage, FAMILY);
