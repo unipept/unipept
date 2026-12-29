@@ -122,7 +122,7 @@ describe("HowAlikePage", () => {
         expect(cells.every(cell => cell.find(".d-sr-only").exists())).toBe(true);
         // The first and the last sample
         await cells[12].trigger("mouseenter");
-        expect(page.findAll(".v-tooltip .v-overlay__content").map(text)).toEqual(["Healthy 1 (Healthy) and Ill 7 (Ill): 13%"]);
+        expect(page.findAll(".v-tooltip .v-overlay__content").filter(tooltip => tooltip.isVisible()).map(text)).toEqual(["Healthy 1 (Healthy) and Ill 7 (Ill): 13%"]);
     });
 
     it("compares by pathways too, on the whole page", async () => {
