@@ -144,6 +144,7 @@ import { organismsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import Icicle from "@/components/results/taxonomic/Icicle.vue";
 import Sunburst from "@/components/results/taxonomic/Sunburst.vue";
 import FullscreenBox from "@/components/shared/FullscreenBox.vue";
@@ -170,7 +171,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     /** The user wants to see the microbes of this taxon, or the taxon itself, in the table of the microbes. */
-    show: [rank: "species" | "family", name: string];
+    show: [rank: MicrobeKind, name: string];
 }>();
 
 const study = useStudyStore();
