@@ -130,8 +130,13 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 }
 
 .sample-heatmap--compact thead th {
-    min-width: 16px;
+    min-width: 14px;
     padding: 4px 0;
+}
+
+.sample-heatmap--compact .sample-name :deep(.sample-name__text) {
+    font-size: 12px;
+    line-height: 14px;
 }
 
 .sample-heatmap--compact tbody td {
