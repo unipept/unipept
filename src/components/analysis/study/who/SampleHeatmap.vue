@@ -58,15 +58,11 @@ const props = defineProps<{
 }>();
 
 const samples = useComparedSamples();
-/** The names go up when one is longer than this, or when they do not fit beside each other. */
+/** With more samples or longer names than this, the columns are narrow and the names go up. */
+const FITTING_SAMPLES = 8;
 const FITTING_NAME = 10;
-/** In pixels, for all names together. */
-const FITTING_WIDTH = 800;
-const isNarrow = computed(() => {
-    const longest = Math.max(...samples.value.map(({ shortName }) => shortName.length));
-    // A name also has a mark and room around it
-    return longest > FITTING_NAME || samples.value.length * (32 + 7 * longest) > FITTING_WIDTH;
-});
+const isNarrow = computed(() => samples.value.length > FITTING_SAMPLES
+    || samples.value.some(({ shortName }) => shortName.length > FITTING_NAME));
 const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => shares)) || 1);
 </script>
 
