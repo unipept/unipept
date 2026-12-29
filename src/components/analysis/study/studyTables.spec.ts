@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import type { StudyStore } from "@/store/StudyStore";
-import { familyChangesTable, functionsTable, namedPartsTable, numberCell, organismsTable, taxaTable } from "./studyTables";
+import {
+    familyChangesTable, functionsTable, namedPartsTable, numberCell, organismsTable, reasonsTable, taxaTable
+} from "./studyTables";
 import type { Table } from "./studyTables";
 
 const names = {
@@ -76,5 +79,17 @@ describe("the tables of a study", () => {
     it("has the changes of each family", () => {
         expect(records(familyChangesTable([{ id: 1, name: "One", less: 2, more: 3 }])))
             .toEqual([{ Family: "One", "Functions with less": "2", "Functions with more": "3" }]);
+    });
+
+    it("has the reason of every pathway, and who is behind it", () => {
+        const reason = {
+            name: "Sugar", otherNames: ["Syrup", "Honey"], ...shares, ...change, key: "KEGG:map1", reason: "making",
+            contributions: [{ species: 7, family: 0, number: 0, making: 0.2 }, { species: undefined, family: 8, number: 0.05, making: 0 }]
+        } as unknown as ShownReason;
+
+        expect(records(reasonsTable([reason], nameOf, names))).toEqual([{
+            Pathway: "Sugar", Code: "map1", "Pathways with the same proteins": "Syrup, Honey", ...OF_MICROBES, ...TESTED,
+            Reason: "Each makes more", "Adds most by its number": "Name of 8", "Adds most by what it makes": "Name of 7"
+        }]);
     });
 });

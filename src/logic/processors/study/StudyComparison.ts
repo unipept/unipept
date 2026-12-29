@@ -7,12 +7,14 @@ import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnota
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { AmountRank, OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { pathwayReasons } from "./PathwayReasons";
+import type { PathwayReasons } from "./PathwayReasons";
 import { proteinChanges } from "./ProteinChanges";
 import type { AnnotationKind, ProteinChange } from "./ProteinChanges";
 import type { Study, StudyPeptide } from "./StudyAnalysis";
 import { mapRanks, organismRows } from "./StudyParts";
 
-/** The annotations of a family that changes more times than this are not compared. */
+/** The annotations of a family or a species that changes more times than this are not compared. */
 const MAX_FAMILY_CHANGE = 5;
 
 export interface StudyComparisonInput {
@@ -40,6 +42,8 @@ export interface StudyComparison {
     familiesLeftOut: { family: NcbiId, change: number }[];
     /** The annotations that change clearly, with those of the same proteins together. */
     proteins: ProteinChange[];
+    /** Why the pathways of all microbes together change. */
+    pathways: PathwayReasons;
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -61,6 +65,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         .filter(({ key }) => (sizes.get(key) ?? 0) >= MIN_FAMILY_PEPTIDES)
         .map(({ key, change }) => ({ family: key, change }));
     const leftOut = new Set(familiesLeftOut.map(({ family }) => family));
+    const speciesLeftOut = ofMicrobes?.changesOfMoreThan(MAX_FAMILY_CHANGE, species) ?? [];
     const comparedPeptides = peptides.filter(({ family }) => !leftOut.has(family));
     const beyondFamily = (kind: AnnotationKind) => comparison.beyondFamily(comparedPeptides.map(peptide => ({
         ...peptide,
@@ -69,6 +74,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
     const annotations = {
         EC: beyondFamily("EC"), GO: beyondFamily("GO"), IPR: beyondFamily("IPR"), KEGG: beyondFamily("KEGG")
     };
+    const amountsPerSpecies = divisionOverSpecies(study.peptides);
     return {
         species: ofMicrobes?.changes(species) ?? [],
         families: ofMicrobes?.changes(families) ?? [],
@@ -80,9 +86,10 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         organisms: mapRanks(organismRows(study), rows => comparison.changes(rows)),
         annotations,
         familiesLeftOut,
-        proteins: proteinChanges({
-            peptides, changes: annotations, first, second, pathways,
-            amountsPerSpecies: divisionOverSpecies(study.peptides)
+        proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
+        pathways: pathwayReasons({
+            study, pathways, first, second, amountsPerSpecies,
+            leftOut: new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)])
         })
     };
 }

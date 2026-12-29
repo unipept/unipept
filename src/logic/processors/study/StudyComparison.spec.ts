@@ -107,11 +107,12 @@ describe("compareStudy", () => {
         const peptides = study.peptides.map((peptide, i) => ({ ...peptide, annotations: [`EC:${enzymes[i % 3]}`] }));
         const pathways = new Map(enzymes.map(enzyme => [enzyme, ["map1"]]));
 
-        const { annotations } = compareStudy({
+        const { annotations, pathways: ofAllMicrobes } = compareStudy({
             study: { ...study, peptides }, first: [0, 1, 2], second: [3, 4, 5], pathways
         });
 
         expect(new Set(annotations.KEGG.map(({ annotation }) => annotation))).toEqual(new Set(["KEGG:map1"]));
+        expect(ofAllMicrobes.tested).toBe(1);
     });
 
     it("does not test the annotations of animals and plants", () => {

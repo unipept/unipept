@@ -3,8 +3,11 @@ import type { ComparedGroups } from "@/components/analysis/study/sampleNames";
 import type { ShownFamilyChanges } from "@/components/analysis/study/changed/ShownChange";
 import type { ShownFunction } from "@/components/analysis/study/changed/ShownFunction";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { TESTED_TIMES } from "@/logic/processors/study/FunctionShares";
+import { mainMicrobes, reasonText } from "@/logic/processors/study/ReasonWords";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 
 /** The rows of a file, with the titles of the columns first. */
@@ -21,6 +24,8 @@ const changeTitles = (compared: "sample" | "peptide", pValue = "p-value") =>
 /** Without a result there was too little to test. */
 const changeCells = (change?: Pick<AmountChange<unknown>, "change" | "pValue" | "correctedPValue">) =>
     change ? [change.change, change.pValue, change.correctedPValue].map(numberCell) : ["", "", ""];
+
+const codeOf = (key: string) => key.replace(/^[A-Z]+:/, "");
 
 /** The taxa of one rank, with their share of every group and of every sample. */
 export const taxaTable = (
@@ -74,4 +79,19 @@ export function functionsTable(functions: ShownFunction[], names: ComparedGroups
 export const familyChangesTable = (families: ShownFamilyChanges[]): Table => [
     ["Family", "Functions with less", "Functions with more"],
     ...families.map(({ name, less, more }) => [name, `${less}`, `${more}`])
+];
+
+export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
+    [
+        "Pathway", "Code", "Pathways with the same proteins", ...shareTitles(names, "all microbes"), ...changeTitles("sample"), "Reason",
+        "Adds most by its number", "Adds most by what it makes"
+    ],
+    ...reasons.map(reason => {
+        const { number, making } = mainMicrobes(reason);
+        return [
+            reason.name, codeOf(reason.key), reason.otherNames.join(", "), ...reason.averages.map(numberCell),
+            ...changeCells(reason), reasonText(reason),
+            ...[number, making].map(microbe => microbe ? nameOf(microbe.species ?? microbe.family) : "")
+        ];
+    })
 ];

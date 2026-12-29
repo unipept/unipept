@@ -32,6 +32,16 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await functions.getByPlaceholder('Name or number').fill('2.7.7.6');
     await expect(functions.getByRole('rowheader')).toHaveText(/^DNA-directed RNA polymerase/);
 
+    await page.getByRole('link', {name: 'Why did it change?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/why/);
+    await expect(result('Pathways that change')).toHaveText(/^[1-9]\d*$/);
+    const reasons = page.getByRole('table').last();
+    await expect(reasons.getByRole('img', {name: /^how many there are: .* of every 100 proteins/}).first()).toBeVisible();
+    await reasons.getByRole('button', {name: /^Details of /}).first().click();
+    await expect(reasons.getByRole('heading', {name: 'Which reason is larger?'})).toBeVisible();
+    await page.getByRole('button', {name: 'Families', exact: true}).click();
+    await expect(reasons.getByRole('img', {name: /Bacteroidaceae: \+/}).first()).toBeVisible();
+
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
     await expect(result('Species').first()).toHaveText(/^[1-9]\d*$/);

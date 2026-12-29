@@ -69,6 +69,9 @@ export function identityText(ownPeptides: number): string {
         : "Cannot be told apart from a close relative";
 }
 
+/** That a row stands for more than one pathway, for example "and 2 other pathways". */
+export const otherPathwaysText = (count: number): string => `and ${plural(count, "other pathway", "other pathways")}`;
+
 /**
  * Whether a change is clear.
  *
@@ -133,6 +136,17 @@ interface ChangedFunction {
 /** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */
 const isOpposite = (one: number, other: number): boolean =>
     one * other < 0 && Math.min(Math.abs(one), Math.abs(other)) >= SMALLEST_CHANGE;
+
+/** A part of a change of the share, for example "+1.8 of every 100 proteins". */
+export const partText = (part: number): string => `${partNumber(part)} of every 100 proteins`;
+
+/** The same without the unit, for example "+1.8". */
+export function partNumber(part: number): string {
+    if (Math.abs(part) < SMALLEST_SHARE) {
+        return part === 0 ? "0" : "less than 0.01";
+    }
+    return `${part > 0 ? "+" : "−"}${twoDigits(100 * Math.abs(part))}`;
+}
 
 /** A number with its name, for a list. */
 export interface Fact {

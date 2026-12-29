@@ -20,21 +20,7 @@
             </template>
         </template>
 
-        <ui-callout
-            v-if="study.lacksPathways"
-            type="warning"
-        >
-            <p>
-                The pathways could not be loaded, so they are not in this comparison.
-                <button
-                    type="button"
-                    class="ui-link"
-                    @click="study.compare()"
-                >
-                    Try again
-                </button>
-            </p>
-        </ui-callout>
+        <pathways-missing />
         <left-out-families
             v-if="!isLoading"
             :families="leftOut"
@@ -79,9 +65,9 @@ import FunctionsCard from "@/components/analysis/study/changed/FunctionsCard.vue
 import LeftOutFamilies from "@/components/analysis/study/changed/LeftOutFamilies.vue";
 import type { ShownChange, ShownMakers } from "@/components/analysis/study/changed/ShownChange";
 import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
+import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import UiCallout from "@/components/shared/UiCallout.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";

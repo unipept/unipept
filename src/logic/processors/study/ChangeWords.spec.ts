@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, changedFunctionsText, correctedFact, identityText, insideFamiliesText, shareText, sizeText, timesText, verdictText
+    chanceFacts, changedFunctionsText, correctedFact, identityText, insideFamiliesText, partText, shareText, sizeText, timesText,
+    verdictText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -54,6 +55,14 @@ describe("correctedFact", () => {
         expect(correctedFact(0.0123, "4 species")).toEqual({ name: "Corrected for 4 species", value: "0.012" });
         expect([0.0502, 0.0498, 0.05].map(pValue => correctedFact(pValue, "4 species").value))
             .toEqual(["0.0502", "0.0498", "0.050"]);
+    });
+});
+
+describe("partText", () => {
+    it.each([
+        [0.0179, "+1.8"], [-0.0013, "−0.13"], [0.21, "+21"], [0.0001, "+0.010"], [-0.00009, "less than 0.01"], [0, "0"]
+    ])("writes %d as %s of every 100 proteins", (part, text) => {
+        expect(partText(part)).toBe(`${text} of every 100 proteins`);
     });
 });
 
