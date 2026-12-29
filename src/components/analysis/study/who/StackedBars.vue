@@ -1,6 +1,6 @@
 <template>
     <div
-        :class="['stacked-bars', { 'stacked-bars--thin': bars.length > MANY_BARS }]"
+        :class="['stacked-bars', { 'stacked-bars--thin': bars.length > MANY_SAMPLES }]"
         :style="{ '--name': nameWidth }"
     >
         <card-legend
@@ -23,28 +23,21 @@
                     v-for="segment of segments"
                     :key="segment.text"
                     :style="{ flexGrow: segment.share, background: segment.color }"
-                    @mouseenter="hovered = { element: $event.currentTarget as HTMLElement, text: segment.text }"
-                    @mouseleave="hovered = undefined"
+                    v-on="pointing(segment.text)"
                 />
             </div>
         </div>
-        <v-tooltip
-            v-if="hovered"
-            :key="hovered.text"
-            :model-value="true"
-            :target="hovered.element"
-            :text="hovered.text"
-            :open-on-hover="false"
-            location="top"
-        />
+        <hover-text :hovered="hovered" />
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import HoverText from "@/components/analysis/study/HoverText.vue";
 import SampleName from "@/components/analysis/study/SampleName.vue";
-import useComparedSamples from "@/composables/study/useComparedSamples";
+import useComparedSamples, { MANY_SAMPLES } from "@/composables/study/useComparedSamples";
+import useHovered from "@/composables/study/useHovered";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
 import useStudyStore from "@/store/StudyStore";
 
@@ -75,8 +68,6 @@ const rows = computed(() => props.perGroup
     ? [study.firstGroup!, study.secondGroup!].map(({ id, name }, i) => ({ id, name, shortName: name, second: i === 1 }))
     : samples.value);
 
-/** With more bars than this they are thin, so that the list stays short. */
-const MANY_BARS = 12;
 /** A smaller part is too small to see. */
 const MIN_SHARE = 0.0005;
 const bars = computed(() => rows.value.map((row, i) => ({
@@ -95,7 +86,7 @@ const legend = computed(() => props.layers
 /** Room for the longest name. */
 const nameWidth = computed(() => `${Math.max(...bars.value.map(({ shortName }) => shortName.length))}ch`);
 
-const hovered = ref<{ element: HTMLElement, text: string }>();
+const { hovered, pointing } = useHovered();
 </script>
 
 <style scoped>
