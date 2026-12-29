@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { VTooltip } from "vuetify/components";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
@@ -108,6 +109,22 @@ describe("HowAlikePage", () => {
         const partOf = (title: string) => page.get<HTMLElement>(`[title="${title}"]`).element.style.getPropertyValue("--part");
         expect(partOf("Healthy 3 (Healthy) and Ill 1 (Ill)")).toBe("80%");
         expect(parseInt(partOf("Healthy 1 (Healthy) and Healthy 2 (Healthy)"))).toBeLessThan(20);
+    });
+
+    it("has a compact table for many samples, with the numbers behind its colours", async () => {
+        const amounts = Array.from({ length: 14 }, (_, i) => 20 + i);
+        const page = await openReport(HowAlikePage, studyOf(
+            peptides(1, PRAUSNITZII, amounts), peptides(1, HALLII, amounts.map(amount => 100 - amount))
+        ), 7);
+        const card = page.findAll(".report-card").find(element => element.find("#every-pair").exists())!;
+
+        expect(card.get(".card-legend").findAll("li").map(text)).toEqual(["Healthy", "Ill", "0% 13%"]);
+        const cells = card.findAll(".pair-table__cell");
+        expect(cells.every(cell => cell.find(".d-sr-only").exists())).toBe(true);
+        // The first and the last sample
+        await cells[12].trigger("mouseenter");
+        expect(card.findAllComponents(VTooltip).map(tooltip => tooltip.props("text")))
+            .toContain("Healthy 1 (Healthy) and Ill 7 (Ill): 13%");
     });
 
     it("compares by pathways too, on the whole page", async () => {
