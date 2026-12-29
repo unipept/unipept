@@ -134,6 +134,21 @@ const largest = computed(() => d3.max(props.distances.flat()) || 1);
     color: var(--ui-text-strong);
 }
 
+.pair-table :deep(.study-table__scroll) {
+    max-height: var(--ui-figure-max-height);
+}
+
+.is-whole-figure .pair-table :deep(.study-table__scroll) {
+    max-height: none;
+}
+
+thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ui-surface);
+}
+
 thead th {
     vertical-align: bottom;
 }

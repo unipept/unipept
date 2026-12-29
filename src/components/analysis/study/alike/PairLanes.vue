@@ -6,7 +6,7 @@
                 class="pair-lanes__middle-title"
             >Middle value</span>
             <template
-                v-for="{ title, count, middle, dots } of lanes"
+                v-for="{ title, count, middle, dots, isDense } of lanes"
                 :key="title"
             >
                 <span class="pair-lanes__title">
@@ -14,7 +14,7 @@
                     <span v-if="!small">{{ count }}</span>
                 </span>
                 <div
-                    class="pair-lanes__lane"
+                    :class="['pair-lanes__lane', { 'pair-lanes__lane--dense': isDense }]"
                     role="img"
                     :aria-label="`${title}: ${count}, middle value ${shareText(middle)}`"
                 >
@@ -89,13 +89,14 @@ const dotsOf = (pairs: SamplePair[]) => {
         return { x, height, text: `${names.value[a]} and ${names.value[b]}: ${shareText(distance)} different` };
     });
     const step = Math.min(DOT, ROOM / Math.max(1, d3.max(placed, ({ height }) => Math.abs(height))!));
-    return placed.map(({ x, height, text }) => ({ x, y: -height * step, text }));
+    // Dots that still cover each other are see-through: the darker a place, the more pairs it has
+    return { dots: placed.map(({ x, height, text }) => ({ x, y: -height * step, text })), isDense: step < DOT };
 };
 
 const lanes = computed(() => [
     { title: "Same group", ...props.pairs.same }, { title: "Different groups", ...props.pairs.different }
 ].map(({ title, pairs, middle }) => ({
-    title, middle, count: plural(pairs.length, "pair", "pairs"), dots: dotsOf(pairs)
+    title, middle, count: plural(pairs.length, "pair", "pairs"), ...dotsOf(pairs)
 })));
 </script>
 
@@ -158,6 +159,11 @@ const lanes = computed(() => [
     border-radius: 50%;
     background: var(--ui-data);
     transform: translate(-50%, -50%);
+}
+
+.pair-lanes__lane--dense .pair-lanes__dot {
+    border: 0;
+    opacity: 0.35;
 }
 
 .pair-lanes__middle {
