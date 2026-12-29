@@ -34,6 +34,12 @@ export const taxaTable = (
     ])
 ];
 
+/** How much of every sample we know, and how well. */
+export const namedPartsTable = (parts: { name: string, shares: number[] }[], names: ComparedGroups): Table => [
+    ["We know", ...sampleNames(names)],
+    ...parts.map(({ name, shares }) => [name, ...shares.map(numberCell)])
+];
+
 /** Every taxon of the tree, each followed by what is in it. */
 export function organismsTable(tree: OrganismNode, names: ComparedGroups): Table {
     const rowsOf = ({ name, id, children, extra: { rank, averages, change } }: OrganismNode, parent: string): Table => [

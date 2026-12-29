@@ -1,55 +1,18 @@
 <template>
-    <div
-        class="sample-bars"
-        :style="{ '--name': nameWidth }"
-    >
-        <card-legend
-            groups
-            :colors="legend"
-            :colors-title="RANK_NAMES[rank].many.replace(/^./, first => first.toUpperCase())"
-        />
-        <div
-            v-for="{ segments, ...sample } of bars"
-            :key="sample.id"
-            class="sample-bars__row"
-        >
-            <sample-name :sample="sample" />
-            <div
-                class="sample-bars__bar"
-                role="img"
-                :aria-label="`${sample.name}: ${segments.map(({ text }) => text).join(', ')}`"
-            >
-                <span
-                    v-for="segment of segments"
-                    :key="segment.text"
-                    :style="{ flexGrow: segment.share, background: segment.color }"
-                    @mouseenter="hovered = { element: $event.currentTarget as HTMLElement, text: segment.text }"
-                    @mouseleave="hovered = undefined"
-                />
-            </div>
-        </div>
-        <v-tooltip
-            v-if="hovered"
-            :key="hovered.text"
-            :model-value="true"
-            :target="hovered.element"
-            :text="hovered.text"
-            :open-on-hover="false"
-            location="top"
-        />
-    </div>
+    <stacked-bars
+        :layers="layers"
+        :title="RANK_NAMES[rank].many.replace(/^./, first => first.toUpperCase())"
+    />
 </template>
 
 <script setup lang="ts">
 import * as d3 from "d3";
-import { computed, ref } from "vue";
-import CardLegend from "@/components/analysis/study/CardLegend.vue";
-import SampleName from "@/components/analysis/study/SampleName.vue";
+import { computed } from "vue";
 import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
-import useComparedSamples from "@/composables/study/useComparedSamples";
-import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
+import StackedBars from "@/components/analysis/study/who/StackedBars.vue";
+import type { BarLayer } from "@/components/analysis/study/who/StackedBars.vue";
 import useStudyStore from "@/store/StudyStore";
 
 /**
@@ -65,10 +28,8 @@ const props = defineProps<{
 }>();
 
 const study = useStudyStore();
-const samples = useComparedSamples();
 
-/** The parts of the bars, from left to right, with the share of each sample. */
-const layers = computed(() => {
+const layers = computed((): BarLayer[] => {
     const sharesOf = ({ first, second }: Pick<ShownTaxon, "first" | "second">) => [...first, ...second];
     const microbes = sharesOf(study.parts!.microbes);
     const { one, many } = RANK_NAMES[props.rank];
@@ -77,74 +38,13 @@ const layers = computed(() => {
     const addedUp = (shares: number[][]) => microbes.map((_, i) => d3.sum(shares, ofTaxon => ofTaxon[i]));
     return [
         ...props.taxa.slice(0, props.colored)
-            .map(one => ({ name: one.name, color: one.color!, shares: sharesOf(one), isRest: false })),
-        { name: `Other ${many}`, color: OTHER_COLOR, shares: addedUp(others), isRest: true },
+            .map(taxon => ({ name: taxon.name, color: taxon.color!, shares: sharesOf(taxon), isSpecies: props.rank === "species" })),
+        { name: `Other ${many}`, color: OTHER_COLOR, shares: addedUp(others) },
         {
             name: `${one[0].toUpperCase()}${one.slice(1)} unknown`,
             color: UNKNOWN_COLOR,
-            shares: addedUp(all).map((share, i) => microbes[i] > 0 ? Math.max(0, 1 - share) : 0),
-            isRest: true
+            shares: addedUp(all).map((share, i) => microbes[i] > 0 ? Math.max(0, 1 - share) : 0)
         }
     ];
 });
-
-const bars = computed(() => samples.value.map((sample, i) => ({
-    ...sample,
-    // A part that is too small to see makes room for the gap beside it
-    segments: layers.value
-        .filter(({ shares }) => shares[i] >= 0.0005)
-        .map(({ name, color, shares }) => ({ text: `${name} ${shareText(shares[i])}`, color, share: shares[i] }))
-})));
-
-/** The parts in the bars. */
-const legend = computed(() => layers.value
-    .filter(({ shares }) => Math.max(...shares) >= 0.0005)
-    .map(({ name, color, isRest }) =>
-        ({ name: isRest ? name : shortName(name), color, isSpecies: props.rank === "species" && !isRest })));
-
-/** Room for the longest name. */
-const nameWidth = computed(() => `${Math.max(...bars.value.map(({ shortName }) => shortName.length))}ch`);
-
-const hovered = ref<{ element: HTMLElement, text: string }>();
 </script>
-
-<style scoped>
-.sample-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px 16px;
-}
-
-.sample-bars__row {
-    display: grid;
-    grid-template-columns: clamp(132px, 24px + var(--name), 220px) minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    min-height: 32px;
-    font-size: 14px;
-}
-
-.sample-bars__bar {
-    display: flex;
-    gap: 2px;
-    height: 20px;
-    overflow: hidden;
-    border-radius: 4px;
-}
-
-.sample-bars__bar > span {
-    flex-basis: 0;
-    min-width: 1px;
-}
-
-.sample-bars .card-legend {
-    padding: 0 0 6px;
-}
-
-@container (max-width: 520px) {
-    .sample-bars__row {
-        grid-template-columns: 84px minmax(0, 1fr);
-    }
-}
-</style>

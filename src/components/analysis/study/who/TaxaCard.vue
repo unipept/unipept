@@ -45,7 +45,7 @@
             <table-download
                 v-if="taxa.length > 0"
                 key="table"
-                :table="() => taxaTable(taxa, 'all microbes', study)"
+                :table="() => taxaTable(inOrder, 'all microbes', study)"
                 :name="`microbes_${rank}`"
             />
         </template>
@@ -191,7 +191,6 @@
 </template>
 
 <script setup lang="ts">
-import * as d3 from "d3";
 import { computed, ref, useTemplateRef } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
@@ -215,7 +214,7 @@ import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import useShownRows from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName, sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
-import { changeSize } from "@/logic/processors/study/StudyParts";
+import { changesFirst } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -259,20 +258,15 @@ const VIEWS: { value: View, title: string }[] = [{ value: "bars", title: "Bars" 
 const view = ref<View>("bars");
 const figure = useTemplateRef("figure");
 
-/** The number of taxa on a page of the table. The first page has the same ones as the bars. */
+/** The number of taxa on a page of the table, as many as have a colour in the bars. */
 const ROWS = COLORS;
 type Order = "size" | "change";
 const ORDERS: { value: Order, title: string }[] = [
-    { value: "size", title: "Largest first" }, { value: "change", title: "Changes first" }
+    { value: "change", title: "Changes first" }, { value: "size", title: "Largest first" }
 ];
-const order = ref<Order>("size");
+const order = ref<Order>("change");
 const hasClear = computed(() => props.taxa.some(({ change }) => change?.isClear));
-/** The clear changes with the largest gain or loss come first, and then the others, the largest one first. */
-const inOrder = computed(() => order.value === "size" ? props.taxa : d3.sort(
-    props.taxa,
-    ({ change }) => !change?.isClear,
-    taxon => taxon.change?.isClear ? -changeSize(taxon) : 0
-));
+const inOrder = computed(() => order.value === "size" ? props.taxa : changesFirst(props.taxa));
 const { page, canSearch, found, shown } = useShownRows(
     () => inOrder.value,
     ROWS,

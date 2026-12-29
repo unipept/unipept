@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import type { StudyStore } from "@/store/StudyStore";
-import { familyChangesTable, functionsTable, numberCell, organismsTable, taxaTable } from "./studyTables";
+import { familyChangesTable, functionsTable, namedPartsTable, numberCell, organismsTable, taxaTable } from "./studyTables";
 import type { Table } from "./studyTables";
 
 const names = {
@@ -34,6 +34,11 @@ describe("the tables of a study", () => {
             { Name: "One", "Taxon ID": "1", Family: "Family", ...common, ...TESTED },
             { Name: "Two", "Taxon ID": "2", Family: "", ...common, ...UNTESTED }
         ]);
+    });
+
+    it("has how much of every sample we know", () => {
+        expect(records(namedPartsTable([{ name: "The species", shares: [0.25, 0.5] }], names)))
+            .toEqual([{ "We know": "The species", ...PER_SAMPLE }]);
     });
 
     it("has every taxon of the tree after the one that it is in", () => {
