@@ -116,7 +116,6 @@ const facts = computed((): StudyFact[] => taxa.isLoading.value ? [] : [
 }));
 
 const largestOf = ({ averages }: { averages: number[] }) => Math.max(...averages);
-const differenceOf = ({ averages: [first, second] }: { averages: [number, number] }) => Math.abs(second - first);
 
 const makersOf = (pathway: ShownPathway, kind: MicrobeKind) => {
     const makers = [...pathway.makers[kind].values()].map(({ microbe, averages, change }) => ({
@@ -129,7 +128,7 @@ const makersOf = (pathway: ShownPathway, kind: MicrobeKind) => {
 const pathwaysOf = (taxon: ShownSpecies | ShownFamily) => d3.sort(pathways.value.flatMap(({ key, name, makers }) => {
     const maker = makers[taxon.kind].get(taxon.id);
     return maker ? [{ id: key, name, averages: maker.averages, change: maker.change }] : [];
-}), part => -differenceOf(part));
+}), part => -largestOf(part));
 
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
 const testsOf = ({ kind }: { kind: "species" | "family" }) => kind === "species"
