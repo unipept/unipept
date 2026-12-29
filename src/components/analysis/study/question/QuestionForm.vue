@@ -117,18 +117,18 @@ const ask = () => asked.ask({ kind: kind.value, family: family.value, annotation
 
 .question-form__field {
     display: flex;
-    flex: 1 1 170px;
+    flex: 0 1 220px;
     flex-direction: column;
     gap: 5px;
     min-width: 0;
 }
 
 .question-form__field--wide {
-    flex-basis: 290px;
+    flex-basis: 310px;
 }
 
 .question-form__field--row {
-    flex-basis: 380px;
+    flex-basis: 340px;
 }
 
 .question-form__field > span {
