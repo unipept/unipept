@@ -110,11 +110,8 @@
                                 v-if="study.canTest"
                                 :change="row.change"
                                 :tests="tests"
-                            >
-                                <template v-if="kind !== 'KEGG'">
-                                    We test whether it changes more than {{ TESTED_TIMES }} times.
-                                </template>
-                            </chance-details>
+                                :tested-times="kind === 'KEGG' ? undefined : TESTED_TIMES"
+                            />
                             <detail-block title="How much of its protein does a family use for it?">
                                 <share-list
                                     v-if="openedFamilies.length > 0"
@@ -137,9 +134,7 @@
                 v-else
                 class="functions-card__message"
             >
-                {{ rows.length > 0
-                    ? `No ${KINDS[kind].one} in the microbes of these samples matches “${search}”.`
-                    : `No ${KINDS[kind].one} goes ${direction === "more" ? "up" : "down"} clearly.` }}
+                {{ emptyText }}
             </p>
             <list-pager
                 v-model="page"
@@ -228,6 +223,14 @@ const result = computed(() => {
     return hasClear.value
         ? `In all microbes together, ${plural(clear.value.length, `${one} changes`, `${many} change`)} clearly`
         : "Everything that we found in the microbes, also what does not change. The largest one first";
+});
+const emptyText = computed(() => {
+    const { one } = KINDS[kind.value];
+    if (direction.value === "all") {
+        return `No ${one} in the microbes of these samples matches “${search.value}”.`;
+    }
+    const goes = `goes ${direction.value === "more" ? "up" : "down"} clearly`;
+    return rows.value.length === 0 ? `No ${one} ${goes}.` : `No ${one} that ${goes} matches “${search.value}”.`;
 });
 const tests = computed(() =>
     plural(ofKind.value.filter(({ change }) => change).length, KINDS[kind.value].one, KINDS[kind.value].many));
