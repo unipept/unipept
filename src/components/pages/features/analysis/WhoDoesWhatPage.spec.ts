@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
+import { noOtherRanks } from "../../../../../tests/unit/noOtherRanks";
 import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
-import { facts, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
+import { chooseIn, facts, openedDetails, type Page, toggleDetails } from "../../../../../tests/unit/mountComponent";
 import {
-    BACTEROIDACEAE, click, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, shareRows, studyOf, text
+    BACTEROIDACEAE, click, EUBACTERIALES, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, shareRows, studyOf, text
 } from "../../../../../tests/unit/studyReport";
 import WhoDoesWhatPage from "./WhoDoesWhatPage.vue";
 
@@ -84,13 +85,36 @@ describe("WhoDoesWhatPage", () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
         await click(page, "All pathways");
-        await click(page, "Families");
+        await chooseIn(page, "Rank", "Family");
         await vi.waitFor(() => expect(columns(page)[1]).toBe("Lachnospiraceae67% → 46%"));
         expect(columns(page)[2]).toBe("Oscillospiraceae33% → 54%");
         expect(rows(page)).toEqual([
             ["Energy from food", "28% → 6.0%, clear", "–", "28% → 6.0%4.7 times less, clear"],
             ["Sugar for later", "0.19% → 0.20%, not clear", "1.9% → 20%, clear", "2.1% → 20%9.7 times more, clear"]
         ]);
+    });
+
+    it("shows the other ranks, with what no single family has", async () => {
+        const higherTaxa = { genus: 0, order: EUBACTERIALES, class: 0, phylum: 0, domain: 0 };
+        const own = study();
+        const shared = peptides(5, LACHNO, [20, 21, 19, 200, 210, 190], SUGARS[0]).map(peptide => ({ ...peptide, family: 0 }));
+        const result = studyOf(own.peptides, shared);
+        const page = await openReport(WhoDoesWhatPage, {
+            ...result,
+            higherTaxa: new Map([PRAUSNITZII, HALLII].map(id => [id, higherTaxa])),
+            peptides: result.peptides.map(peptide => peptide.species.length > 0 ? peptide : { ...peptide, higherTaxa }),
+            otherRanks: { ...noOtherRanks(), order: new Map([[EUBACTERIALES, result.microbes]]) }
+        });
+
+        await chooseIn(page, "Rank", "Order");
+        await vi.waitFor(() => expect(columns(page)).toEqual(["Pathway", "Eubacteriales100% → 100%", "All microbes together"]));
+        // The order makes all of it, so nothing is left
+        const [, pathway] = rows(page);
+        expect(pathway[2]).toContain(pathway[1]!.replace(", clear", ""));
+        expect(text(page.get(".study-page__sure"))).toContain("We tested every order with every pathway: 2 pairs, of which 2");
+        await toggleDetails(page, "Eubacteriales");
+        expect(text(details(page))).toContain("Which families are in it?");
+        expect(text(details(page))).toContain("Corrected for 1 order");
     });
 
     it("tells more about the pathway or the microbe that the user chooses", async () => {
@@ -116,7 +140,7 @@ describe("WhoDoesWhatPage", () => {
         await toggleDetails(page, "Anaerobutyricum hallii");
         expect(page.find(".detail-columns").exists()).toBe(false);
 
-        await click(page, "Families");
+        await chooseIn(page, "Rank", "Family");
         await vi.waitFor(() => expect(columns(page)[1]).toContain("ceae"));
         await toggleDetails(page, "Lachnospiraceae");
         expect(text(details(page))).toContain("Corrected for 2 families");
@@ -172,8 +196,11 @@ describe("WhoDoesWhatPage", () => {
 
         expect(facts(page)).toEqual(["Largest part of what was added: Bacteroidaceae 100% of it"]);
         expect(page.find(".study-facts em").exists()).toBe(false);
-        expect(page.findAll("button").map(button => button.text())).not.toContain("Species");
         expect(columns(page)[1]).toContain("Bacteroidaceae");
+
+        await chooseIn(page, "Rank", "Species");
+        expect(page.find("table").exists()).toBe(false);
+        expect(text(page.get(".makers-card__none"))).toContain("Choose a higher rank.");
     });
 
     it("also names a family of which the species are not known", async () => {

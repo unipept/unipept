@@ -5,27 +5,32 @@ import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import { functionName } from "@/logic/processors/study/FunctionNames";
 import { mainMakers } from "@/logic/processors/study/PathwayMakers";
 import { changeSize, changesFirst } from "@/logic/processors/study/StudyParts";
+import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import useStudyStore from "@/store/StudyStore";
 
 /** The pathways of all microbes together, with their names and with who makes them. */
 export default function useStudyMakers() {
     const study = useStudyStore();
 
-    const makers = computed(() => study.comparison?.makers ?? { pathways: [], species: [], families: [] });
+    const shares = computed(() => study.comparison?.makers?.pathways ?? []);
     const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
 
-    const functions = useFunctionNames(() => makers.value.pathways.map(({ key }) => key));
+    const functions = useFunctionNames(() => shares.value.map(({ key }) => key));
     const nameOf = (pathway: string) => functionName(pathway, functions.definitionOf(pathway)?.name);
 
     /** The clear changes first, and then the largest ones. */
     const pathways = computed((): ShownPathway[] => {
-        const [species, families] = [makers.value.species, makers.value.families].map(all =>
-            d3.rollup(all, own => new Map(own.map(maker => [maker.microbe, maker])), ({ pathway }) => pathway));
-        return changesFirst(makers.value.pathways.map(pathway => ({
+        const perRank = TAXON_RANKS.map(rank => [rank, d3.rollup(
+            study.comparison?.makers?.perRank[rank] ?? [],
+            own => new Map(own.map(maker => [maker.microbe, maker])),
+            ({ pathway }) => pathway
+        )] as const);
+        return changesFirst(shares.value.map(pathway => ({
             ...pathway,
             name: nameOf(pathway.key),
             otherNames: [],
-            makers: { species: species.get(pathway.key) ?? new Map(), family: families.get(pathway.key) ?? new Map() }
+            makers: Object.fromEntries(perRank.map(([rank, perPathway]) =>
+                [rank, perPathway.get(pathway.key) ?? new Map()])) as ShownPathway["makers"]
         })));
     });
     /** The pathways that change clearly, the largest change first. */

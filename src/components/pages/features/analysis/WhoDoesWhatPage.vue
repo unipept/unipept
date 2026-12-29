@@ -16,13 +16,14 @@
         <pathways-missing />
         <makers-card
             v-if="hasTable"
+            v-model:rank="rank"
             :pathways="pathways"
             :clear="clear"
-            :species="species"
-            :families="families"
-            :name-of="taxa.nameOf"
+            :taxa="ofRank.taxa.value"
+            :most-taxa="Math.max(taxa.species.value.length, taxa.families.value.length)"
+            :is-loading="ofRank.isLoading.value"
         >
-            <template #pathway="{ pathway, kind: kindOfMakers }">
+            <template #pathway="{ pathway }">
                 <detail-columns>
                     <sample-details
                         :shares="pathway"
@@ -31,7 +32,7 @@
                         Part of the protein of all microbes.
                     </sample-details>
                     <detail-block title="Who makes it?">
-                        <share-list :items="makersOf(pathway, kindOfMakers)" />
+                        <share-list :items="makersIn(pathway)" />
                     </detail-block>
                     <chance-details
                         :change="pathway.change"
@@ -48,7 +49,7 @@
                 <taxon-details
                     :taxon="microbe"
                     :parts="taxa.partsOf(microbe)"
-                    :tests="testsOf(microbe)"
+                    :tests="plural(testedTaxa, RANK_NAMES[rank].one, RANK_NAMES[rank].many)"
                 >
                     <detail-block
                         v-if="pathwaysOf(microbe).length > 0"
@@ -78,28 +79,30 @@ import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
 import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import MakersCard from "@/components/analysis/study/makers/MakersCard.vue";
-import { mainMakerName, makerRows } from "@/components/analysis/study/makers/ShownPathway";
-import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import { mainMakerName, makerRows, makersOf } from "@/components/analysis/study/makers/ShownPathway";
+import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import OtherNames from "@/components/analysis/study/OtherNames.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
+import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
 import { percentText, shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
-/** Which species and families make every pathway, and how that changes. */
+/** Which microbes make every pathway, and how that changes. The user chooses the rank of the microbes. */
 
 const study = useStudyStore();
 
 const taxa = useStudyTaxa();
-const { species, families } = taxa;
+const { rank, ...ofRank } = useTaxaOfRank(taxa);
 const { pathways, clear, kind, main } = useStudyMakers();
 
 const hasTable = computed(() => pathways.value.length > 0 && !taxa.isLoading.value);
@@ -117,28 +120,24 @@ const facts = computed((): StudyFact[] => taxa.isLoading.value ? [] : [
 
 const largestOf = ({ averages }: { averages: number[] }) => Math.max(...averages);
 
-const makersOf = (pathway: ShownPathway, kind: MicrobeKind) => {
-    const makers = [...pathway.makers[kind].values()].map(({ microbe, averages, change }) => ({
-        id: microbe, name: shortName(taxa.nameOf(microbe)), isSpecies: kind === "species", averages, change
-    }));
-    const { rows: [{ parts }], hasRest } = makerRows([pathway], kind, makers);
-    const unknown = { id: 0, name: `Unknown ${kind}`, averages: parts.at(-1)?.averages ?? [0, 0] };
+const makersIn = (pathway: ShownPathway) => {
+    const makers = makersOf(pathway.makers, ofRank.taxa.value).map(({ name, kind, ...maker }) =>
+        ({ ...maker, name: shortName(name), isSpecies: kind === "species" }));
+    const { rows: [{ parts }], hasRest } = makerRows([pathway], rank.value, makers);
+    const unknown = { id: 0, name: `Unknown ${RANK_NAMES[rank.value].one}`, averages: parts.at(-1)?.averages ?? [0, 0] };
     return d3.sort([...makers, ...hasRest ? [unknown] : []], maker => -largestOf(maker));
 };
-const pathwaysOf = (taxon: ShownSpecies | ShownFamily) => d3.sort(pathways.value.flatMap(({ key, name, makers }) => {
+const pathwaysOf = (taxon: ShownTaxon) => d3.sort(pathways.value.flatMap(({ key, name, makers }) => {
     const maker = makers[taxon.kind].get(taxon.id);
     return maker ? [{ id: key, name, averages: maker.averages, change: maker.change }] : [];
 }), part => -largestOf(part));
 
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
-const testsOf = ({ kind }: { kind: "species" | "family" }) => kind === "species"
-    ? plural(study.comparison?.species.length ?? 0, "species", "species")
-    : plural(study.comparison?.families.length ?? 0, "family", "families");
+const testedTaxa = computed(() => ofRank.taxa.value.filter(({ change }) => change).length);
 const testedText = computed(() => {
-    const { species = [], families = [] } = study.comparison?.makers ?? {};
-    const changes = (kind.value === "species" ? species : families).flatMap(({ change }) => change ?? []);
+    const changes = study.comparison!.makers!.perRank[rank.value].flatMap(({ change }) => change ?? []);
     const clear = changes.filter(({ isClear }) => isClear).length;
-    return `We tested every ${kind.value} with every pathway: ${plural(changes.length, "pair", "pairs")}, of which `
+    return `We tested every ${RANK_NAMES[rank.value].one} with every pathway: ${plural(changes.length, "pair", "pairs")}, of which `
         + `${formatNumber(clear)} ${clear === 1 ? "changes" : "change"} clearly.`;
 });
 </script>
