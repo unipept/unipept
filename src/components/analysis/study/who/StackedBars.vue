@@ -8,23 +8,25 @@
             :colors="legend"
             :colors-title="title"
         />
-        <div
-            v-for="{ segments, ...sample } of bars"
-            :key="sample.id"
-            class="stacked-bars__row"
-        >
-            <sample-name :sample="sample" />
+        <div class="stacked-bars__rows">
             <div
-                class="stacked-bars__bar"
-                role="img"
-                :aria-label="`${sample.name}: ${segments.map(({ text }) => text).join(', ')}`"
+                v-for="{ segments, ...sample } of bars"
+                :key="sample.id"
+                class="stacked-bars__row"
             >
-                <span
-                    v-for="segment of segments"
-                    :key="segment.text"
-                    :style="{ flexGrow: segment.share, background: segment.color }"
-                    v-on="pointing(segment.text)"
-                />
+                <sample-name :sample="sample" />
+                <div
+                    class="stacked-bars__bar"
+                    role="img"
+                    :aria-label="`${sample.name}: ${segments.map(({ text }) => text).join(', ')}`"
+                >
+                    <span
+                        v-for="segment of segments"
+                        :key="segment.text"
+                        :style="{ flexGrow: segment.share, background: segment.color }"
+                        v-on="pointing(segment.text)"
+                    />
+                </div>
             </div>
         </div>
         <hover-text :hovered="hovered" />
@@ -91,13 +93,23 @@ const { hovered, pointing } = useHovered();
 
 <style scoped>
 .stacked-bars {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
     padding: 12px 16px 16px;
 }
 
+.stacked-bars__rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: var(--ui-figure-max-height);
+    overflow-y: auto;
+}
+
+.is-whole-figure .stacked-bars__rows {
+    max-height: none;
+}
+
 .stacked-bars__row {
+    flex: none;
     display: grid;
     grid-template-columns: clamp(132px, 24px + var(--name), 220px) minmax(0, 1fr);
     align-items: center;
@@ -119,7 +131,7 @@ const { hovered, pointing } = useHovered();
     min-width: 1px;
 }
 
-.stacked-bars--thin {
+.stacked-bars--thin .stacked-bars__rows {
     gap: 2px;
 }
 
@@ -135,7 +147,7 @@ const { hovered, pointing } = useHovered();
 }
 
 .stacked-bars .card-legend {
-    padding: 0 0 6px;
+    padding: 0 0 10px;
 }
 
 @container (max-width: 520px) {

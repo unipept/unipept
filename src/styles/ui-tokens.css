@@ -78,6 +78,8 @@
      * is dark blue, and text on the strong blue is dark.
      */
     --ui-data: #5f8dc0;
+    /* A longer figure scrolls. */
+    --ui-figure-max-height: min(480px, 70vh);
     --ui-data-soft: #e1e9f4;
     --ui-data-text: #24507f;
     --ui-on-data: #111827;
