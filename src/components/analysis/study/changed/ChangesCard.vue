@@ -173,7 +173,7 @@ const { search, page, canSearch, found, shown } = useShownRows(
         ...others.map(other => other.name),
         ...typeof makers === "string" ? [] : makers.flatMap(({ species }) => [species, shortName(species)]),
         name, mostOf ?? "", familyName
-    ]
+    ], undefined, () => props.changes.length
 );
 const figure = useTemplateRef("figure");
 

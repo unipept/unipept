@@ -39,12 +39,12 @@ const NAMED = 6;
     container-type: inline-size;
 }
 
-.group-species .sample-bars {
+.group-species .stacked-bars {
     padding: 0;
 }
 
 /* Room for the name of a group. */
-.group-species :deep(.sample-bars__row) {
+.group-species :deep(.stacked-bars__row) {
     grid-template-columns: 110px minmax(0, 1fr);
 }
 
