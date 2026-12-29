@@ -118,6 +118,7 @@
                 />
             </overview-card>
         </div>
+        <question-invitation v-if="study.canTest" />
 
         <template #sure>
             At least 1.5 times more or less, while chance alone seldom gives such a difference: Welch’s t-test gives a p-value of at most
@@ -140,6 +141,7 @@ import PathwayMakers from "@/components/analysis/study/overview/PathwayMakers.vu
 import ReasonCounts from "@/components/analysis/study/overview/ReasonCounts.vue";
 import SmallPathway from "@/components/analysis/study/overview/SmallPathway.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
+import QuestionInvitation from "@/components/analysis/study/question/QuestionInvitation.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import { taxonColors } from "@/components/analysis/study/taxonColors";

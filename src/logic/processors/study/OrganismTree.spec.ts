@@ -16,7 +16,7 @@ const treeOf = (parts: Partial<Record<AmountRank, ReturnType<typeof part>[]>>) =
     rank => ({
         parts: parts[rank] ?? [],
         changes: rank === "family"
-            ? [{ key: FAMILY, change: 1, share: 0.6, isClear: true, pValue: 0.01, correctedPValue: 0.02 }]
+            ? [{ key: FAMILY, change: 1, share: 0.6, isConfirmed: true, isClear: true, pValue: 0.01, correctedPValue: 0.02 }]
             : undefined
     }),
     (id, rank) => LINEAGES[id]?.[rank] ?? 0,

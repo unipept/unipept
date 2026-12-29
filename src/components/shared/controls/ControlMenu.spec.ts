@@ -101,6 +101,37 @@ describe("ControlMenu", () => {
         expect(focused()).toBe("Aldolase");
     });
 
+    it("goes to the item that starts with the typed letters, in a list of values", async () => {
+        const items = ["Aldolase", "Kinase", "Ketolase"].map(title => item(title));
+        const mounted = await mountMenu({ menuRole: "listbox" }, items);
+        await open(mounted);
+        const type = (key: string, options = {}) => mounted.page.get("#docs").trigger("keydown", { key, ...options });
+
+        // A shortcut is not typed
+        await type("k", { metaKey: true });
+        expect(focused()).toBe("Aldolase");
+        await type("k");
+        expect(focused()).toBe("Kinase");
+        await type("E");
+        expect(focused()).toBe("Ketolase");
+        // Nothing starts with "kex"
+        await type("x");
+        expect(focused()).toBe("Ketolase");
+
+        // After a pause, a new name starts
+        const later = new KeyboardEvent("keydown", { key: "a", bubbles: true });
+        Object.defineProperty(later, "timeStamp", { value: later.timeStamp + 1000 });
+        mounted.page.get("#docs").element.dispatchEvent(later);
+        expect(focused()).toBe("Aldolase");
+    });
+
+    it("does not follow typed letters in a menu of links", async () => {
+        const mounted = await mountMenu();
+        await open(mounted);
+        await mounted.page.get("#docs").trigger("keydown", { key: "d" });
+        expect(focused()).toBe("CLI");
+    });
+
     it("passes over a disabled item", async () => {
         const menu = await open(await mountMenu({}, [item("CLI", { "aria-disabled": true }), item("API"), item("Datasets")]));
 

@@ -36,6 +36,16 @@ export function timesText(first: number, second: number, [firstGroup, secondGrou
     return sizeText(Math.log2(second / first));
 }
 
+/** The answer to the question whether there is more or less of something, when it is yes. */
+export function yesText([first, second]: [number, number], groups: [string, string]): string {
+    if (first === 0 || second === 0) {
+        return `Yes, it is ${timesText(first, second, groups)}`;
+    }
+    const isSmall = Math.max(first / second, second / first) < 1.05;
+    const size = isSmall ? "a little " + (second > first ? "more" : "less") : timesText(first, second, groups);
+    return `Yes, there is ${size} of it in ${groups[1]}`;
+}
+
 /** The size of a change, which is a logarithm: 1 is written as "2 times more". */
 export function sizeText(change: number): string {
     const times = 2 ** Math.abs(change);
@@ -125,6 +135,11 @@ export function verdictText(
 export function isOpposite(change: number, [first, second]: [number, number]): boolean {
     const ofAverages = Math.log2(second / first);
     return change * ofAverages < 0 && Math.min(Math.abs(change), Math.abs(ofAverages)) >= SMALLEST_CHANGE;
+}
+
+/** How often chance alone gives a difference that is at least this large. */
+export function chanceText(pValue: number): string {
+    return `By chance alone, a difference like this comes up in ${studiesText(pValue)} (p\u00a0${pValueText(pValue).replace(/^(?!<)/, "=\u00a0")}).`;
 }
 
 /**

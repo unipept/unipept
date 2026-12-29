@@ -20,7 +20,12 @@ vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => i
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/overview", name: "mpaStudyOverview", component: {} }]
+    routes: [
+        { path: "/", component: {} },
+        { path: "/single", name: "mpaSingle", component: {} },
+        { path: "/overview", name: "mpaStudyOverview", component: {} },
+        { path: "/question", name: "mpaStudyQuestion", component: {} }
+    ]
 });
 
 const row = (...amounts: number[]) => Float64Array.from({ length: 10 }, (_, i) => amounts[i] ?? 0);
@@ -142,6 +147,14 @@ describe("ChooseComparisonPage", () => {
         expect(report(page).text()).toContain("Step 4 of 4: Calculating the amounts");
         expect(report(page).text()).not.toContain("of 80 taxa");
         expect(bar().attributes("aria-valuenow")).toBeUndefined();
+    });
+
+    it("leads to the page for one question, before the report is made", async () => {
+        const { page } = await openPage({ Healthy: 3, Ill: 3 });
+
+        const link = page.findAll("a").find(element => element.text() === "First ask one question")!;
+        expect(link.attributes("href")).toBe("/question");
+        expect(FakeWorker.started).toHaveLength(0);
     });
 
     it("lets the user choose and swap the groups", async () => {

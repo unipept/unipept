@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, changedFunctionsText, changesText, correctedFact, groupsText, identityText, insideFamiliesText, partText,
-    shareText, sizeText, timesText, verdictText
+    chanceFacts, chanceText, changedFunctionsText, changesText, correctedFact, groupsText, identityText, insideFamiliesText,
+    partText, shareText, sizeText, timesText, verdictText, yesText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -29,6 +29,28 @@ describe("timesText", () => {
         [0, 0, "not seen"]
     ])("writes %d to %d as %s", (first, second, text) => {
         expect(timesText(first, second, ["Healthy", "Ill"])).toBe(text);
+    });
+});
+
+describe("yesText", () => {
+    it.each([
+        [0.1, 0.23, "there is 2.3 times more of it in Ill"],
+        [0.23, 0.1, "there is 2.3 times less of it in Ill"],
+        [0.1, 0.104, "there is a little more of it in Ill"],
+        [0.104, 0.1, "there is a little less of it in Ill"],
+        [0, 0.1, "it is only in Ill"],
+        [0.1, 0, "it is only in Healthy"]
+    ])("answers %d to %d with %s", (first, second, text) => {
+        expect(yesText([first, second], ["Healthy", "Ill"])).toBe(`Yes, ${text}`);
+    });
+});
+
+describe("chanceText", () => {
+    it.each([
+        [0.034, "about 1 of 29 studies (p\u00a0=\u00a00.034)"],
+        [0.00002, "fewer than 1 of 10\u2009000 studies (p\u00a0<\u00a00.0001)"]
+    ])("explains a p-value of %d", (pValue, text) => {
+        expect(chanceText(pValue)).toBe(`By chance alone, a difference like this comes up in ${text}.`);
     });
 });
 

@@ -67,6 +67,7 @@ describe("OverviewPage", () => {
                 "/mpa/result/study/alike"]
         ]);
         expect(page.get(".study-page__sure h2").text()).toBe("What does “clear” mean?");
+        expect(page.get(".question-invitation a").attributes("href")).toBe("/mpa/result/study/question");
     });
 
     it("shows a small picture with every answer", async () => {
@@ -214,6 +215,7 @@ describe("OverviewPage", () => {
         expect(cardAnswer(page, "Why did it change?")).toBe("The groups are too small for a test.");
         expect(cardAnswer(page, "Who is there?")).toBe("2 species and 2 families.");
         expect(page.findAll("table")).toHaveLength(0);
+        expect(page.find(".question-invitation").exists()).toBe(false);
     });
 
     it("answers what it can when the pathways cannot be loaded, and can try again", async () => {

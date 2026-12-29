@@ -11,7 +11,7 @@ const peptide = (amounts: number[], annotations: string[], species: number[] = [
     ({ sequence: "AALTER", species, family: 216572, annotations, isAnimalOrPlant: false, amounts: new Float64Array(amounts) });
 const change = (annotation: string, size: number, rest: Partial<AnnotationChange> = {}): AnnotationChange => ({
     family: 216572, annotation, change: size, familyChange: 0, peptides: 3, pValue: 0.01, correctedPValue: 0.02,
-    isClear: true, ...rest
+    isConfirmed: true, isClear: true, ...rest
 });
 const changesOf = (peptides: StudyPeptide[], changes: Partial<Record<"EC" | "GO" | "IPR" | "KEGG", AnnotationChange[]>>) =>
     proteinChanges({

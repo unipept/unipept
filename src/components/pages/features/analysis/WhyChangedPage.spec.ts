@@ -57,7 +57,8 @@ const part = (species: NcbiId | undefined, family: NcbiId, number: number, makin
     ({ species, family, number, making });
 /** A pathway that goes from 10% to 20% of all microbes, mostly because the first species makes more of it. */
 const pathway = (changes: Partial<PathwayReason> = {}): PathwayReason => ({
-    key: "KEGG:map1", share: 0.2, change: 1, pValue: 0.001, correctedPValue: 0.01, isClear: true,
+    key: "KEGG:map1", share: 0.2, change: 1, pValue: 0.001, correctedPValue: 0.01, isConfirmed: true,
+    isClear: true,
     first: [0.1, 0.1, 0.1], second: [0.2, 0.2, 0.2], averages: [0.1, 0.2], samePeptides: [], unknown: 0,
     contributions: [part(PRAUSNITZII, OSCILLO, 0.02, 0.09), part(HALLII, LACHNO, -0.01, 0)],
     reason: "making", reasonPValue: 0.002, correctedReasonPValue: 0.004, ...changes

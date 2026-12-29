@@ -27,7 +27,7 @@ describe("compareStudy", () => {
     it("finds the families that change", () => {
         const { families } = compareStudy({ study, first: [0, 1, 2], second: [3, 4, 5] });
 
-        expect(families.map(({ share: _, ...family }) => rounded(family))).toEqual(madeUpStudy.families.map(rounded));
+        expect(families.map(({ share: _, isConfirmed: __, ...family }) => rounded(family))).toEqual(madeUpStudy.families.map(rounded));
     });
 
     it("finds the species that change", () => {
@@ -80,7 +80,7 @@ describe("compareStudy", () => {
 
         for (const kind of ["EC", "GO", "IPR"] as const) {
             const expected = madeUpStudy.beyondFamily.filter(({ annotation }) => annotation.startsWith(kind));
-            expect(annotations[kind].map(({ peptides: _, familyChange: __, ...change }) => rounded(change)))
+            expect(annotations[kind].map(({ peptides: _, familyChange: __, isConfirmed: ___, ...change }) => rounded(change)))
                 .toEqual(expected.sort(byPValue).map(rounded));
         }
     });

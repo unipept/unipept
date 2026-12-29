@@ -134,6 +134,15 @@
                     </div>
                 </div>
             </section>
+
+            <p class="choose-comparison__question">
+                Do you already know what you want to ask?
+                <router-link
+                    class="ui-link"
+                    :to="{ name: 'mpaStudyQuestion' }"
+                >First ask one question</router-link>.
+                Before you see the results, a smaller change is enough to prove it.
+            </p>
         </template>
     </study-layout>
 </template>
@@ -243,6 +252,13 @@ const keepDuplicates = () => {
 .choose-comparison__start {
     border-top: 1px solid var(--ui-border);
     background: var(--ui-surface-hover);
+}
+
+.choose-comparison__question {
+    margin: 16px 0 0 !important;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--ui-text-muted);
 }
 
 .choose-comparison__toggle {
