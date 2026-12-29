@@ -4,6 +4,7 @@ import { computed, ref, shallowRef, toRaw, watch } from "vue";
 import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
 import { MIN_TESTED_SAMPLES } from "@/logic/processors/comparison/GroupComparison";
+import { inTime } from "@/logic/communicators/Patience";
 import { enzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
 import { combineSamples } from "@/logic/processors/study/CombinedSamples";
@@ -165,7 +166,7 @@ const useStudyStore = defineStore("studyStore", () => {
     const pathways = shallowRef<EnzymePathways>();
     const loadPathways = async (): Promise<EnzymePathways | undefined> => {
         try {
-            await pathwayStore.fetchMappings();
+            await inTime(() => pathwayStore.fetchMappings());
             lacksPathways.value = false;
             // A worker cannot receive the proxies of Vue
             pathways.value = enzymePathways(toRaw(pathwayStore.ecMapping!), toRaw(pathwayStore.pathwayMapping!));

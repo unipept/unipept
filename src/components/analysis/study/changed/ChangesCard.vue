@@ -65,7 +65,7 @@
                     <th scope="row">
                         <span class="study-table__name">{{ change.name }}</span>
                         <span class="study-table__note">
-                            {{ functionCode(change.main) }}<template v-if="change.others.length > 0">,
+                            {{ change.code }}<template v-if="change.others.length > 0">,
                                 {{ plural(change.others.length, "other name", "other names") }}</template>
                         </span>
                     </th>
@@ -170,8 +170,8 @@ const ofDirection = computed(() => props.changes.filter(({ isMore }) =>
 /** The number of changes on a page of the table. */
 const ROWS = 8;
 const { search, page, canSearch, found, shown } = useShownRows(
-    () => ofDirection.value, ROWS, ({ main, name, mostOf, others, familyName, makers }) => [
-        ...[main, ...others].map(functionCode),
+    () => ofDirection.value, ROWS, ({ main, name, code, mostOf, others, familyName, makers }) => [
+        code, ...[main, ...others].map(functionCode),
         ...others.map(other => other.name),
         ...typeof makers === "string" ? [] : makers.flatMap(({ species }) => [species, shortName(species)]),
         name, mostOf ?? "", familyName

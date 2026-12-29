@@ -5,9 +5,11 @@ import { calls, resetFakes } from "../../tests/unit/analysisFakes";
 import { pathwayPilot } from "../../tests/unit/fakePathwayPilot";
 import FakeWorker from "../../tests/unit/FakeWorker";
 import { emptyStudy } from "../../tests/unit/noOtherRanks";
+import { TIME_LIMIT } from "@/logic/communicators/Patience";
 import type { AnalysisConfig } from "./AnalysisConfig";
 import { AnalysisStatus } from "./AnalysisStatus";
 import useCustomFilterStore, { FilterType, UNIPROT_ID } from "./CustomFilterStore";
+import usePathwayPilotMappingStore from "./PathwayPilotMappingStore";
 import useProjectAnalysisStore from "./ProjectAnalysisStore";
 import useStudyStore from "./StudyStore";
 
@@ -168,6 +170,23 @@ describe("StudyStore", () => {
             await compared;
 
             expect(store.lacksPathways).toBe(false);
+        });
+
+        it("does not wait longer than a minute for the pathways", async () => {
+            vi.useFakeTimers();
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            openProject(1);
+            const store = await analysedStudy();
+            vi.spyOn(usePathwayPilotMappingStore(), "fetchMappings").mockReturnValue(new Promise(() => undefined));
+
+            store.compare();
+            await vi.advanceTimersByTimeAsync(TIME_LIMIT - 1);
+            expect(store.lacksPathways).toBe(false);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(store.lacksPathways).toBe(true);
+            expect(lastWorker().received).toMatchObject({ pathways: undefined });
+            warn.mockRestore();
+            vi.useRealTimers();
         });
 
         it("compares the chosen groups without the samples that are left out", async () => {
