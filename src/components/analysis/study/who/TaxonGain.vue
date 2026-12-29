@@ -1,6 +1,6 @@
 <template>
     <taxon-name
-        :name="shortName(taxon.name)"
+        :text="shortName(taxon.name)"
         :is-species="taxon.kind === 'species'"
     />
     {{ gainText(taxon.averages) }}
