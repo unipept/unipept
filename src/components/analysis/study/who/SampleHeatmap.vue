@@ -107,4 +107,13 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     text-align: center;
     color: var(--ui-on-data);
 }
+
+/* The names stay in view, so they leave room for the cells. */
+@container (max-width: 520px) {
+    .sample-heatmap tbody th {
+        min-width: 100px;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+}
 </style>
