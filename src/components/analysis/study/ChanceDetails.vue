@@ -10,7 +10,9 @@
         >
             This is Welch’s t-test on the typical {{ typical }}, with the correction of Benjamini and Hochberg. Clear means:
             a corrected p-value of at most {{ ERROR_RATE }}, at least 1.5 times more or less, and at least half of that in
-            the average too. <slot />
+            the average too.
+            <template v-if="testedTimes">The test is whether it changes more than {{ testedTimes }} times.</template>
+            <slot />
         </template>
         <template
             v-else
@@ -41,12 +43,17 @@ const { typical = "sample", ...props } = defineProps<{
     cause?: string;
     /** What the test looks at. */
     typical?: "sample" | "peptide";
+    /** The test is whether it changes more than this. Without it, the test is whether it changes at all. */
+    testedTimes?: number;
 }>();
 
 const study = useStudyStore();
 
+const cause = computed(() => props.testedTimes === undefined
+    ? props.cause
+    : `When it really changes ${props.testedTimes} times, chance gives this in`);
 const facts = computed(() => props.change
-    ? [...chanceFacts(props.change.pValue, props.cause), correctedFact(props.change.correctedPValue, props.tests)]
+    ? [...chanceFacts(props.change.pValue, cause.value), correctedFact(props.change.correctedPValue, props.tests)]
     : []);
 const answer = computed(() => {
     if (!props.change) {
@@ -56,7 +63,7 @@ const answer = computed(() => {
         return "Probably not: it is a clear change";
     }
     if (props.change.correctedPValue > ERROR_RATE) {
-        return "Yes, it can";
+        return props.testedTimes === undefined ? "Yes, it can" : `Perhaps: it may change ${props.testedTimes} times or less`;
     }
     return isLargeChange(props.change.change)
         ? "Probably not, but the average hardly shows it"

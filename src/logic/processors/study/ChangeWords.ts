@@ -123,14 +123,27 @@ export function insideFamiliesText(
     return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
 }
 
-/** Which functions change in all microbes together, for example "12 enzymes and 1 pathway". Not there when none does. */
+/**
+ * Which functions change in all microbes together, for example "12 enzymes and 1 pathway". GO terms are only counted
+ * without a changed enzyme, and InterPro entries without both, because they are often other names for the same protein.
+ *
+ * @returns nothing when none of them changes
+ */
 export function changedFunctionsText(
-    { EC: enzymes, KEGG: pathways }: Record<"EC" | "KEGG", { change?: { isClear: boolean } }[]>
+    { EC, GO, IPR, KEGG = [] }: Record<"EC" | "GO" | "IPR", ChangedFunction[]> & { KEGG?: ChangedFunction[] }
 ): string | undefined {
-    const counts = ([[enzymes, "enzyme", "enzymes"], [pathways, "pathway", "pathways"]] as const)
-        .map(([functions, one, many]) => ({ count: functions.filter(({ change }) => change?.isClear).length, one, many }))
-        .filter(({ count }) => count > 0);
-    return counts.length > 0 ? counts.map(({ count, one, many }) => plural(count, one, many)).join(" and ") : undefined;
+    const textOf = (functions: ChangedFunction[], one: string, many: string) => {
+        const count = functions.filter(({ change }) => change?.isClear).length;
+        return count > 0 ? [plural(count, one, many)] : [];
+    };
+    const [proteins] = [
+        ...textOf(EC, "enzyme", "enzymes"), ...textOf(GO, "GO term", "GO terms"),
+        ...textOf(IPR, "InterPro entry", "InterPro entries")
+    ];
+    return [...proteins ? [proteins] : [], ...textOf(KEGG, "pathway", "pathways")].join(" and ") || undefined;
+}
+interface ChangedFunction {
+    change?: { isClear: boolean };
 }
 
 /** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */

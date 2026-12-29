@@ -51,7 +51,7 @@ describe("OverviewPage", () => {
 
         expect(page.get("h1").text()).toBe("Healthy compared with Ill");
         expect(facts(page)).toEqual([
-            "Pathways that change: 2", "Changes in families: 4", "Protein from microbes: 94% → 95%",
+            "Pathways that change: 2", "Changes inside families: 4", "Protein from microbes: 94% → 95%",
             "Peptides with a match: 50%"
         ]);
         expect(page.findAll(".overview-card").map(one =>
@@ -116,10 +116,10 @@ describe("OverviewPage", () => {
         const page = await openReport(OverviewPage, studyOf(peptides(60, HALLII, EQUAL), ...enzymes));
 
         expect(facts(page)).toEqual([
-            "Pathways that change: 0", "Changes in families: 0", "Protein from microbes: 100% → 100%",
+            "Pathways that change: 0", "Changes inside families: 0", "Protein from microbes: 100% → 100%",
             "Peptides with a match: 100%"
         ]);
-        expect(cardAnswer(page, "What changed?")).toBe("No clear changes.");
+        expect(cardAnswer(page, "What changed?")).toBe("No clear changes inside the families.");
         expect(cardAnswer(page, "Why did it change?")).toBe("No pathway changes clearly.");
         expect(cardAnswer(page, "Who is there?")).toBe("No species changes clearly.");
     });
@@ -130,9 +130,9 @@ describe("OverviewPage", () => {
             ...ENERGY.map(enzyme => peptides(5, HALLII, LESS.map(amount => amount > 200 ? 10 * amount : 1), enzyme))
         ));
 
-        expect(facts(page)).toContain("Changes in families: 0");
+        expect(facts(page)).toContain("Changes inside families: 0");
         expect(cardAnswer(page, "What changed?")).toBe("No clear changes inside the families. "
-            + "All microbes together have clearly more or less of 3 enzymes and 1 pathway.");
+            + "All microbes together have clearly more or less of 3 enzymes.");
     });
 
     it("does not say that no pathway changes when there are too few enzymes to test one", async () => {
@@ -190,7 +190,7 @@ describe("OverviewPage", () => {
         const page = await openReport(OverviewPage, study());
 
         expect(cardAnswer(page, "Who is there?")).toBe("F. prausnitzii gains most, A. hallii loses most.");
-        expect(facts(page)[0]).toBe("Changes in families: 4");
+        expect(facts(page)[0]).toBe("Changes inside families: 4");
         expect(page.get(".ui-callout").text()).toContain("The pathways could not be loaded");
         expect(cardAnswer(page, "Why did it change?")).toBe("The pathways could not be loaded.");
         expect(cardAnswer(page, "Who does what?")).toBe("The pathways could not be loaded.");

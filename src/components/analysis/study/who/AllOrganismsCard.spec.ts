@@ -75,6 +75,12 @@ describe("AllOrganismsCard", () => {
 
         expect(cell(page, "No known name").attributes("aria-label")).toBe("No known name, 40%");
         expect(color(page, "No known name")).toBe("none");
+
+        const all = names(page);
+        await cell(page, "No known name").trigger("keydown", { key: "Enter" });
+        expect(names(page)).toEqual(all);
+        await cell(page, "Bacillota").trigger("keydown", { key: "Enter" });
+        expect(names(page)).not.toEqual(all);
     });
 
     it("shows the name of a group in the tooltip as it is, also when it looks like HTML", async () => {
