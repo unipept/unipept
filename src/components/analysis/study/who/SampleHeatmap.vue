@@ -11,14 +11,18 @@
             class="sample-heatmap__names"
             aria-hidden="true"
         >
-            <component
-                :is="isSpecies ? 'em' : 'span'"
+            <div
                 v-for="{ id, name, isSpecies } of rows"
                 :key="id"
-                :title="name"
+                class="sample-heatmap__name"
             >
-                {{ name }}
-            </component>
+                <component
+                    :is="isSpecies ? 'em' : 'span'"
+                    :title="name"
+                >
+                    {{ name }}
+                </component>
+            </div>
         </div>
         <faded-scroll
             class="sample-heatmap__cells"
@@ -102,6 +106,7 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 .sample-heatmap {
     --row: 32px;
     --space: 2px;
+    --lines: 1;
     display: flex;
     align-items: flex-end;
     padding: 12px 0 12px 16px;
@@ -116,14 +121,26 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     padding: 0 10px var(--space) 0;
 }
 
-.sample-heatmap__names > * {
-    overflow: hidden;
+/* The image has room for whole names. */
+.is-whole-figure .sample-heatmap__names {
+    max-width: none;
+}
+
+.sample-heatmap__name {
+    display: flex;
+    align-items: center;
     height: var(--row);
+}
+
+.sample-heatmap__name > * {
+    display: -webkit-box;
+    overflow: hidden;
     font-size: 13px;
     font-weight: 500;
-    line-height: var(--row);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--lines);
 }
 
 .sample-heatmap__cells {
@@ -162,6 +179,7 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     height: var(--row);
     padding: 0 6px;
     border-radius: 3px;
+    line-height: 1;
     text-align: center;
     color: var(--ui-on-data);
 }
@@ -190,13 +208,7 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 @container (max-width: 520px) {
     .sample-heatmap {
         --row: 32px;
-    }
-
-    .sample-heatmap__names > * {
-        align-content: center;
-        overflow-wrap: anywhere;
-        line-height: 15px;
-        white-space: normal;
+        --lines: 2;
     }
 
     .sample-heatmap thead :deep(.sample-name__text) {
