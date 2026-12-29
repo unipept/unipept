@@ -26,11 +26,14 @@
         <aside
             id="api-panel"
             ref="panel"
-            tabindex="-1"
             :class="['api-reference__panel', { 'api-reference__panel--open': open }]"
             aria-label="Request and response"
         >
-            <faded-scroll class="api-reference__scroll vp-doc">
+            <faded-scroll
+                ref="scroll"
+                tabindex="-1"
+                class="api-reference__scroll vp-doc"
+            >
                 <button
                     type="button"
                     class="api-reference__close"
@@ -61,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, watch } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import ApiFieldList from "./ApiFieldList.vue";
 import DocsPageHeader from "./DocsPageHeader.vue";
@@ -86,10 +89,11 @@ const docs = computed(() => route.meta.docs);
 const parameterNames = computed(() => props.api.parameters.map(p => p.name));
 
 const { open, close, element: panel } = useRequestPanel();
+const scroll = useTemplateRef<{ $el: HTMLElement }>("scroll");
 watch(open, async isOpen => {
     if (isOpen) {
         await nextTick();
-        panel.value?.focus({ preventScroll: true });
+        scroll.value?.$el.focus({ preventScroll: true });
     }
 });
 </script>
@@ -141,7 +145,7 @@ watch(open, async isOpen => {
     padding: 4px;
 }
 
-.api-reference__panel:focus {
+.api-reference__scroll:focus {
     outline: none;
 }
 

@@ -31,6 +31,7 @@
 
             <div v-else-if="projects.length > 0">
                 <v-virtual-scroll
+                    ref="list"
                     :items="visibleProjects"
                     :height="height - headerHeight - footerHeight"
                 >
@@ -192,6 +193,7 @@
 <script setup lang="ts">
 import {ref, computed, useTemplateRef} from 'vue'
 import {useElementBounding} from "@vueuse/core";
+import useScrollFade from "@/composables/useScrollFade";
 import {formatNumber} from "@/logic/utils/Formatting";
 import UploadProjectButton from "@/components/analysis/multi/UploadProjectButton.vue";
 
@@ -210,6 +212,8 @@ const emits = defineEmits<{
 }>();
 
 const header = useTemplateRef('header');
+const list = useTemplateRef<{ $el: HTMLElement }>("list");
+useScrollFade(() => list.value?.$el);
 const footer = useTemplateRef('footer');
 const { height: headerHeight } = useElementBounding(header);
 const { height: footerHeight } = useElementBounding(footer);

@@ -123,7 +123,7 @@ test.describe('API reference', () => {
     });
 
     test('scrolls a large response on its own, so the rest of the panel stays in view', async ({page}) => {
-        await mockApi(page, Array.from({length: 60}, (_, i) => ({peptide: `P${i}`, taxon_id: i})));
+        await mockApi(page, Array.from({length: 4}, (_, i) => ({peptide: `P${i}`, taxon_id: i})));
         await page.setViewportSize({width: 1600, height: 700});
         await page.goto('/apidocs/pept2lca');
         await page.getByRole('button', {name: 'Expand all'}).click();
@@ -138,6 +138,13 @@ test.describe('API reference', () => {
         expect(sizes.panel).toBe(0);
         expect(sizes.request, 'the request keeps its height').toBe(0);
         expect(sizes.body).toBeGreaterThan(0);
+
+        const body = page.locator('.api-response__body');
+        await expect(body).toHaveAttribute('data-fade', 'bottom');
+        await page.getByRole('button', {name: 'Collapse all'}).click();
+        await expect(body).toHaveAttribute('data-fade', '');
+        await page.getByRole('button', {name: 'Expand all'}).click();
+        await expect(body).toHaveAttribute('data-fade', 'bottom');
     });
 
     test('shows the error of a failed request', async ({page}) => {

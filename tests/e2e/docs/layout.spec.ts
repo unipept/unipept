@@ -45,7 +45,7 @@ test.describe('Documentation layout', () => {
         await expect(panel).toBeHidden();
         await button.click();
         await expect(panel).toBeVisible();
-        await expect(panel).toBeFocused();
+        await expect(panel.locator('.api-reference__scroll')).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(panel).toBeHidden();
         await expect(button).toBeFocused();
@@ -59,6 +59,10 @@ test.describe('Documentation layout', () => {
         await expect(menu).toBeHidden();
         await button.click();
         await expect(menu).toBeVisible();
+        await page.setViewportSize({width: 800, height: 400});
+        await page.keyboard.press('PageDown');
+        await expect.poll(() => menu.locator('.docs-layout__menu-scroll').evaluate(element => element.scrollTop),
+            'the keys scroll the drawer').toBeGreaterThan(0);
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
         await expect(button).toBeFocused();

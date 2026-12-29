@@ -358,22 +358,26 @@ button.ui-link {
     }
 }
 
+/* Not inherited, so that a fade that comes or goes does not restyle everything in the box, such as a large table. */
+@property --ui-fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-right { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-from-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-from-left { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-head { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ui-fade-side { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
 /*
  * A box that scrolls without a scrollbar. FadedScroll and useScrollFade set data-fade to the edges that fade out, and the
  * size of a head and a first column that stay in view: --ui-fade-head and --ui-fade-side.
  */
 [data-fade] {
     --ui-fade-size: 32px;
-    --ui-fade-top: 0px;
-    --ui-fade-right: 0px;
-    --ui-fade-bottom: 0px;
-    --ui-fade-left: 0px;
-    --ui-fade-from-top: 0px;
-    --ui-fade-from-left: 0px;
     overflow: auto;
     /* An item that gets the focus does not stop below a fade. */
-    scroll-padding: calc(var(--ui-fade-head, 0px) + var(--ui-fade-size)) var(--ui-fade-size) var(--ui-fade-size)
-        calc(var(--ui-fade-side, 0px) + var(--ui-fade-size));
+    scroll-padding: calc(var(--ui-fade-head) + var(--ui-fade-size)) var(--ui-fade-size) var(--ui-fade-size)
+        calc(var(--ui-fade-side) + var(--ui-fade-size));
     scrollbar-width: none;
     mask-image:
         linear-gradient(
@@ -401,7 +405,7 @@ button.ui-link {
 
 [data-fade~="top"] {
     --ui-fade-top: var(--ui-fade-size);
-    --ui-fade-from-top: var(--ui-fade-head, 0px);
+    --ui-fade-from-top: var(--ui-fade-head);
 }
 
 [data-fade~="right"] {
@@ -414,7 +418,7 @@ button.ui-link {
 
 [data-fade~="left"] {
     --ui-fade-left: var(--ui-fade-size);
-    --ui-fade-from-left: var(--ui-fade-side, 0px);
+    --ui-fade-from-left: var(--ui-fade-side);
 }
 
 /*

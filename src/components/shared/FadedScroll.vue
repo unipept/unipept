@@ -40,7 +40,9 @@ onUpdated(follow);
 </script>
 
 <style scoped>
+/* Without the fades, because they would cover the ring too. */
 .faded-scroll:focus-visible {
+    mask-image: none;
     outline: 2px solid var(--ui-action);
     outline-offset: -2px;
 }

@@ -9,12 +9,14 @@
     >
         <aside
             id="docs-menu"
-            ref="menu"
-            tabindex="-1"
             class="docs-layout__menu ui-sticky-column"
             @click="closeMenuOnLink"
         >
-            <faded-scroll class="docs-layout__menu-scroll">
+            <faded-scroll
+                ref="menu"
+                tabindex="-1"
+                class="docs-layout__menu-scroll"
+            >
                 <docs-section-switcher
                     class="docs-layout__section"
                     :section="docs.section"
@@ -148,7 +150,7 @@ const editBase = "https://github.com/unipept/unipept/edit/main/src/content/docs/
 
 const route = useRoute();
 const content = ref<HTMLElement>();
-const menu = ref<HTMLElement>();
+const menu = ref<{ $el: HTMLElement }>();
 const menuButton = ref<HTMLButtonElement>();
 const requestButton = ref<HTMLButtonElement>();
 
@@ -178,13 +180,13 @@ async function toggleMenu() {
     menuOpen.value = !menuOpen.value;
     if (menuOpen.value) {
         await nextTick();
-        menu.value?.focus();
+        menu.value?.$el.focus();
     }
 }
 
 /** Closes the menu drawer. With `restoreFocus`, the focus goes back to the Menu button if it was in the drawer. */
 function closeMenu(restoreFocus = false) {
-    if (restoreFocus && menuOpen.value && menu.value?.contains(document.activeElement)) {
+    if (restoreFocus && menuOpen.value && menu.value?.$el.contains(document.activeElement)) {
         menuButton.value?.focus();
     }
     menuOpen.value = false;
@@ -249,7 +251,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     flex-direction: column;
 }
 
-.docs-layout__menu:focus {
+.docs-layout__menu-scroll:focus {
     outline: none;
 }
 
