@@ -32,13 +32,16 @@ export async function patiently<T>(request: (signal: AbortSignal) => Promise<T>)
     return inTime(request);
 }
 
-async function inTime<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+/** Sends a request once, and fails when there is no answer in time. Also when the request ignores the signal. */
+export async function inTime<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
+    const tooLate = new Promise<never>((_, reject) =>
+        controller.signal.addEventListener("abort", () => reject(controller.signal.reason)));
     const timer = setTimeout(
         () => controller.abort(new Error(`The server did not answer within ${TIME_LIMIT / 1000} seconds`)), TIME_LIMIT
     );
     try {
-        return await request(controller.signal);
+        return await Promise.race([request(controller.signal), tooLate]);
     } finally {
         clearTimeout(timer);
     }
