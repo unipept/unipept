@@ -287,13 +287,8 @@ const configureIcicle = computed(() => {
         const textOfGroup = settings.getTooltipText;
         settings.minNodeSize = 20;
         settings.formatCount = shareText;
-        settings.getLabel = ({ name }) => name === UNNAMED ? "" : name;
-        settings.getSecondaryLabel = ({ name, count, extra }, { kind }) => {
-            if (name === UNNAMED) {
-                return "";
-            }
-            return kind === "node" ? sharesOf(extra) : shareText(count);
-        };
+        settings.getSecondaryLabel = ({ name, count, extra }, { kind }) =>
+            kind === "node" && name !== UNNAMED ? sharesOf(extra) : shareText(count);
         settings.getTooltipText = (node, info) => info.kind === "node" && !info.expandedGroup
             ? tooltipText(node)
             : textOfGroup.call(settings, node, { ...info, grouped: info.grouped.filter(({ name }) => name !== UNNAMED) });

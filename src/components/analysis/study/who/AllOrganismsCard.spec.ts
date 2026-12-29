@@ -66,6 +66,17 @@ describe("AllOrganismsCard", () => {
         expect(chosen(page).exists()).toBe(false);
     });
 
+    it("leaves a place without a colour for what has no known name", async () => {
+        const { page } = await mountComponent(AllOrganismsCard, {
+            tree: node(1, "All organisms", "root", [1, 1], undefined, [node(2, "Bacteria", "domain", [1, 1], 0, [
+                node(10, "Bacillota", "phylum", [0.7, 0.5], 1)
+            ])])
+        });
+
+        expect(cell(page, "No known name").attributes("aria-label")).toBe("No known name, 40%");
+        expect(color(page, "No known name")).toBe("none");
+    });
+
     it("shows the name of a group in the tooltip as it is, also when it looks like HTML", async () => {
         useProjectAnalysisStore().groups[1].updateName("<img src=x>");
         // happy-dom has no popovers
