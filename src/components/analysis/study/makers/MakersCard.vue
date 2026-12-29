@@ -2,7 +2,7 @@
     <report-card
         id="makers"
         title="Pathways"
-        result="The larger the disc, the more protein. Compare the discs within one row"
+        :result="`${clear.length > 0 ? 'The largest change first. ' : ''}The larger the disc, the more protein in that row`"
         :view="view"
     >
         <template #actions="{ compact }">
@@ -261,7 +261,7 @@ import useStudyStore from "@/store/StudyStore";
 
 /** For every pathway how much of it each species or family makes, in both groups. */
 const props = defineProps<{
-    /** All pathways, the largest one first. */
+    /** All pathways, those that change clearly first. */
     pathways: ShownPathway[];
     /** The pathways that change clearly. */
     clear: ShownPathway[];
@@ -281,11 +281,11 @@ defineSlots<{
 
 const study = useStudyStore();
 
-type Rows = "clear" | "largest";
+type Rows = "clear" | "all";
 const ROWS: { value: Rows, title: string }[] = [
-    { value: "clear", title: "Clear changes" }, { value: "largest", title: "Largest pathways" }
+    { value: "clear", title: "Clear changes" }, { value: "all", title: "All pathways" }
 ];
-const rows = ref<Rows>(props.clear.length > 0 ? "clear" : "largest");
+const rows = ref<Rows>(props.clear.length > 0 ? "clear" : "all");
 const all = computed(() => rows.value === "clear" ? props.clear : props.pathways);
 
 const KINDS: { value: MicrobeKind, title: string }[] = [
@@ -310,7 +310,9 @@ const ROWS_ON_PAGE = 8;
 
 /** One search for both sides of the table: it leaves out the pathways or the microbes, when some of them match. */
 const search = ref("");
-const canSearch = computed(() => microbes.value.length > MAX_COLUMNS || all.value.length > ROWS_ON_PAGE);
+/** Also when the chosen rows or columns are few: it does not come and go. */
+const canSearch = computed(() =>
+    Math.max(props.species.length, props.families.length) > MAX_COLUMNS || props.pathways.length > ROWS_ON_PAGE);
 const searchTitle = computed(() => `Find a pathway or ${kind.value}`);
 const query = computed(() => canSearch.value ? search.value : "");
 const matching = computed(() => ({

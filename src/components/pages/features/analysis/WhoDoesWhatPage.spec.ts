@@ -83,7 +83,7 @@ describe("WhoDoesWhatPage", () => {
     it("shows the largest pathways, and the families", async () => {
         const page = await openReport(WhoDoesWhatPage, study());
 
-        await click(page, "Largest pathways");
+        await click(page, "All pathways");
         await click(page, "Families");
         await vi.waitFor(() => expect(columns(page)[1]).toBe("Lachnospiraceae67% → 46%"));
         expect(columns(page)[2]).toBe("Oscillospiraceae33% → 54%");
@@ -145,6 +145,12 @@ describe("WhoDoesWhatPage", () => {
         await toggleDetails(page, "Faecalibacterium prausnitzii");
         expect(listed(page).map(row => row.replace(/ [\d.]+%.*/, "")))
             .toEqual(["Sugar for later", "Vitamins", "More vitamins", "Energy from food"]);
+
+        // The largest pathway does not change clearly
+        await toggleDetails(page, "Faecalibacterium prausnitzii");
+        await click(page, "All pathways");
+        await vi.waitFor(() => expect(rows(page).map(([pathway]) => pathway))
+            .toEqual(["Sugar for later", "Vitamins", "More vitamins", "Energy from food"]));
     });
 
     it("shows the largest pathways when none of them changes clearly", async () => {
