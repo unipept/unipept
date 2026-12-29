@@ -91,4 +91,18 @@ test.describe('Documentation layout', () => {
         await menu.evaluate(element => element.scrollTop = element.scrollHeight);
         await expect(menu).toHaveAttribute('data-fade', 'top');
     });
+
+    test('fades the edges of code that is wider than the page, also on the next page', async ({page}) => {
+        await open(page, 400, '/umgap/filter');
+        const code = page.locator('.vp-doc pre').first();
+
+        await expect(code).toHaveAttribute('data-fade', 'right');
+        await code.evaluate(element => element.scrollLeft = element.scrollWidth);
+        await expect(code).toHaveAttribute('data-fade', 'left');
+
+        await page.getByRole('button', {name: 'Menu'}).click();
+        await page.getByRole('link', {name: 'umgap translate'}).click();
+        await expect(page).toHaveURL(/translate$/);
+        await expect(page.locator('.vp-doc pre').first()).toHaveAttribute('data-fade', /right/);
+    });
 });
