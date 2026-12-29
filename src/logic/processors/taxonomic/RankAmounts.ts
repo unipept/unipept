@@ -5,8 +5,11 @@ import { atRank } from "@/logic/ontology/taxonomic/TaxonRanks";
 /** The ranks next to species and family, from low to high. */
 export const OTHER_RANKS = ["genus", "order", "class", "phylum"] as const;
 export type OtherRank = typeof OTHER_RANKS[number];
+/** The ranks at which the pages can show the microbes, from low to high. */
+export const TAXON_RANKS = ["species", "genus", "family", "order", "class", "phylum"] as const;
+export type TaxonRank = typeof TAXON_RANKS[number];
 /** All ranks for which there are amounts. */
-export type AmountRank = "species" | "family" | OtherRank | "domain";
+export type AmountRank = TaxonRank | "domain";
 /** The amounts of every taxon, per rank. */
 export type RankAmounts = Record<OtherRank | "domain", Map<NcbiId, Float64Array>>;
 

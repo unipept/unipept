@@ -1,12 +1,10 @@
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
-import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 
-/** A rank at which the pages can show the microbes. */
-export type TaxonRank = "species" | "family" | OtherRank;
-
-/** The names of the ranks, from low to high. */
+/** The names of the ranks. */
 export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
     species: { one: "species", many: "species" },
     genus: { one: "genus", many: "genera" },
@@ -15,6 +13,15 @@ export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
     class: { one: "class", many: "classes" },
     phylum: { one: "phylum", many: "phyla" }
 };
+/** The name of a rank with a capital. */
+export const rankTitle = (rank: TaxonRank): string => RANK_NAMES[rank].one.replace(/^./, first => first.toUpperCase());
+/** The choices of a control for the rank. */
+export const RANK_ITEMS = TAXON_RANKS.map(value => ({ value, title: rankTitle(value) }));
+
+/** The text for a rank at which no microbe is known. */
+export const noTaxaText = (rank: TaxonRank): string => rank === "species"
+    ? "No microbe has enough peptides of its own to tell its species. Choose a higher rank."
+    : `We do not know the ${RANK_NAMES[rank].one} of any microbe.`;
 
 /** A species, or a taxon of another rank, with all that the pages tell about it. */
 export interface ShownTaxon extends TaxonPart {
