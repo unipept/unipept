@@ -19,16 +19,19 @@
             >
                 <th scope="row">
                     <span class="share-list__name">
-                        <span
+                        <color-mark
                             v-if="color"
-                            class="share-list__color"
-                            :style="{ background: color }"
+                            :color="color"
+                            small
                         />
                         <change-mark
                             v-if="change?.isClear"
                             :more="change.change > 0"
                         />
-                        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+                        <taxon-name
+                            :name="name"
+                            :is-species="isSpecies"
+                        />
                     </span>
                     <span
                         v-if="note"
@@ -56,6 +59,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import { usePage } from "@/composables/useShownRows";
 import { shareText } from "@/logic/processors/study/ChangeWords";
@@ -129,13 +134,6 @@ const groups = computed(() => [study.firstGroup!.name, study.secondGroup!.name])
     display: flex;
     align-items: baseline;
     gap: 7px;
-}
-
-.share-list__color {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
 }
 
 .share-list__note {

@@ -306,7 +306,7 @@ describe("WhatChangedPage", () => {
             await type(page, "Find a change by a function, family or species", query);
 
             expect(changes(page)).toHaveLength(count);
-            expect(page.find(".changes-card__none").exists()).toBe(count === 0);
+            expect(card(page, "changes").find(".card-message").exists()).toBe(count === 0);
         });
     });
 
@@ -316,7 +316,7 @@ describe("WhatChangedPage", () => {
         await choose(page, "Less");
 
         expect(changes(page)).toEqual([]);
-        expect(page.get(".changes-card__none").text()).toBe("No function goes down clearly.");
+        expect(card(page, "changes").get(".card-message").text()).toBe("No function goes down clearly.");
     });
 
     it("saves every name of every change, with a number for the names of the same proteins", async () => {
@@ -470,7 +470,7 @@ describe("WhatChangedPage", () => {
 
             await choose(card(page, "functions"), "Less");
             await type(page, "Find an enzyme by its name or number", "1.1.1.1");
-            expect(text(card(page, "functions").get(".functions-card__message")))
+            expect(text(card(page, "functions").get(".card-message")))
                 .toBe("No enzyme that goes down clearly matches “1.1.1.1”.");
         });
 
@@ -478,7 +478,7 @@ describe("WhatChangedPage", () => {
             const page = await openReport(studyOf(steady(), up(), peptides(60, LACHNO, [HALLII], Array(6).fill(500))));
 
             await choose(card(page, "functions"), "Less");
-            expect(text(card(page, "functions").get(".functions-card__message"))).toBe("No enzyme goes down clearly.");
+            expect(text(card(page, "functions").get(".card-message"))).toBe("No enzyme goes down clearly.");
         });
 
         it("tells when the peptides of a family go another way than their sum", async () => {
@@ -520,7 +520,7 @@ describe("WhatChangedPage", () => {
             }
             await find("2.7.1.11");
             expect(functions(page)).toEqual([]);
-            expect(text(page.get(".functions-card__message")))
+            expect(text(card(page, "functions").get(".card-message")))
                 .toBe("No enzyme in the microbes of these samples matches “2.7.1.11”.");
         });
 
