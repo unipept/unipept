@@ -433,11 +433,32 @@ describe("WhatChangedPage", () => {
             ]);
             await toggleDetails(page, "9.9.9.2");
             expect(details(page)[0]).toMatch(/Can it be chance\?Probably not: it is a clear change.*Corrected for 3 enzymes/);
-            expect(details(page)[0]).toContain("We test whether it changes more than 1.2 times.");
+            expect(details(page)[0]).toContain("The test is whether it changes more than 1.2 times.");
 
             // A family disappears, so the others are a larger part
             await choose(page, "More");
             expect(functions(page).map(([name]) => name)).toEqual(["1.1.1.1"]);
+        });
+
+        it("does not call a small but steady change chance", async () => {
+            const page = await openReport(studyOf(
+                peptides(6, LACHNO, [HALLII], [100, 100.5, 99.5, 115, 115.5, 114.5], "EC:1.1.1.1"),
+                peptides(60, LACHNO, [HALLII], Array(6).fill(500))
+            ));
+
+            await toggleDetails(page, "1.1.1.1");
+            expect(details(page)[0]).toMatch(/Can it be chance\?Perhaps: it may change 1\.2 times or less.*When it really changes 1\.2 times, chance gives this in/);
+        });
+
+        it("tells what it did not find in one direction", async () => {
+            const lower = Array.from({ length: 11 }, (_, i) =>
+                peptides(1, LACHNO, [HALLII], [900, 910, 890, 9, 10, 8], `EC:4.4.4.${i + 1}`));
+            const page = await openReport(studyOf(...lower, steady(), peptides(60, LACHNO, [HALLII], Array(6).fill(500))));
+
+            await choose(card(page, "functions"), "Less");
+            await type(page, "Find an enzyme by its name or number", "1.1.1.1");
+            expect(text(card(page, "functions").get(".functions-card__message")))
+                .toBe("No enzyme that goes down clearly matches “1.1.1.1”.");
         });
 
         it("says that nothing goes down", async () => {
