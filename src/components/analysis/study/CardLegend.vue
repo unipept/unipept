@@ -20,11 +20,14 @@
                 v-for="{ name, color, isSpecies } of colors"
                 :key="name"
             >
-                <span
-                    :class="['card-legend__color', { 'card-legend__color--empty': !color }]"
-                    :style="{ background: color }"
+                <color-mark
+                    :color="color"
+                    :class="{ 'card-legend__empty': !color }"
                 />
-                <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+                <taxon-name
+                    :name="name"
+                    :is-species="isSpecies"
+                />
             </li>
         </legend-group>
         <legend-group
@@ -41,8 +44,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
 import GroupMark from "@/components/analysis/study/GroupMark.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import useStudyStore from "@/store/StudyStore";
 
 /**
@@ -76,14 +81,7 @@ const names = computed(() => [
     padding: 12px 16px 6px;
 }
 
-.card-legend__color {
-    flex: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-}
-
-.card-legend__color--empty {
+.card-legend__empty {
     border: 1px solid var(--ui-border-strong);
 }
 

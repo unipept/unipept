@@ -19,12 +19,7 @@
                 nothing is tested. Leave these samples out to compare the microbes of the others.
             </p>
         </ui-callout>
-        <p
-            v-if="taxa.isLoading.value"
-            role="status"
-        >
-            Looking up the names…
-        </p>
+        <names-loading v-if="taxa.isLoading.value" />
         <ui-callout
             v-else-if="!areNamesKnown"
             type="warning"
@@ -73,6 +68,7 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed, nextTick, ref } from "vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import AllOrganismsCard from "@/components/analysis/study/who/AllOrganismsCard.vue";
