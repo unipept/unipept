@@ -6,6 +6,13 @@
         :view="view"
     >
         <template #actions="{ compact }">
+            <control-select
+                key="rank"
+                v-model="rank"
+                :items="RANK_ITEMS"
+                :width="136"
+                aria-label="Rank"
+            />
             <control-segments
                 v-if="clear.length > 0"
                 key="rows"
@@ -13,14 +20,6 @@
                 :items="ROWS"
                 :collapsed="compact"
                 aria-label="Pathways in the table"
-            />
-            <control-segments
-                v-if="species.length > 0"
-                key="kind"
-                v-model="kind"
-                :items="KINDS"
-                :collapsed="compact"
-                aria-label="Microbes in the table"
             />
             <control-filter-field
                 v-if="canSearch"
@@ -33,17 +32,32 @@
                 v-if="!isEmpty"
                 key="download"
                 :figure="() => figure"
-                :name="`pathways_${kind}`"
+                :name="`pathways_${rank}`"
             />
             <table-download
                 v-if="!isEmpty"
                 key="table"
-                :table="() => makersTable(all, nameOf, study)"
-                name="pathways"
+                :table="() => makersTable(all, taxa, study)"
+                :name="`pathways_${rank}`"
             />
         </template>
 
-        <div ref="figure">
+        <v-progress-linear
+            v-if="isLoading"
+            indeterminate
+            color="primary"
+            aria-label="Looking up the names"
+        />
+        <p
+            v-else-if="taxa.length === 0"
+            class="makers-card__none"
+        >
+            {{ noTaxaText(rank) }}
+        </p>
+        <div
+            v-else
+            ref="figure"
+        >
             <card-legend>
                 <legend-group
                     v-for="{ title, items } of legend"
@@ -69,7 +83,7 @@
                 v-if="isEmpty"
                 class="makers-card__none"
             >
-                No pathway or {{ kind }} matches “{{ search }}”.
+                No pathway or {{ RANK_NAMES[rank].one }} matches “{{ search }}”.
             </p>
             <study-table
                 v-if="!isEmpty"
@@ -92,7 +106,7 @@
                             class="makers-card__microbe"
                         >
                             <component
-                                :is="kind === 'species' ? 'em' : 'span'"
+                                :is="rank === 'species' ? 'em' : 'span'"
                                 class="makers-card__name"
                                 :title="isPage ? `${name}: ${averages.map(shareText).join(' → ')} of all microbes` : undefined"
                             >
@@ -181,7 +195,6 @@
                         <slot
                             name="pathway"
                             :pathway="pathway"
-                            :kind="kind"
                         />
                     </template>
                 </details-row>
@@ -219,7 +232,7 @@
                 class="makers-card__microbe-pager"
                 :total="foundMicrobes.length"
                 :size="size"
-                :rows="kind === 'species' ? 'species' : 'families'"
+                :rows="RANK_NAMES[rank].many"
             />
         </div>
 
@@ -227,8 +240,8 @@
             v-if="!isEmpty && isPage"
             #footer
         >
-            The {{ kind === "species" ? "species" : "families" }} that make most of these pathways come first. The discs have
-            the same scale on every page.
+            The {{ RANK_NAMES[rank].many }} that make most of these pathways come first. The discs have the same scale on
+            every page.
         </template>
     </report-card>
 </template>
@@ -243,40 +256,44 @@ import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
 import { mainMakers, makerRows, partText, REST } from "@/components/analysis/study/makers/ShownPathway";
-import type { MicrobeKind, RowPart, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import type { RowPart, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
-import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import { noTaxaText, RANK_ITEMS, RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { makersTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
 import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
+import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import { usePage } from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { otherPathwaysText, shareText, shortName } from "@/logic/processors/study/ChangeWords";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import { matchesFilter } from "@/logic/utils/SinglePeptideReport";
 import useStudyStore from "@/store/StudyStore";
 
-/** For every pathway how much of it each species or family makes, in both groups. */
+/** For every pathway how much of it each microbe makes, in both groups. The user chooses the rank of the microbes. */
 const props = defineProps<{
     /** All pathways, those that change clearly first. */
     pathways: ShownPathway[];
     /** The pathways that change clearly. */
     clear: ShownPathway[];
-    /** The largest one first. */
-    species: ShownSpecies[];
-    families: ShownFamily[];
-    /** The name of a species or family. */
-    nameOf: (id: NcbiId) => string;
+    /** The microbes at the chosen rank, the largest one first. */
+    taxa: ShownTaxon[];
+    /** The number of microbes at the rank with the most of them. */
+    mostTaxa: number;
+    /** Whether their names are being looked up. */
+    isLoading: boolean;
 }>();
 
 defineSlots<{
     /** The details of a pathway, below its row. */
-    pathway: (props: { pathway: ShownPathway, kind: MicrobeKind }) => unknown;
-    /** The details of a species or family, below its name. */
-    microbe: (props: { microbe: ShownSpecies | ShownFamily }) => unknown;
+    pathway: (props: { pathway: ShownPathway }) => unknown;
+    /** The details of a microbe, below its name. */
+    microbe: (props: { microbe: ShownTaxon }) => unknown;
 }>();
 
 const study = useStudyStore();
@@ -288,15 +305,11 @@ const ROWS: { value: Rows, title: string }[] = [
 const rows = ref<Rows>(props.clear.length > 0 ? "clear" : "all");
 const all = computed(() => rows.value === "clear" ? props.clear : props.pathways);
 
-const KINDS: { value: MicrobeKind, title: string }[] = [
-    { value: "species", title: "Species" }, { value: "family", title: "Families" }
-];
-const kind = ref<MicrobeKind>(props.species.length > 0 ? "species" : "family");
-const microbes = computed(() => kind.value === "species" ? props.species : props.families);
+const rank = defineModel<TaxonRank>("rank", { required: true });
 
-/** The width of the other columns together, and of the column of a species or family, with its name level or upright. */
+/** The width of the other columns together, and of the column of a microbe, with its name level or upright. */
 const FIXED_WIDTH = 374, MICROBE_WIDTH = 92, NARROW_WIDTH = 38;
-/** The number of species or families in the table. The user can scroll to the last ones on a small screen. */
+/** The number of microbes in the table. The user can scroll to the last ones on a small screen. */
 const MIN_COLUMNS = 3, MAX_COLUMNS = 6, MIN_NARROW = 6, MAX_NARROW = 12;
 const figure = useTemplateRef("figure");
 const { width: room } = useElementSize(figure);
@@ -310,36 +323,35 @@ const ROWS_ON_PAGE = 8;
 
 /** One search for both sides of the table: it leaves out the pathways or the microbes, when some of them match. */
 const search = ref("");
-/** Also when the chosen rows or columns are few: it does not come and go. */
+/** Also when the chosen rows or the microbes of the chosen rank are few: it does not come and go. */
 const canSearch = computed(() =>
-    Math.max(props.species.length, props.families.length) > MAX_COLUMNS || props.pathways.length > ROWS_ON_PAGE);
-const searchTitle = computed(() => `Find a pathway or ${kind.value}`);
+    props.mostTaxa > MAX_COLUMNS || props.pathways.length > ROWS_ON_PAGE);
+const searchTitle = computed(() => `Find a pathway or ${RANK_NAMES[rank.value].one}`);
 const query = computed(() => canSearch.value ? search.value : "");
 const matching = computed(() => ({
     pathways: all.value.filter(({ name, otherNames }) => matchesFilter([name, ...otherNames], query.value)),
-    microbes: microbes.value.filter(({ name }) => matchesFilter([name, shortName(name)], query.value))
+    microbes: props.taxa.filter(({ name }) => matchesFilter([name, shortName(name)], query.value))
 }));
 const isEmpty = computed(() => matching.value.pathways.length === 0 && matching.value.microbes.length === 0);
 const foundPathways = computed(() => matching.value.pathways.length > 0 ? matching.value.pathways : all.value);
 const isMicrobeSearch = computed(() => query.value !== "" && matching.value.microbes.length > 0);
-const candidates = computed((): (ShownSpecies | ShownFamily)[] =>
-    isMicrobeSearch.value ? matching.value.microbes : microbes.value);
+const candidates = computed(() => isMicrobeSearch.value ? matching.value.microbes : props.taxa);
 /** With too many for one table, they have narrow columns and pages. */
 const isPage = computed(() => candidates.value.length > fitting(MICROBE_WIDTH, MIN_COLUMNS, MAX_COLUMNS));
 const foundMicrobes = computed(() => isPage.value && !isMicrobeSearch.value
-    ? mainMakers(foundPathways.value, kind.value, candidates.value)
+    ? mainMakers(foundPathways.value, rank.value, candidates.value)
     : candidates.value);
 const size = computed(() => isPage.value ? fitting(NARROW_WIDTH, MIN_NARROW, MAX_NARROW) : MAX_COLUMNS);
 const { page: pathwayPage, shown } = usePage(foundPathways, () => ROWS_ON_PAGE);
 const { page, shown: columns } = usePage(foundMicrobes, () => size.value);
 
-const view = computed(() => `${rows.value} ${kind.value}`);
+const view = computed(() => `${rows.value} ${rank.value}`);
 
-const table = computed(() => makerRows(shown.value, kind.value, columns.value, isPage.value));
+const table = computed(() => makerRows(shown.value, rank.value, columns.value, isPage.value));
 /** The number of columns: the name, the microbes, the rest and the sum. */
 const width = computed(() => columns.value.length + (table.value.hasRest ? 3 : 2));
 
-/** The pathway, or the species or family, with its details open. */
+/** The pathway or the microbe with its details open. */
 const opened = ref<string | NcbiId>();
 const openedMicrobe = computed(() => columns.value.find(({ id }) => id === opened.value));
 

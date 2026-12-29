@@ -113,7 +113,7 @@ describe("compareStudy", () => {
 
         expect(new Set(annotations.KEGG.map(({ annotation }) => annotation))).toEqual(new Set(["KEGG:map1"]));
         expect(ofAllMicrobes.tested).toBe(1);
-        expect(makers.pathways.map(({ key }) => key)).toEqual(["KEGG:map1"]);
+        expect(makers!.pathways.map(({ key }) => key)).toEqual(["KEGG:map1"]);
     });
 
     it("has no pathways when a sample has no microbes", () => {
@@ -123,7 +123,7 @@ describe("compareStudy", () => {
         const { pathways, makers } = compareStudy({ study: { ...study, peptides }, first: [0, 1, 2], second: [3, 4, 5] });
 
         expect(pathways).toEqual({ tested: 0, reasons: [] });
-        expect(makers).toEqual({ pathways: [], species: [], families: [] });
+        expect(makers).toBeUndefined();
     });
 
     it("does not test the annotations of animals and plants", () => {

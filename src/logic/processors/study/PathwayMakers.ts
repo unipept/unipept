@@ -1,9 +1,12 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
+import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Microbe, MicrobePathways } from "./MicrobePathways";
 import type { PathwayReason } from "./PathwayReasons";
 import { addUp } from "./SampleRows";
+import type { Study } from "./StudyAnalysis";
 import type { SampleShares } from "./StudyParts";
 
 /** The result of the test. Not there for something that is rare in both groups. */
@@ -15,7 +18,7 @@ export interface PathwayShare extends SampleShares {
     change?: Change;
 }
 
-/** The part of a pathway that one species or family makes, as a share of the protein of all microbes. */
+/** The part of a pathway that one microbe makes: a species, or a taxon of another rank. It is a share of all microbes. */
 export interface PathwayMaker {
     microbe: NcbiId;
     pathway: string;
@@ -27,23 +30,30 @@ export interface PathwayMaker {
 export interface PathwayMakers {
     /** The largest one first. */
     pathways: PathwayShare[];
-    species: PathwayMaker[];
-    /** Also with the peptides of which only the family is known. */
-    families: PathwayMaker[];
+    /** A higher rank also has the peptides of which no lower taxon is known. */
+    perRank: Record<TaxonRank, PathwayMaker[]>;
 }
 
-/** Which species and families make every pathway. All species are tested together, and so are all families. */
+/** Who makes every pathway. All taxa of a rank are tested together. */
 export function pathwayMakers(
-    { peptides, comparison, sharesOf, perPathway, changes, microbesOf, microbeOf }: MicrobePathways
+    { peptides, comparison, sharesOf, perPathway, changes, microbesOf, microbeOf }: MicrobePathways,
+    higherTaxa: Study["higherTaxa"]
 ): PathwayMakers {
-    const parts = [...perPathway].flatMap(([pathway, { places }]) =>
-        [...microbesOf(places.map(place => peptides[place]))].map(([key, amounts]) =>
-            ({ pathway, amounts, ...microbeOf(key) })));
-    const makersOf = (kind: "species" | "family"): PathwayMaker[] => {
+    const parts = [...perPathway].flatMap(([pathway, { places }]) => {
+        const own = places.map(place => peptides[place]);
+        const named = own.filter(({ species }) => species.length > 0);
+        const unnamed = own.filter(({ species }) => species.length === 0);
+        return [
+            ...[...microbesOf(named)].map(([species, amounts]) =>
+                ({ pathway, amounts, ...higherTaxa.get(species), ...microbeOf(species) })),
+            ...unnamed.map(({ family, higherTaxa, amounts }) => ({ pathway, amounts, ...higherTaxa, species: 0, family }))
+        ];
+    });
+    const makersOf = (rank: TaxonRank): PathwayMaker[] => {
         const makers = d3.flatRollup(
-            parts.filter(({ [kind]: id }) => id),
+            parts.filter(({ [rank]: id }) => id),
             all => addUp(all[0].amounts.length, all.map(({ amounts }) => amounts)),
-            ({ [kind]: id }) => id!,
+            ({ [rank]: id }) => id!,
             ({ pathway }) => pathway
         )
             .map(([microbe, pathway, amounts]) => ({ microbe, pathway, amounts, averages: sharesOf(amounts).averages }))
@@ -58,8 +68,7 @@ export function pathwayMakers(
         pathways: [...perPathway]
             .map(([key, { amounts }]) => ({ key, ...sharesOf(amounts), change: changeOf.get(key) }))
             .sort((a, b) => Math.max(...b.averages) - Math.max(...a.averages)),
-        species: makersOf("species"),
-        families: makersOf("family")
+        perRank: Object.fromEntries(TAXON_RANKS.map(rank => [rank, makersOf(rank)])) as PathwayMakers["perRank"]
     };
 }
 

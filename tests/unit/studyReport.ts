@@ -18,14 +18,15 @@ import FakeWorker from "./FakeWorker";
 import mountComponent, { type Page } from "./mountComponent";
 import { noOtherRanks } from "./noOtherRanks";
 
-export const PRAUSNITZII = 853, HALLII = 39488, HUMAN = 9606, OSCILLO = 216572, LACHNO = 186803, BACTEROIDACEAE = 815;
+export const PRAUSNITZII = 853, HALLII = 39488, HUMAN = 9606, OSCILLO = 216572, LACHNO = 186803, BACTEROIDACEAE = 815, EUBACTERIALES = 186802;
 const HOMINIDAE = 9604;
 const TAXA: Record<NcbiId, { name: string, family?: NcbiId }> = {
     [PRAUSNITZII]: { name: "Faecalibacterium prausnitzii", family: OSCILLO },
     [HALLII]: { name: "Anaerobutyricum hallii", family: LACHNO },
     [HUMAN]: { name: "Homo sapiens", family: HOMINIDAE },
     [OSCILLO]: { name: "Oscillospiraceae" }, [LACHNO]: { name: "Lachnospiraceae" },
-    [BACTEROIDACEAE]: { name: "Bacteroidaceae" }, [HOMINIDAE]: { name: "Hominidae" }
+    [BACTEROIDACEAE]: { name: "Bacteroidaceae" }, [HOMINIDAE]: { name: "Hominidae" },
+    [EUBACTERIALES]: { name: "Eubacteriales", family: 0 }
 };
 
 /** Lets the ontology store know the taxa above, other species of the first family and the names of these enzymes, without the network. */
@@ -68,7 +69,7 @@ export function studyOf(...all: StudyPeptide[][]): Study {
         nearMisses: new Map(),
         species: perTaxon(({ species }) => species[0]),
         families: perTaxon(({ family }) => family),
-        otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(),
+        otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), higherTaxa: new Map(), ownPeptides: new Map(),
         animalsAndPlants: new Set([HUMAN, HOMINIDAE]),
         totals: sumOf(rows),
         measured: sumOf(rows),
