@@ -247,7 +247,7 @@ describe("WhoIsTherePage", () => {
         expect([cells[0], cells[39]].map(cell => parseInt((cell.element as HTMLElement).style.getPropertyValue("--part"))))
             .toEqual([100, 51]);
 
-        const tooltips = () => animals.findAllComponents(VTooltip).map(tooltip => tooltip.props("text"));
+        const tooltips = () => page.findAllComponents(VTooltip).map(tooltip => tooltip.props("text"));
         await cells[39].trigger("mouseenter");
         expect(tooltips()).toContain("Homo sapiens in Ill 20: 3.2%");
         await cells[39].trigger("mouseleave");
