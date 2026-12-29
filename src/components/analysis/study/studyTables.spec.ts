@@ -59,9 +59,20 @@ describe("the tables of a study", () => {
         const enzyme = {
             annotation: "EC:1.1.1.1", name: "One", code: "Enzyme 1.1.1.1", verdict: "Too little to test", peptides: [], changes: [], ...shares
         };
+        const { "p-value": _, ...others } = UNTESTED;
+        const untested = { ...others, "p-value of more than 1.2 times": "" };
         expect(records(functionsTable([enzyme], names))).toEqual([{
-            Name: "One", Code: "Enzyme 1.1.1.1", Peptides: "0", ...OF_MICROBES, "Inside the families": "Too little to test", ...PER_SAMPLE
+            Name: "One", Code: "Enzyme 1.1.1.1", Peptides: "0", ...OF_MICROBES, ...untested, "Inside the families": "Too little to test", ...PER_SAMPLE
         }]);
+    });
+
+    it("has the test of a function in all microbes", () => {
+        const change = { change: 1, pValue: 0.01, correctedPValue: 0.02, isClear: true, share: 0.5 };
+        const pathway = {
+            annotation: "KEGG:map1", name: "One", code: "KEGG map1", verdict: "", peptides: [], change, changes: [], ...shares
+        };
+        expect(records(functionsTable([pathway], names))[0])
+            .toMatchObject({ "Change of the typical sample (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" });
     });
 
     it("has the changes of each family", () => {

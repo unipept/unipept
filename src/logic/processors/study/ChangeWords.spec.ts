@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, changesText, correctedFact, identityText, insideFamiliesText, partText, shareText, sizeText,
-    timesText, verdictText
+    chanceFacts, changedFunctionsText, changesText, correctedFact, identityText, insideFamiliesText, partText, shareText,
+    sizeText, timesText, verdictText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -70,6 +70,16 @@ describe("sizeText", () => {
     it("writes a logarithm as a number of times", () => {
         expect([1, -1, 0.01, -5].map(sizeText))
             .toEqual(["2 times more", "2 times less", "about the same", "more than 10 times less"]);
+    });
+});
+
+describe("changedFunctionsText", () => {
+    const functions = (clear: number) => [...Array(clear).fill({ change: { isClear: true } }), { change: { isClear: false } }, {}];
+
+    it.each([
+        [2, 1, "2 enzymes and 1 pathway"], [1, 0, "1 enzyme"], [0, 3, "3 pathways"], [0, 0, undefined]
+    ])("counts %i enzymes and %i pathways that change clearly", (enzymes, pathways, expected) => {
+        expect(changedFunctionsText({ EC: functions(enzymes), KEGG: functions(pathways) })).toBe(expected);
     });
 });
 
