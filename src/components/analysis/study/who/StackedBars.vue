@@ -1,6 +1,6 @@
 <template>
     <div
-        class="stacked-bars"
+        :class="['stacked-bars', { 'stacked-bars--thin': bars.length > MANY_BARS }]"
         :style="{ '--name': nameWidth }"
     >
         <card-legend
@@ -65,6 +65,8 @@ const props = defineProps<{
 
 const samples = useComparedSamples();
 
+/** With more bars than this they are thin, so that the list stays short. */
+const MANY_BARS = 12;
 /** A smaller part is too small to see. */
 const MIN_SHARE = 0.0005;
 const bars = computed(() => samples.value.map((sample, i) => ({
@@ -114,6 +116,21 @@ const hovered = ref<{ element: HTMLElement, text: string }>();
 .stacked-bars__bar > span {
     flex-basis: 0;
     min-width: 1px;
+}
+
+.stacked-bars--thin {
+    gap: 2px;
+}
+
+.stacked-bars--thin .stacked-bars__row {
+    min-height: 18px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.stacked-bars--thin .stacked-bars__bar {
+    height: 14px;
+    border-radius: 3px;
 }
 
 .stacked-bars .card-legend {
