@@ -62,7 +62,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(makers).toBeVisible();
     await pathway.click();
     await expect(makers).toBeHidden();
-    await page.getByRole('button', {name: 'Largest pathways', exact: true}).click();
+    await page.getByRole('button', {name: 'All pathways', exact: true}).click();
     await expect(page.getByRole('img', {name: /, (not )?clear$/}).first()).toBeVisible();
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
