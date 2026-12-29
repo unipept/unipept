@@ -293,6 +293,8 @@ describe("WhatChangedPage", () => {
 
             await choose(page, "Less");
             expect(changes(page)).toHaveLength(6);
+            // The list is short now, and the user can still search
+            expect(page.find("[aria-label='Find a change by a function, family or species']").exists()).toBe(true);
             expect(changes(page).every(([, size]) => size.includes("less"))).toBe(true);
             await choose(page, "More");
             expect(changes(page).every(([, size]) => size.includes("more"))).toBe(true);
@@ -412,11 +414,20 @@ describe("WhatChangedPage", () => {
             const page = await openReport(studyOf(steady(), disappearing(1), peptides(6, 1, [], [90, 90, 90, 1, 1, 1], "EC:9.9.9.1")));
 
             expect(functions(page).map(row => [row[0], row.at(-1)])).toEqual([
-                ["1.1.1.1", "Not clear in Lachnospiraceae"], ["sugar store enzyme", "Not compared"]
+                ["sugar store enzyme", "Not compared"], ["1.1.1.1", "Not clear in Lachnospiraceae"]
             ]);
             expect(answer(page)).toBe("No clear changes inside the families. "
                 + "But all microbes together have clearly more or less of 2 enzymes: see “All functions”.");
             expect(notCompared(page)[0]).toContain("What that does to all microbes together is in “All functions”.");
+        });
+
+        it("starts with the clear changes, also when others are larger", async () => {
+            const page = await openReport(studyOf(
+                peptides(6, LACHNO, [HALLII], Array(6).fill(500), "EC:1.1.1.1"), disappearing(1),
+                peptides(6, 1, [], [90, 90, 90, 1, 1, 1], "EC:9.9.9.1")
+            ));
+            expect(functions(page).map(row => [row[0], /(not )?clear$/.exec(row[2])![0]]))
+                .toEqual([["sugar store enzyme", "clear"], ["1.1.1.1", "not clear"]]);
         });
 
         it("shows what changes in all microbes together, the largest change first", async () => {
@@ -425,7 +436,9 @@ describe("WhatChangedPage", () => {
                 peptides(6, 1, [], [190, 190, 190, 1, 1, 1], "EC:9.9.9.2")
             ));
             const result = () => text(card(page, "functions").get(".report-card__result"));
-            expect(result()).toBe("In all microbes together, 3 enzymes change clearly");
+            expect(result()).toBe("In all microbes together, 3 enzymes change clearly. The largest change first");
+
+            expect(functions(page).map(([name]) => name)).toEqual(["9.9.9.2", "sugar store enzyme", "1.1.1.1"]);
 
             await choose(page, "Less");
             expect(functions(page).map(row => [row[0], row[2]])).toEqual([
