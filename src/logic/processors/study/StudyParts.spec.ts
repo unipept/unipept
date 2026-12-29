@@ -60,13 +60,12 @@ describe("studyParts", () => {
         expect(organisms.genus.map(({ id, first }) => [id, first])).toEqual([[216851, [0.3, 0.6]], [9605, [0.5, 0.2]]]);
     });
 
-    it("gives the share without a match, a species and a family", () => {
+    it("gives the share without a match or a species, and the families that are known", () => {
         const { unrecognised } = studyParts(study, [0, 1], [2]);
 
         expect(unrecognised).toMatchObject({
             match: { first: [0.5, 0], second: [0.2] },
-            species: { first: [20 / 60, 0], second: [0] },
-            family: { first: [10 / 60, 0], second: [0] }
+            species: { first: [20 / 60, 0], second: [0] }
         });
         // Not the family of a person
         expect(unrecognised.families.map(({ id, first }) => [id, first])).toEqual([[815, [10 / 60, 0]]]);
@@ -91,6 +90,25 @@ describe("restOf", () => {
     });
 });
 
+describe("namedParts", () => {
+    it("divides all measured peptides by how well we know them", () => {
+        const { first, second } = namedParts(studyParts(study, [0, 1], [2]));
+
+        // Half of the peptides has no match, and 60% of the other half is of microbes: 2/3, 1/6 and 1/6 of these
+        expect(NAMED_PARTS.map(part => first[0][part])).toEqual([0.2, 0.05, 0.05, 0.2, 0.5].map(share => expect.closeTo(share, 10)));
+        [...first, ...second].forEach(sample => expect(d3.sum(NAMED_PARTS, part => sample[part])).toBeCloseTo(1, 10));
+    });
+
+    it("does not need the family of a known species", () => {
+        const parts = studyParts({
+            ...study, families: new Map([...study.families].filter(([id]) => id !== 216572))
+        }, [0, 1], [2]);
+
+        expect(NAMED_PARTS.map(part => namedParts(parts).first[0][part]))
+            .toEqual([0.2, 0.05, 0.05, 0.2, 0.5].map(share => expect.closeTo(share, 10)));
+    });
+});
+
 describe("largestClearChanges", () => {
     const taxon = (id: number, first: number, second: number, isClear?: boolean) => ({
         id, first: [first], second: [second], averages: [first, second] as [number, number],
@@ -107,14 +125,6 @@ describe("largestClearChanges", () => {
 
     it("leaves out changes that are not clear or not tested", () => {
         expect(largestClearChanges([taxon(1, 0.1, 0.9, false), taxon(2, 0.9, 0.1)])).toEqual({});
-    });
-
-    it("divides all measured peptides by how well we know them", () => {
-        const { first, second } = namedParts(studyParts(study, [0, 1], [2]));
-
-        // Half of the peptides has no match, and 60% of the other half is of microbes: 2/3, 1/6 and 1/6 of these
-        expect(NAMED_PARTS.map(part => first[0][part])).toEqual([0.2, 0.05, 0.05, 0.2, 0.5].map(share => expect.closeTo(share, 10)));
-        [...first, ...second].forEach(sample => expect(d3.sum(NAMED_PARTS, part => sample[part])).toBeCloseTo(1, 10));
     });
 });
 
