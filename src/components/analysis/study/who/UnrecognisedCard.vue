@@ -50,7 +50,7 @@
             v-if="largest"
             #footer
         >
-            Most of the protein without a species, but with a known family, is of {{ nameOf(largest.id) }}
+            The largest part of the protein without a species, but with a known family, is of {{ nameOf(largest.id) }}
             ({{ largest.averages.map(shareText).join(" → ") }} of all microbes).
         </template>
     </report-card>

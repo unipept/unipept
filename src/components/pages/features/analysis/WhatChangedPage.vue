@@ -9,7 +9,8 @@
             </template>
             <template v-else-if="proteins.length === 0">
                 <strong>No clear changes.</strong> That does not mean that nothing changes. With few samples, or samples
-                that differ a lot, most changes stay hidden. Below is everything that we found.
+                that differ a lot, most changes stay hidden.
+                <template v-if="hasFunctions">Below is everything that we found.</template>
             </template>
         </template>
 
@@ -67,7 +68,7 @@ import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import useStudyFunctions from "@/composables/study/useStudyFunctions";
 import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
-import { functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
+import { functionCode, functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
 import { changeSize } from "@/logic/processors/study/StudyParts";
 import { ANNOTATION_KINDS, changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind, Makers } from "@/logic/processors/study/ProteinChanges";
@@ -113,6 +114,7 @@ const changes = computed(() => proteins.value
             ...change,
             main,
             name: nameOf(main.mainEnzyme ?? main.annotation),
+            code: functionCode(main.mainEnzyme ? { kind: "EC", annotation: main.mainEnzyme } : main),
             mostOf: main.mainEnzyme && nameOf(main.annotation),
             familyName: taxa.nameOf(change.family),
             others: change.functions

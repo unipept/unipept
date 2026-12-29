@@ -267,7 +267,7 @@ describe("WhoIsTherePage", () => {
         ]);
         expect(facts(page)).toContain("Species not known: 50% → 75%");
         expect(text(card(page, "unrecognised").get(".report-card__footer"))).toBe(
-            "Most of the protein without a species, but with a known family, is of Lachnospiraceae (50% → 75% of all microbes)."
+            "The largest part of the protein without a species, but with a known family, is of Lachnospiraceae (50% → 75% of all microbes)."
         );
     });
 
@@ -423,9 +423,10 @@ describe("WhoIsTherePage", () => {
         TAXA[YEAST][1] = 4893;
         [HUMAN, 9604, YEAST, 4893].forEach(id => OTHER[id] = { domain: EUKARYOTA });
         await useOntologyStore().updateNcbiOntology([EUKARYOTA]);
-        const page = await openReport(studyOf({
-            [HUMAN]: Array(6).fill(500), [YEAST]: Array(6).fill(300), [PRAUSNITZII]: Array(6).fill(200)
-        }));
+        const page = await openReport({
+            ...studyOf({ [HUMAN]: Array(6).fill(500), [YEAST]: Array(6).fill(300), [PRAUSNITZII]: Array(6).fill(200) }),
+            otherRanksOfAll: { ...noOtherRanks(), domain: new Map([[EUKARYOTA, new Float64Array(6).fill(800)]]) }
+        });
         const organisms = card(page, "all-organisms");
         const zoomTo = async (name: string) => {
             await page.get("[aria-label='Reset the view']").trigger("click");
@@ -479,6 +480,28 @@ describe("WhoIsTherePage", () => {
         await type(page, "Find a species", "nothing");
         expect(page.get(".taxa-card__none").text()).toBe("No species matches “nothing”.");
         expect(page.find(".sample-heatmap").exists()).toBe(false);
+        // There is no figure to save
+        expect(card(page, "microbes").find("button[aria-label='Download the figure']").exists()).toBe(false);
+        await choose(page, "Bars");
+        expect(card(page, "microbes").find("button[aria-label='Download the figure']").exists()).toBe(true);
+    });
+
+    it("shows no organisms when the names could not be looked up, until that works", async () => {
+        const lookUp = vi.mocked(useOntologyStore().updateNcbiOntology);
+        const working = lookUp.getMockImplementation()!;
+        lookUp.mockRejectedValue(new Error("No server"));
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+        const page = await openReport(study);
+        expect(page.get(".ui-callout").text()).toContain("The names of the organisms could not be looked up");
+        expect(page.find(".report-card").exists()).toBe(false);
+        expect(facts(page)).toEqual([]);
+
+        lookUp.mockImplementation(working);
+        await click(page, "Try again");
+        expect(page.find(".ui-callout").exists()).toBe(false);
+        expect(rows(page, "microbes")).toHaveLength(3);
+        expect(card(page, "all-organisms")).toBeDefined();
     });
 
     it("gives no verdict about groups that are too small", async () => {
@@ -499,7 +522,7 @@ describe("WhoIsTherePage", () => {
         await toggleDetails(page, "Faecalibacterium prausnitzii");
         expect(text(details(page))).toContain("Corrected for 1 species");
         await toggleDetails(page, "Anaerobutyricum hallii");
-        expect(text(details(page))).toContain("There is too little of it in both groups to test.");
+        expect(text(details(page))).toContain("There is too little to test.");
     });
 
     it("names the samples without microbes", async () => {
@@ -507,7 +530,8 @@ describe("WhoIsTherePage", () => {
             [PRAUSNITZII]: [100, 0, 100, 100, 100, 100], [HUMAN]: [100, 100, 100, 100, 100, 100]
         }));
 
-        expect(page.get(".ui-callout").text()).toContain("Healthy 2: no peptide comes from a microbe.");
+        expect(page.get(".ui-callout").text()).toContain("Healthy 2: no peptide comes from a microbe, so nothing is tested.");
+        expect(page.find(".study-page__answer:not(:empty)").exists()).toBe(false);
         expect(rows(page, "microbes")[0][1]).toContain("67% → 100%");
     });
 
