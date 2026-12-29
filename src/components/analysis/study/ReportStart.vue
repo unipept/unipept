@@ -22,12 +22,12 @@
                 </span>
             </template>
             <template v-else-if="isReady">
-                <h3
+                <h2
                     ref="heading"
                     tabindex="-1"
                 >
                     What we found
-                </h3>
+                </h2>
                 <span>
                     {{ plural(study.study!.species.size, "species", "species") }} and
                     {{ plural(study.study!.families.size, "family", "families") }}
@@ -193,7 +193,8 @@ const makeReport = async () => {
     gap: 2px;
 }
 
-.report-start__status h3 {
+.report-start__status h2 {
+    margin: 0;
     outline: none;
     font-size: 14px;
     font-weight: 600;
