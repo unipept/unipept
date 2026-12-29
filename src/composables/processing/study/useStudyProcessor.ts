@@ -5,7 +5,7 @@ import useAsyncWebWorker from "@/composables/useAsyncWebWorker";
 import StudyAnalysisWorker from "@/composables/workers/studyAnalysis.worker.ts?worker&inline";
 import StudyComparisonWorker from "@/composables/workers/studyComparison.worker.ts?worker&inline";
 import { DEFAULT_API_BASE_URL } from "@/logic/Constants";
-import type { Study, StudyInput } from "@/logic/processors/study/StudyAnalysis";
+import type { Study, StudyInput, StudyProgress } from "@/logic/processors/study/StudyAnalysis";
 import type { StudyComparison, StudyComparisonInput } from "@/logic/processors/study/StudyComparison";
 import type { AnalysisConfig } from "@/store/AnalysisConfig";
 import type { Filter } from "@/store/CustomFilterStore";
@@ -17,8 +17,10 @@ import type { Filter } from "@/store/CustomFilterStore";
 export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     const study = shallowRef<Study>();
     const comparison = shallowRef<StudyComparison>();
+    /** How far the last analysis is, as soon as that is known. */
+    const progress = shallowRef<StudyProgress>();
 
-    const { post: postAnalysis, stop: stopAnalysis } = useAsyncWebWorker<StudyInput, Study>(
+    const { post: postAnalysis, stop: stopAnalysis } = useAsyncWebWorker<StudyInput, Study, StudyProgress>(
         () => new StudyAnalysisWorker()
     );
     const { post: postComparison } = useAsyncWebWorker<StudyComparisonInput, StudyComparison>(
@@ -27,8 +29,11 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     const {
         isExecuting: isAnalysing, performIfLast: performLastAnalysis, forget: forgetAnalysis
     } = useAsync<Study>();
-    const { performIfLast: performLastComparison, forget: forgetComparison } = useAsync<StudyComparison>();
+    const {
+        isExecuting: isComparing, performIfLast: performLastComparison, forget: forgetComparison
+    } = useAsync<StudyComparison>();
 
+    /** Forgets the comparison, also the one that is still under way. */
     const clearComparison = () => {
         forgetComparison();
         comparison.value = undefined;
@@ -38,6 +43,7 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     const clear = () => {
         forgetAnalysis();
         stopAnalysis();
+        progress.value = undefined;
         study.value = undefined;
         clearComparison();
     };
@@ -48,6 +54,7 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
         filter?: Filter
     ) => {
         stopAnalysis();
+        progress.value = undefined;
         await performLastAnalysis(
             () => postAnalysis({
                 samples,
@@ -57,6 +64,8 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
                 useCrap,
                 filter: apiFilter(toRaw(filter)),
                 baseUrl
+            }, value => {
+                progress.value = value;
             }),
             result => {
                 study.value = markRaw(result);
@@ -65,10 +74,14 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
         );
     };
 
-    /** Needs an analysed study. Give the places of the samples of each group in the list of samples. */
-    const compare = async (first: number[], second: number[]) => {
+    /**
+     * Give the places of the samples of each group in the study.
+     *
+     * @param analysed the study, in which samples can be combined
+     */
+    const compare = async (analysed: Study, first: number[], second: number[]) => {
         await performLastComparison(
-            () => postComparison({ study: study.value!, first, second }),
+            () => postComparison({ study: analysed, first, second }),
             result => {
                 comparison.value = markRaw(result);
             }
@@ -78,10 +91,13 @@ export default function useStudyProcessor(baseUrl = DEFAULT_API_BASE_URL) {
     return {
         study,
         comparison,
+        progress,
         isAnalysing,
+        isComparing,
 
         analyse,
         compare,
-        clear
+        clear,
+        clearComparison
     };
 }

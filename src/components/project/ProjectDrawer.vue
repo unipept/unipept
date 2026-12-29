@@ -1,88 +1,102 @@
 <template>
     <v-navigation-drawer
-        rail
+        class="project-drawer"
+        :rail="isSmall"
+        :width="272"
         permanent
+        aria-label="Pages of the project"
     >
-        <v-list
-            density="compact"
-            nav
-        >
-            <v-tooltip text="Homepage" location="end">
-                <template #activator="{ props }">
-                    <v-list-item
-                        v-bind="props"
-                        color="primary"
-                        base-color="grey-darken-1"
-                        prepend-icon="mdi-home"
-                        to="home"
-                    />
-                </template>
-            </v-tooltip>
+        <v-list nav>
+            <project-drawer-item
+                title="Homepage"
+                icon="mdi-home"
+                :to="{ name: 'home' }"
+                :small="isSmall"
+            />
 
             <v-divider class="my-1" />
 
-            <v-tooltip text="Single analysis" location="end">
-                <template #activator="{ props }">
-                    <v-list-item
-                        v-bind="props"
-                        color="primary"
-                        base-color="grey-darken-1"
-                        prepend-icon="mdi-test-tube"
-                        to="single"
-                    />
-                </template>
-            </v-tooltip>
-            <v-tooltip text="Comparative analysis" location="end">
-                <template #activator="{ props }">
-                    <v-list-item
-                        v-bind="props"
-                        color="primary"
-                        base-color="grey-darken-1"
-                        prepend-icon="unipept:test-tube-multiple"
-                        to="compare"
-                    />
-                </template>
-            </v-tooltip>
+            <project-drawer-item
+                title="Single analysis"
+                icon="mdi-test-tube"
+                :to="{ name: 'mpaSingle' }"
+                :small="isSmall"
+            />
+            <project-drawer-item
+                title="Comparative analysis"
+                icon="unipept:test-tube-multiple"
+                :to="{ name: 'mpaCompare' }"
+                :small="isSmall"
+            />
+            <template v-if="isStudyPage">
+                <v-divider class="my-1" />
+                <v-list-subheader v-if="!isSmall">Compare groups</v-list-subheader>
+            </template>
+            <project-drawer-item
+                v-for="page of studyItems"
+                :key="page.to.name"
+                v-bind="page"
+                :small="isSmall"
+            />
         </v-list>
 
         <template #append>
-            <v-list
-                density="compact"
-                nav
-            >
-                <v-tooltip text="Export project" location="end">
-                    <template #activator="{ props }">
-                        <v-list-item
-                            v-bind="props"
-                            color="primary"
-                            base-color="grey-darken-1"
-                            prepend-icon="mdi-file-download"
-                            to="export"
-                        />
-                    </template>
-                </v-tooltip>
-                <v-tooltip text="Manage databases" location="end">
-                    <template #activator="{ props }">
-                        <v-list-item
-                            v-bind="props"
-                            color="primary"
-                            base-color="grey-darken-1"
-                            prepend-icon="mdi-database-cog"
-                            to="database"
-                        />
-                    </template>
-                </v-tooltip>
+            <v-list nav>
+                <project-drawer-item
+                    title="Export project"
+                    icon="mdi-file-download"
+                    :to="{ name: 'mpaExport' }"
+                    :small="isSmall"
+                />
+                <project-drawer-item
+                    title="Manage databases"
+                    icon="mdi-database-cog"
+                    :to="{ name: 'mpaDatabase' }"
+                    :small="isSmall"
+                />
+                <project-drawer-item
+                    v-if="hasRoom && isStudyPage"
+                    :title="isSmall ? 'Make this bar wide' : 'Make this bar small'"
+                    :icon="isSmall ? 'mdi-chevron-double-right' : 'mdi-chevron-double-left'"
+                    :small="isSmall"
+                    @click="wantsSmall = !wantsSmall"
+                />
             </v-list>
         </template>
     </v-navigation-drawer>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
+import { useDisplay } from "vuetify";
+import ProjectDrawerItem from "@/components/project/ProjectDrawerItem.vue";
 
+/**
+ * The bar on the left of an open project. On the pages that compare groups it also lists these pages, and it is wide
+ * enough for their names, unless the user makes it small or the screen is narrow.
+ */
+
+/** The pages that compare two groups. */
+const STUDY_PAGES = [
+    { title: "Choose what to compare", icon: "mdi-swap-horizontal", to: { name: "mpaStudy" } }
+];
+
+const route = useRoute();
+const { lgAndUp: hasRoom } = useDisplay();
+
+const wantsSmall = ref(false);
+
+const isStudyPage = computed(() => STUDY_PAGES.some(({ to }) => to.name === route.name));
+/** On the other pages, one link leads to all of these pages. */
+const studyItems = computed(() => isStudyPage.value
+    ? STUDY_PAGES
+    : [{ ...STUDY_PAGES[0], title: "Compare groups", icon: "mdi-compare-horizontal" }]);
+const isSmall = computed(() => !isStudyPage.value || !hasRoom.value || wantsSmall.value);
 </script>
 
 <style scoped>
-:deep(.v-list-item:not(.v-list-item--active) .v-icon) {
-    color: rgb(97, 97, 97);
+.project-drawer {
+    color: var(--ui-text);
 }
 </style>

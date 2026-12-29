@@ -4,7 +4,7 @@ import {openProject} from './openProject';
 test('Metaproteomics Analysis / A peptide in the summary table opens its single peptide analysis', async ({page, context}) => {
     test.setTimeout(300000);
 
-    await openProject(page, '6_3_4');
+    await openProject(page, 'v6_3_4');
 
     const peptideLink = page.locator('.v-data-table tbody tr a.cursor-pointer').first();
     await expect(peptideLink).toBeVisible({timeout: 30000});

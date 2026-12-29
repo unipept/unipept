@@ -58,6 +58,40 @@
     color: var(--ui-text-muted);
 }
 
+/*
+ * The one primary button of a view, such as Search. While its work runs it is soft amber, without the overlay of
+ * Vuetify. It is then not disabled for the browser but with aria-disabled, so that it keeps the focus.
+ */
+.ui-submit {
+    height: var(--ui-control-height);
+    border-radius: var(--ui-control-radius);
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.ui-submit--large {
+    height: var(--ui-control-height-large);
+}
+
+.ui-submit[aria-disabled="true"] {
+    background: var(--ui-selected) !important;
+    color: var(--ui-text-muted) !important;
+    box-shadow: none;
+    cursor: default;
+}
+
+.ui-submit[aria-disabled="true"] .v-btn__overlay {
+    opacity: 0;
+}
+
+/* The title of a page. */
+.ui-title {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ui-text-strong);
+}
+
 /* A menu of choices, such as the sections of the docs. The current choice is in the soft accent. */
 .ui-menu {
     display: flex;

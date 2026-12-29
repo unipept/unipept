@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { once, patiently } from "@/logic/communicators/Patience";
 import Pept2dataCommunicator from "./Pept2dataCommunicator";
 import { mockFetch, postBodies } from "../../../../../tests/unit/fetchMock";
 
@@ -12,9 +13,9 @@ const mockApi = () => mockFetch([{
     response: ({ peptides }: { peptides: string[] }) => ({ peptides: peptides.map(sequence => ({ sequence })) })
 }]);
 
-const process = async (peptides: string[], parallelRequests?: number) => {
+const process = async (peptides: string[], parallelRequests?: number, send = once) => {
     const sequences: string[] = [];
-    await new Pept2dataCommunicator(API, 2, parallelRequests)
+    await new Pept2dataCommunicator(API, send, 2, parallelRequests)
         .process(peptides, settings, response => sequences.push(response.sequence));
     return sequences;
 };
@@ -52,9 +53,32 @@ describe("Pept2dataCommunicator", () => {
         expect(most).toBe(allowed);
     });
 
-    it("rejects when a request fails", async () => {
-        mockFetch([{ method: "POST", url: `${API}/mpa/pept2data`, response: "", status: 500 }]);
+    it("tells after every batch how many peptides are looked up", async () => {
+        mockApi();
+        const done: number[] = [];
 
-        await expect(process(["A"])).rejects.toThrow("Request failed: 500");
+        await new Pept2dataCommunicator(API, once, 2)
+            .process(["A", "B", "C", "D", "E"], settings, () => undefined, count => done.push(count));
+
+        expect(done).toEqual([2, 4, 5]);
+    });
+
+    it("sends only the batch that failed again, when it is patient", async () => {
+        const { fetch, requests } = mockApi();
+        fetch.mockImplementationOnce(async () => new Response("", { status: 504 }));
+        vi.useFakeTimers();
+
+        const sequences = process(["A", "B", "C"], undefined, patiently);
+        await vi.runAllTimersAsync();
+        vi.useRealTimers();
+
+        expect((await sequences).sort()).toEqual(["A", "B", "C"]);
+        expect(postBodies(requests)).toMatchObject([{ peptides: ["C"] }, { peptides: ["A", "B"] }]);
+    });
+
+    it("rejects when a request fails", async () => {
+        mockFetch([{ method: "POST", url: `${API}/mpa/pept2data`, response: "", status: 503 }]);
+
+        await expect(process(["A"])).rejects.toThrow("Request failed: 503");
     });
 });

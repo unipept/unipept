@@ -20,6 +20,21 @@ describe("useAsyncWebWorker", () => {
         expect(worker.isStopped).toBe(true);
     });
 
+    it("tells how far the worker is until its answer is there", async () => {
+        const { post } = useAsyncWebWorker<number, { sum: number }, string>(() => new FakeWorker() as unknown as Worker);
+        const progress: string[] = [];
+        const answer = post(2, value => progress.push(value));
+        const [worker] = FakeWorker.started;
+
+        worker.answer({ progress: "half" });
+        expect(worker.isStopped).toBe(false);
+        worker.answer({ progress: "almost" });
+        worker.answer({ sum: 4 });
+
+        await expect(answer).resolves.toEqual({ sum: 4 });
+        expect(progress).toEqual(["half", "almost"]);
+    });
+
     it("rejects when the worker fails", async () => {
         vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
         const answer = useFakeWorker().post(2);
@@ -38,6 +53,7 @@ describe("useAsyncWebWorker", () => {
         stop();
 
         expect([first.isStopped, second.isStopped]).toEqual([false, true]);
+        expect(second.onmessage).toBeNull();
         await expect(answers[1]).rejects.toBe("The worker is stopped");
         first.answer(3);
         await expect(answers[0]).resolves.toBe(3);

@@ -1,21 +1,38 @@
+import * as d3 from "d3";
 import { defineStore } from "pinia";
 import { computed, ref, toRaw, watch } from "vue";
 import { apiFilter } from "@/composables/communication/unipept/apiFilter";
 import useStudyProcessor from "@/composables/processing/study/useStudyProcessor";
+import { combineSamples } from "@/logic/processors/study/CombinedSamples";
+import { plural } from "@/logic/utils/Formatting";
 import { AnalysisStatus } from "@/store/AnalysisStatus";
 import useCustomFilterStore from "@/store/CustomFilterStore";
+import type { GroupAnalysisStore } from "@/store/GroupAnalysisStore";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 
+/** The number of samples that a group needs, to tell a real difference from chance. */
+export const MIN_TESTED_SAMPLES = 3;
+
+/** A sample that takes part in the comparison, or several that count as one. */
+export interface ComparedSample {
+    /** The id of the first one. */
+    id: string;
+    name: string;
+    /** The ids of all samples that it is made of. */
+    members: string[];
+}
+
 /**
- * The analysis of all samples of the open project together, and the comparison of two groups of these samples. Both are
- * forgotten as soon as the samples or the settings of the study change.
+ * The analysis of all samples of the open project together, and the comparison of the two chosen groups. Both are
+ * forgotten as soon as the samples or the settings of the study change, and the comparison also when the choice does.
  */
 const useStudyStore = defineStore("studyStore", () => {
     const project = useProjectAnalysisStore();
     const customFilterStore = useCustomFilterStore();
 
     const {
-        study, comparison, isAnalysing, analyse: processStudy, compare: processComparison, clear
+        study: analysed, comparison, progress, isAnalysing, isComparing,
+        analyse: processStudy, compare: processComparison, clear, clearComparison
     } = useStudyProcessor();
     const analysisError = ref("");
 
@@ -33,33 +50,117 @@ const useStudyStore = defineStore("studyStore", () => {
         )
     ).size > 1);
 
-    const status = computed(() => {
-        if (isAnalysing.value) {
-            return AnalysisStatus.Running;
-        }
-        if (study.value) {
-            return AnalysisStatus.Finished;
-        }
-        return analysisError.value ? AnalysisStatus.Failed : AnalysisStatus.Pending;
+    /** The groups that can be chosen. */
+    const groups = computed(() => project.groups.filter(group => !group.empty));
+    /** The ids of the groups that the user chose. */
+    const firstChoice = ref<string>();
+    const secondChoice = ref<string>();
+    /** The groups to compare: the first two of the project, unless the user chose others and both are still there. */
+    const comparedGroups = computed(() => {
+        const chosen = [firstChoice.value, secondChoice.value].map(choice => groups.value.find(({ id }) => id === choice));
+        return chosen.every(Boolean) ? chosen : groups.value.slice(0, 2);
+    });
+    const firstGroup = computed(() => comparedGroups.value[0]);
+    const secondGroup = computed(() => comparedGroups.value[1]);
+
+    const choose = (first: string, second: string) => {
+        firstChoice.value = first;
+        secondChoice.value = second;
+    };
+
+    /** The ids of the samples that do not take part in the comparison. */
+    const leftOut = ref<string[]>([]);
+    /**
+     * For every sample that is one of several measurements of a person or culture, the number of that person or culture
+     * in its group.
+     */
+    const sources = ref<Record<string, number>>({});
+    // Not synchronous, because a sample that moves to another group is gone for a moment
+    watch(() => samples.value.map(({ id }) => id), ids => {
+        leftOut.value = leftOut.value.filter(id => ids.includes(id));
+        sources.value = Object.fromEntries(Object.entries(sources.value).filter(([id]) => ids.includes(id)));
+    });
+    /** The samples of a group that take part. Those of the same person or culture are one sample. */
+    const takingPart = (group?: GroupAnalysisStore): ComparedSample[] => d3.groups(
+        group?.analyses.filter(({ id }) => !leftOut.value.includes(id)) ?? [], ({ id }) => sources.value[id] ?? id
+    ).map(([, [{ id, name }, ...others]]) => ({
+        id,
+        name: others.length > 0 ? `${name} + ${plural(others.length, "other", "others")}` : name,
+        members: [id, ...others.map(other => other.id)]
+    }));
+    const firstSamples = computed(() => takingPart(firstGroup.value));
+    const secondSamples = computed(() => takingPart(secondGroup.value));
+
+    const placeOf = (sample: string) => samples.value.findIndex(({ id }) => id === sample);
+    /** What the analysis found, with the samples of the same person or culture added up. */
+    const study = computed(() => {
+        const sets = [...firstSamples.value, ...secondSamples.value]
+            .filter(({ members }) => members.length > 1)
+            .map(({ members }) => members.map(placeOf));
+        return analysed.value && sets.length > 0 ? combineSamples(analysed.value, sets) : analysed.value;
     });
 
-    /** Does nothing when the study is already there or under way. */
-    const analyse = async () => {
-        if (!config.value || isAnalysing.value || study.value) {
-            return;
+    /** The samples that take part, but have no peptide with a match. They are known after the analysis. */
+    const samplesWithoutMatch = computed(() => {
+        const peptides = study.value?.peptides;
+        return peptides ? [...firstSamples.value, ...secondSamples.value].filter(sample => {
+            const place = placeOf(sample.id);
+            return !peptides.some(({ amounts }) => amounts[place] > 0);
+        }) : [];
+    });
+
+    const canCompare = computed(() => firstGroup.value?.id !== secondGroup.value?.id
+        && firstSamples.value.length > 0 && secondSamples.value.length > 0
+        && samplesWithoutMatch.value.length === 0);
+    /** Whether the groups have enough samples to say which changes are clear. */
+    const canTest = computed(() => canCompare.value
+        && Math.min(firstSamples.value.length, secondSamples.value.length) >= MIN_TESTED_SAMPLES);
+
+    const status = computed(() => {
+        if (isAnalysing.value || isComparing.value) {
+            return AnalysisStatus.Running;
         }
+        if (analysisError.value) {
+            return AnalysisStatus.Failed;
+        }
+        return study.value ? AnalysisStatus.Finished : AnalysisStatus.Pending;
+    });
+
+    const keepError = async (work: () => Promise<void>) => {
         analysisError.value = "";
         try {
-            await processStudy(samples.value.map(sample => sample.rawPeptides), config.value, filter.value);
+            await work();
         } catch (error) {
             analysisError.value = error ? String(error) : "Unknown error";
         }
     };
 
-    /** Compares two groups of samples, given by their ids. Needs an analysed study. */
-    const compare = (first: string[], second: string[]) => {
-        const ids = samples.value.map(sample => sample.id);
-        return processComparison(first.map(id => ids.indexOf(id)), second.map(id => ids.indexOf(id)));
+    let analysis: Promise<void> | undefined;
+    /** Starts nothing when the study is already there or under way. */
+    const analyse = async () => {
+        if (config.value && !isAnalysing.value && !study.value) {
+            analysis = keepError(() =>
+                processStudy(samples.value.map(sample => sample.rawPeptides), config.value!, filter.value));
+        }
+        await analysis;
+    };
+
+    /** Compares the chosen groups, after the analysis of the study. Groups with too few samples get no comparison. */
+    const compare = async () => {
+        if (!study.value) {
+            await analyse();
+        }
+        if (study.value && canTest.value) {
+            const places = [firstSamples, secondSamples].map(group => group.value.map(({ id }) => placeOf(id)));
+            await keepError(() => processComparison(study.value!, places[0], places[1]));
+        }
+    };
+
+    /** Lets repeated peptides count in all samples, and counts them again for the pages of one sample. */
+    const keepDuplicates = async () => {
+        const changed = samples.value.filter(sample => sample.config.filter);
+        changed.forEach(sample => sample.updateConfig({ ...sample.config, filter: false }));
+        await Promise.all(changed.map(sample => sample.importStore()));
     };
 
     // The peptides of a sample never change. Synchronous, so that a new analysis can start right after a change
@@ -75,16 +176,35 @@ const useStudyStore = defineStore("studyStore", () => {
         analysisError.value = "";
     }, { flush: "sync" });
 
+    watch([firstSamples, secondSamples].map(group => () => group.value.map(({ members }) => members.join("+")).join()), () => {
+        clearComparison();
+        analysisError.value = "";
+    }, { flush: "sync" });
+
     return {
         samples,
+        config,
         settingsDiffer,
+        groups,
+        firstGroup,
+        secondGroup,
+        firstSamples,
+        secondSamples,
+        leftOut,
+        sources,
+        samplesWithoutMatch,
+        canCompare,
+        canTest,
         study,
         comparison,
+        progress,
         status,
         analysisError,
 
+        choose,
         analyse,
-        compare
+        compare,
+        keepDuplicates
     };
 });
 

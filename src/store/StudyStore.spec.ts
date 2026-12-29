@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
+import { calls, resetFakes } from "../../tests/unit/analysisFakes";
 import FakeWorker from "../../tests/unit/FakeWorker";
 import type { AnalysisConfig } from "./AnalysisConfig";
 import { AnalysisStatus } from "./AnalysisStatus";
@@ -13,7 +15,7 @@ vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => imp
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../tests/unit/FakeWorker"));
 
 const config: AnalysisConfig = { equate: true, filter: false, useCrap: false, database: UNIPROT_ID };
-const study = { peptides: [], nearMisses: new Map(), species: new Map(), families: new Map() };
+const study = { peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map(), families: new Map() };
 const comparison = { species: [], families: [], annotations: { EC: [], GO: [], IPR: [] } };
 
 describe("StudyStore", () => {
@@ -22,13 +24,16 @@ describe("StudyStore", () => {
         FakeWorker.started.length = 0;
     });
 
-    /** A project with two groups of two samples. */
-    const openProject = () => {
+    /** A project with two groups of two samples, or more. */
+    const openProject = (extraSamples = 0) => {
         const project = useProjectAnalysisStore();
         for (const name of ["Healthy", "Ill"]) {
             const group = project.addGroup(name);
             project.addAnalysis(group, `${name} 1`, "AALTER\nAALTER", config);
             project.addAnalysis(group, `${name} 2`, "MDGTEYIIVK", config);
+            for (let i = 0; i < extraSamples; i++) {
+                project.addAnalysis(group, `${name} ${i + 3}`, "AALTER", config);
+            }
         }
         return project;
     };
@@ -78,13 +83,15 @@ describe("StudyStore", () => {
         expect(store.status).toBe(AnalysisStatus.Pending);
     });
 
-    it("analyses once, also when two pages ask for it", async () => {
+    it("analyses once, also when two pages ask for it, which both wait for the study", async () => {
         openProject();
         const store = useStudyStore();
 
-        const analyses = [store.analyse(), store.analyse()];
+        store.analyse();
+        const second = store.analyse();
         lastWorker().answer(study);
-        await Promise.all(analyses);
+        await second;
+        expect(store.study).toEqual(study);
         await store.analyse();
 
         expect(FakeWorker.started).toHaveLength(1);
@@ -107,17 +114,219 @@ describe("StudyStore", () => {
         expect(store.analysisError).toBe("");
     });
 
-    it("compares two groups of samples by their ids", async () => {
+    describe("comparison", () => {
+        const comparedStudy = async () => {
+            const project = openProject(1);
+            const store = await analysedStudy();
+            const compared = store.compare();
+            lastWorker().answer(comparison);
+            await compared;
+            return { project, store };
+        };
+
+        it("compares the first two groups, after the analysis of the study", async () => {
+            openProject(1);
+            const store = useStudyStore();
+
+            const compared = store.compare();
+            lastWorker().answer(study);
+            await vi.waitFor(() => expect(FakeWorker.started).toHaveLength(2));
+            expect(store.status).toBe(AnalysisStatus.Running);
+            lastWorker().answer(comparison);
+            await compared;
+
+            expect(lastWorker().received).toEqual({ study, first: [0, 1, 2], second: [3, 4, 5] });
+            expect(store.comparison).toEqual(comparison);
+            expect(store.status).toBe(AnalysisStatus.Finished);
+        });
+
+        it("compares the chosen groups without the samples that are left out", async () => {
+            const project = openProject(2);
+            const store = await analysedStudy();
+            const [healthy, ill] = project.groups;
+            store.choose(ill.id, healthy.id);
+            store.leftOut = [healthy.analyses[1].id];
+
+            store.compare();
+
+            expect(lastWorker().received).toMatchObject({ first: [4, 5, 6, 7], second: [0, 2, 3] });
+        });
+
+        it("compares the samples of the same person or culture as one", async () => {
+            const project = openProject(2);
+            const store = await analysedStudy();
+            const [first, second, third] = project.groups[0].analyses;
+            store.sources = { [first.id]: 1, [third.id]: 1, [second.id]: 2 };
+            expect(store.firstSamples).toEqual([
+                { id: first.id, name: "Healthy 1 + 1 other", members: [first.id, third.id] },
+                { id: second.id, name: "Healthy 2", members: [second.id] },
+                expect.objectContaining({ name: "Healthy 4" })
+            ]);
+
+            store.compare();
+
+            expect(lastWorker().received).toMatchObject({ first: [0, 1, 3], second: [4, 5, 6, 7] });
+            expect((lastWorker().received as { study: typeof study }).study.peptides[0].amounts.slice(0, 4)).toEqual([2, 1, 1, 1]);
+        });
+
+        it("needs three persons or cultures in each group for a test", () => {
+            const project = openProject(1);
+            const store = useStudyStore();
+            expect(store.canTest).toBe(true);
+
+            const [first, second] = project.groups[0].analyses;
+            store.sources = { [first.id]: 1, [second.id]: 1 };
+
+            expect([store.canCompare, store.canTest]).toEqual([true, false]);
+        });
+
+        it("starts with the first two groups that have samples", () => {
+            const project = useProjectAnalysisStore();
+            project.addGroup("Empty");
+            openProject();
+            const store = useStudyStore();
+            const [, healthy, ill] = project.groups;
+            const names = store.groups.map(group => group.name);
+
+            expect(names).toEqual(["Healthy", "Ill"]);
+            expect([store.firstGroup?.id, store.secondGroup?.id]).toEqual([healthy.id, ill.id]);
+        });
+
+        it("chooses other groups when a chosen group is removed", () => {
+            const project = openProject();
+            const store = useStudyStore();
+            store.choose(project.groups[1].id, project.groups[0].id);
+
+            project.removeGroup(project.groups[1].id);
+
+            expect(store.firstGroup?.id).toBe(project.groups[0].id);
+            expect(store.secondGroup).toBeUndefined();
+            expect(store.canCompare).toBe(false);
+
+            const recovered = project.addGroup("Recovered");
+            project.addAnalysis(recovered, "Recovered 1", "AALTER", config);
+            expect([store.firstGroup?.name, store.secondGroup?.name]).toEqual(["Healthy", "Recovered"]);
+        });
+
+        it("forgets what was chosen for samples that are gone", async () => {
+            const project = openProject();
+            const store = useStudyStore();
+            const [healthy, ill] = project.groups;
+            const [gone, stays] = [healthy.analyses[0].id, ill.analyses[0].id];
+            store.leftOut = [gone, stays];
+            store.sources = { [gone]: 1, [stays]: 2 };
+
+            project.removeGroup(healthy.id);
+            await nextTick();
+
+            expect(store.leftOut).toEqual([stays]);
+            expect(store.sources).toEqual({ [stays]: 2 });
+        });
+
+        it("analyses the study, but does not compare groups with fewer than three samples", async () => {
+            openProject();
+            const store = useStudyStore();
+
+            const compared = store.compare();
+            lastWorker().answer(study);
+            await compared;
+
+            expect([store.canCompare, store.canTest]).toEqual([true, false]);
+            expect(FakeWorker.started).toHaveLength(1);
+            expect(store.status).toBe(AnalysisStatus.Finished);
+        });
+
+        it.each([
+            { choice: "the same group twice", apply: (store: ReturnType<typeof useStudyStore>) => {
+                store.choose(store.firstGroup!.id, store.firstGroup!.id);
+            } },
+            { choice: "no samples of a group", apply: (store: ReturnType<typeof useStudyStore>) => {
+                store.leftOut = store.firstSamples.map(({ id }) => id);
+            } }
+        ])("cannot compare $choice", ({ apply }) => {
+            openProject(1);
+            const store = useStudyStore();
+            expect([store.canCompare, store.canTest]).toEqual([true, true]);
+
+            apply(store);
+
+            expect([store.canCompare, store.canTest]).toEqual([false, false]);
+        });
+
+        it("compares the groups that are chosen when the analysis is ready", async () => {
+            const project = openProject(1);
+            const [healthy, ill] = project.groups;
+            const store = useStudyStore();
+            const compared = store.compare();
+
+            store.choose(ill.id, healthy.id);
+            lastWorker().answer(study);
+            await vi.waitFor(() => expect(FakeWorker.started).toHaveLength(2));
+            lastWorker().answer(comparison);
+            await compared;
+
+            expect(lastWorker().received).toMatchObject({ first: [3, 4, 5], second: [0, 1, 2] });
+        });
+
+        it("cannot compare a sample without a match, until it is left out", async () => {
+            openProject(2);
+            const store = useStudyStore();
+            const compared = store.compare();
+            const amounts = [1, 1, 0, 1, 1, 1, 1, 1];
+            lastWorker().answer({ ...study, peptides: [{ amounts }, { amounts: amounts.map(amount => amount * 2) }] });
+            await compared;
+
+            expect(FakeWorker.started).toHaveLength(1);
+            expect(store.samplesWithoutMatch.map(({ name }) => name)).toEqual(["Healthy 3"]);
+            expect([store.canCompare, store.canTest]).toEqual([false, false]);
+
+            store.leftOut = [store.samplesWithoutMatch[0].id];
+            expect([store.canCompare, store.canTest]).toEqual([true, true]);
+        });
+
+        it("forgets the comparison, but not the study, when the choice changes", async () => {
+            const { store } = await comparedStudy();
+
+            store.leftOut = [store.secondSamples[0].id];
+
+            expect(store.comparison).toBeUndefined();
+            expect(store.study).toEqual(study);
+        });
+
+        it("forgets the comparison when samples are combined", async () => {
+            const { store } = await comparedStudy();
+            const [first, second] = store.firstSamples;
+
+            store.sources = { [first.id]: 1, [second.id]: 1 };
+
+            expect(store.comparison).toBeUndefined();
+        });
+
+        it("keeps the error of a comparison that failed, until the choice changes", async () => {
+            vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+            openProject(1);
+            const store = await analysedStudy();
+            const compared = store.compare();
+            lastWorker().fail("Every sample needs an amount");
+            await compared;
+            expect(store.status).toBe(AnalysisStatus.Failed);
+            expect(store.analysisError).toBe("Every sample needs an amount");
+
+            store.leftOut = [store.firstSamples[0].id];
+
+            expect(store.status).toBe(AnalysisStatus.Finished);
+        });
+    });
+
+    it("keeps duplicates in the samples that filter them, and counts these samples again", async () => {
+        resetFakes();
         const project = openProject();
-        const store = await analysedStudy();
-        const [healthy, ill] = project.groups.map(group => group.analyses.map(({ id }) => id));
+        project.groups[0].analyses[1].config = { ...config, filter: true, tryptic: true };
 
-        const compared = store.compare(ill, [healthy[1], healthy[0]]);
-        lastWorker().answer(comparison);
-        await compared;
+        await useStudyStore().keepDuplicates();
 
-        expect(lastWorker().received).toEqual({ study, first: [2, 3], second: [1, 0] });
-        expect(store.comparison).toEqual(comparison);
+        expect(project.groups[0].analyses[1].config).toEqual({ ...config, filter: false, tryptic: true });
+        expect(calls).toEqual(["import Healthy 2"]);
     });
 
     describe("changes", () => {

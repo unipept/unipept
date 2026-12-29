@@ -6,5 +6,5 @@ self.onunhandledrejection = (event) => {
 };
 
 self.onmessage = async (event) => {
-    self.postMessage(await analyseStudy(event.data));
+    self.postMessage(await analyseStudy(event.data, progress => self.postMessage({ progress })));
 };

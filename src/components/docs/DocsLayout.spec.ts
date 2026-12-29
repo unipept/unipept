@@ -56,7 +56,7 @@ describe("DocsLayout", () => {
         const html = await render("/cli/pept2lca");
 
         expect(html).not.toContain("<main");
-        expect(html).toMatch(/<h1 class="docs-page-header__title"[^>]*>unipept pept2lca<\/h1>/);
+        expect(html).toMatch(/<h1[^>]*>unipept pept2lca<\/h1>/);
         expect(html).toContain("Returns the lowest common ancestor.");
         expect(html).toContain("Content of cli/pept2lca.md");
         expect(html).toContain(`href="https://github.com/unipept/unipept/edit/main/src/content/docs/cli/pept2lca.md"`);

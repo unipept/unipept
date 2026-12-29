@@ -3,7 +3,7 @@ export default class FakeWorker {
     /** All workers since the last reset. */
     static readonly started: FakeWorker[] = [];
 
-    onmessage?: (event: { data: unknown }) => void;
+    onmessage: ((event: { data: unknown }) => void) | null = null;
     onerror?: (error: { message: string }) => void;
     /** What the worker received. */
     received: unknown;

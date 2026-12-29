@@ -31,7 +31,7 @@
                 </template>
             </control-text-field>
             <v-btn
-                class="spa-search__submit"
+                :class="['spa-search__submit', 'ui-submit', { 'ui-submit--large': large }]"
                 color="secondary"
                 variant="flat"
                 type="submit"
@@ -192,35 +192,19 @@ const changeSettings = (selected: Setting[]) => {
 /* As high as the field. */
 .spa-search__submit {
     flex: none;
-    height: var(--ui-control-height);
-    border-radius: var(--ui-control-radius);
-    letter-spacing: normal;
-    text-transform: none;
 }
 
 /*
- * While a peptide is analysed, the Search button is soft amber and the settings are faint, without the overlay of
- * Vuetify. They are not disabled for the browser, so that they keep the focus.
+ * While a peptide is analysed, the settings are faint, without the overlay of Vuetify. They are not disabled for the
+ * browser, so that they keep the focus.
  */
-.spa-search__submit[aria-disabled="true"] {
-    background: var(--ui-selected) !important;
-    color: var(--ui-text-muted) !important;
-    box-shadow: none;
-    cursor: default;
-}
-
 .spa-search__settings :deep(.v-chip[aria-disabled="true"]) {
     opacity: 0.3;
     cursor: default;
 }
 
-.spa-search__submit[aria-disabled="true"] :deep(.v-btn__overlay),
 .spa-search__settings :deep(.v-chip[aria-disabled="true"] .v-chip__overlay) {
     opacity: 0;
-}
-
-.spa-search--large .spa-search__submit {
-    height: var(--ui-control-height-large);
 }
 
 /* A change between the large and the normal size moves, in the time of the content that folds away around the bar. */

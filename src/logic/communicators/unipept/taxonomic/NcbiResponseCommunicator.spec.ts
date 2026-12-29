@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { patiently } from "@/logic/communicators/Patience";
 import NcbiResponseCommunicator from "./NcbiResponseCommunicator";
 import { mockFetch, postBodies, type MockRoute } from "../../../../../tests/unit/fetchMock";
 import { memoryCache } from "../../../../../tests/unit/lruCacheIdbMock";
@@ -54,6 +55,18 @@ describe("NcbiResponseCommunicator", () => {
         expect(result.map(r => r.id).sort((a, b) => a - b)).toEqual([816, 1678]);
     });
 
+    it("getResponses tells how many ids are done: the cached ones first, and also those without a response", async () => {
+        const communicator = new NcbiResponseCommunicator(API, 2);
+        mockFetch([metadataRoute, taxaRoute([taxa[0]])]);
+        await communicator.getResponses([1678]);
+        mockFetch([metadataRoute, taxaRoute([])]);
+        const done: number[] = [];
+
+        await communicator.getResponses([1678, 1, 2, 3], count => done.push(count));
+
+        expect(done).toEqual([1, 3, 4]);
+    });
+
     it("getResponses does not use cached ids from another database version", async () => {
         const communicator = new NcbiResponseCommunicator(API, 100);
         mockFetch([metadataRoute, taxaRoute()]);
@@ -85,12 +98,36 @@ describe("NcbiResponseCommunicator", () => {
 
     it("getResponses rejects when the request fails, and the next call still works", async () => {
         const communicator = new NcbiResponseCommunicator(API, 100);
-        mockFetch([metadataRoute, { ...taxaRoute({ error: "Internal Server Error" }), status: 500 }]);
+        mockFetch([metadataRoute, { ...taxaRoute({ error: "Bad Request" }), status: 400 }]);
 
-        await expect(communicator.getResponses([1678])).rejects.toThrow(/Request failed: 500/);
+        await expect(communicator.getResponses([1678])).rejects.toThrow(/Request failed: 400/);
 
         mockFetch([metadataRoute, taxaRoute([taxa[0]])]);
         await expect(communicator.getResponses([1678])).resolves.toHaveLength(1);
+    });
+
+    it("getResponses asks the version and the taxa again when the server is busy, when it is patient", async () => {
+        const { fetch } = mockFetch([metadataRoute, taxaRoute([taxa[0]])]);
+        const answer = fetch.getMockImplementation()!;
+        const busyFor = new Set<string>();
+        fetch.mockImplementation(async (url, init) => {
+            if (busyFor.has(String(url))) {
+                return answer(url, init);
+            }
+            busyFor.add(String(url));
+            return new Response("", { status: 503 });
+        });
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+        const responses = new NcbiResponseCommunicator(API, 100, patiently).getResponses([1678]);
+        while (busyFor.size < 2 || fetch.mock.calls.length < 4) {
+            await vi.advanceTimersByTimeAsync(1000);
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        vi.useRealTimers();
+
+        await expect(responses).resolves.toHaveLength(1);
+        expect(busyFor.size).toBe(2);
     });
 
     it("getNcbiCount posts the filter and returns the count", async () => {
@@ -133,7 +170,7 @@ describe("NcbiResponseCommunicator", () => {
 
     it("getResponses: a call that waits for a failed call still sends its own request", async () => {
         const communicator = new NcbiResponseCommunicator(API, 100);
-        const { requests } = mockFetch([metadataRoute, { ...taxaRoute({ error: "Internal Server Error" }), status: 500 }]);
+        const { requests } = mockFetch([metadataRoute, { ...taxaRoute({ error: "Bad Request" }), status: 400 }]);
 
         await Promise.allSettled([communicator.getResponses([1678]), communicator.getResponses([816])]);
 

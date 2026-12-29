@@ -1,4 +1,5 @@
 import NetworkUtils from "@/logic/communicators/NetworkUtils";
+import { once } from "@/logic/communicators/Patience";
 import type PeptideDataResponse from "@/logic/ontology/peptides/PeptideDataResponse";
 
 export type Pept2dataFilter = { taxa: number[] } | { proteomes: string[] } | { proteins: string[] };
@@ -28,6 +29,7 @@ export default class Pept2dataCommunicator {
 
     constructor(
         private readonly apiBaseUrl: string,
+        private readonly send = once,
         private readonly batchSize = 500,
         private readonly parallelRequests = 5
     ) {}
@@ -35,22 +37,29 @@ export default class Pept2dataCommunicator {
     /**
      * Looks up the peptides in batches, and calls onResponse for every peptide with a match, as soon as its batch is
      * there.
+     *
+     * @param onProgress gets the number of peptides that are looked up, after every batch
      */
     public async process(
         peptides: string[],
         settings: Pept2dataSettings,
-        onResponse: (response: Pept2dataResponse) => void
+        onResponse: (response: Pept2dataResponse) => void,
+        onProgress?: (done: number) => void
     ): Promise<void> {
         let next = 0;
+        let done = 0;
         const sendBatches = async () => {
             while (next < peptides.length) {
                 const batch = peptides.slice(next, next + this.batchSize);
                 next += this.batchSize;
-                const response = await NetworkUtils.postJSON(
+                const response = await this.send(signal => NetworkUtils.postJSON(
                     this.apiBaseUrl + Pept2dataCommunicator.PEPT2DATA_ENDPOINT,
-                    JSON.stringify({ peptides: batch, ...settings })
-                );
+                    JSON.stringify({ peptides: batch, ...settings }),
+                    signal
+                ));
                 response.peptides.forEach(onResponse);
+                done += batch.length;
+                onProgress?.(done);
             }
         };
         await Promise.all(Array.from({ length: this.parallelRequests }, sendBatches));

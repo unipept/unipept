@@ -1,5 +1,6 @@
 import NcbiResponse from "./NcbiResponse";
 import NetworkUtils from "@/logic/communicators/NetworkUtils";
+import { once } from "@/logic/communicators/Patience";
 import {NcbiId} from "@/logic/ontology/taxonomic/Ncbi";
 import {createCacheIdb} from "lru-cache-idb";
 import {fetchDatabaseVersion} from "@/logic/communicators/unipept/DatabaseVersion";
@@ -14,18 +15,21 @@ export default class NcbiResponseCommunicator {
 
     constructor(
         private readonly apiBaseUrl: string,
-        private readonly batchSize: number
+        private readonly batchSize: number,
+        private readonly send = once
     ) {}
 
+    /** @param onProgress gets the number of taxa that are done: first those in the cache, then after every request */
     public async getResponses(
-        codes: NcbiId[]
+        codes: NcbiId[],
+        onProgress?: (done: number) => void
     ): Promise<NcbiResponse[]> {
         while (NcbiResponseCommunicator.inProgress) {
             // An error of the previous request is reported to its own caller, not to the requests that wait for it
             await NcbiResponseCommunicator.inProgress.catch(() => undefined);
         }
 
-        NcbiResponseCommunicator.inProgress = this.doProcess(codes);
+        NcbiResponseCommunicator.inProgress = this.doProcess(codes, onProgress);
         let result: NcbiResponse[];
 
         try {
@@ -93,11 +97,12 @@ export default class NcbiResponseCommunicator {
     }
 
     private async doProcess(
-        codes: NcbiId[]
+        codes: NcbiId[],
+        onProgress?: (done: number) => void
     ): Promise<NcbiResponse[]> {
         const responses: NcbiResponse[] = [];
 
-        const uniprotVersion = await fetchDatabaseVersion(this.apiBaseUrl);
+        const uniprotVersion = await fetchDatabaseVersion(this.apiBaseUrl, this.send);
 
         const cacheKey = (code: NcbiId) => `${uniprotVersion}__${this.apiBaseUrl}__ncbi__${code}`;
         const cached = await NcbiResponseCommunicator.lruCache.getAll(codes.map(cacheKey));
@@ -112,18 +117,25 @@ export default class NcbiResponseCommunicator {
             }
         }
 
+        if (responses.length > 0) {
+            onProgress?.(responses.length);
+        }
+
         for (let i = 0; i < codesToProcess.length; i += this.batchSize) {
             const data = JSON.stringify({
                 taxids: codesToProcess.slice(i, i + this.batchSize)
             });
 
-            const res = await NetworkUtils.postJSON(
+            const res = await this.send(signal => NetworkUtils.postJSON(
                 this.apiBaseUrl + NcbiResponseCommunicator.NCBI_ENDPOINT,
-                data
-            );
+                data,
+                signal
+            ));
 
             await NcbiResponseCommunicator.lruCache.setAll(new Map(res.map((r: NcbiResponse) => [cacheKey(r.id), r])));
             responses.push(...res);
+            // The API gives no response for a taxon that it does not know
+            onProgress?.(codes.length - Math.max(0, codesToProcess.length - i - this.batchSize));
         }
 
         return responses;

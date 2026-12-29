@@ -1,4 +1,5 @@
 import { DEFAULT_ONTOLOGY_BATCH_SIZE } from "@/logic/Constants";
+import { patiently } from "@/logic/communicators/Patience";
 import Pept2dataCommunicator from "@/logic/communicators/unipept/peptide/Pept2dataCommunicator";
 import type { Pept2dataFilter, Pept2dataResponse } from "@/logic/communicators/unipept/peptide/Pept2dataCommunicator";
 import NcbiResponseCommunicator from "@/logic/communicators/unipept/taxonomic/NcbiResponseCommunicator";
@@ -61,10 +62,43 @@ export interface Study {
     families: Map<NcbiId, Float64Array>;
 }
 
-/** Analyses all samples together, so that a peptide has the same species and annotations in every sample. */
-export async function analyseStudy({ samples, filterDuplicates, ...settings }: StudyInput): Promise<Study> {
+/** What the analysis does: it looks up the peptides, once or more, then their taxa, and then calculates. */
+export type StudyStep = "matches" | "matchesOutsideFilter" | "nearMisses" | "taxa" | "calculation";
+
+export interface StudyProgress {
+    step: StudyStep;
+    /** The place of the step, from 1 to the number of steps. */
+    number: number;
+    steps: number;
+    /** How many of the peptides or taxa of this step are looked up. The calculation has no count. */
+    count?: { done: number, total: number };
+}
+
+/**
+ * Analyses all samples together, so that a peptide has the same species and annotations in every sample.
+ *
+ * @param onProgress gets every step that has work to do, when it starts and after every answer of the API
+ */
+export async function analyseStudy(
+    { samples, filterDuplicates, ...settings }: StudyInput,
+    onProgress: (progress: StudyProgress) => void = () => undefined
+): Promise<Study> {
+    const steps: StudyStep[] = [
+        "matches", ...(settings.filter ? ["matchesOutsideFilter" as const] : []), "nearMisses", "taxa", "calculation"
+    ];
+    const report = (step: StudyStep, count?: StudyProgress["count"]) =>
+        onProgress({ step, number: steps.indexOf(step) + 1, steps: steps.length, count });
+
     const amounts = amountsPerPeptide(samples, filterDuplicates);
-    return calculateStudy(await fetchStudyData([...amounts.keys()], settings), amounts);
+    const data = await fetchStudyData([...amounts.keys()], settings, (step, total) => {
+        const reportDone = (done: number) => report(step, { done, total });
+        if (total > 0) {
+            reportDone(0);
+        }
+        return reportDone;
+    });
+    report("calculation");
+    return calculateStudy(data, amounts);
 }
 
 /**
@@ -92,31 +126,39 @@ function amountsPerPeptide(samples: SamplePeptides[], filterDuplicates: boolean)
     return result;
 }
 
+/** @param startStep is called with what there is to look up, and gives the function that gets how much of it is done */
 async function fetchStudyData(
     peptides: string[],
-    { equate, tryptic, useCrap, filter, baseUrl }: Omit<StudyInput, "samples" | "filterDuplicates">
+    { equate, tryptic, useCrap, filter, baseUrl }: Omit<StudyInput, "samples" | "filterDuplicates">,
+    startStep: (step: StudyStep, total: number) => (done: number) => void
 ): Promise<StudyData> {
-    const communicator = new Pept2dataCommunicator(baseUrl);
+    const communicator = new Pept2dataCommunicator(baseUrl, patiently);
     const settings = { equate_il: equate, tryptic };
     const isUsed = (response: Pept2dataResponse) => !useCrap || !response.crap_filtered;
 
     const matches: Pept2dataResponse[] = [];
     await communicator.process(
-        peptides, { ...settings, filter, cutoff: CUTOFF, report_taxa_fa: true }, match => matches.push(match)
+        peptides, { ...settings, filter, cutoff: CUTOFF, report_taxa_fa: true }, match => matches.push(match),
+        startStep("matches", peptides.length)
     );
 
     const matched = new Set(matches.map(match => match.sequence));
     if (filter) {
         // A peptide with a match outside the filter is no near miss
         const others = peptides.filter(peptide => !matched.has(peptide));
-        await communicator.process(others, { ...settings, cutoff: 1 }, match => matched.add(match.sequence));
+        await communicator.process(
+            others, { ...settings, cutoff: 1 }, match => matched.add(match.sequence),
+            startStep("matchesOutsideFilter", others.length)
+        );
     }
+    const unmatched = peptides.filter(peptide => !matched.has(peptide));
     // The default cutoff is enough: near misses are long, so very few of them have that many matches
     const nearMisses: Pept2dataResponse[] = [];
     await communicator.process(
-        peptides.filter(peptide => !matched.has(peptide)),
+        unmatched,
         { ...settings, filter, one_substitution: true, report_taxa: true },
-        nearMiss => nearMisses.push(nearMiss)
+        nearMiss => nearMisses.push(nearMiss),
+        startStep("nearMisses", unmatched.length)
     );
 
     const data = { matches: matches.filter(isUsed), nearMisses: nearMisses.filter(isUsed) };
@@ -125,7 +167,8 @@ async function fetchStudyData(
     data.nearMisses.forEach(nearMiss => nearMiss.taxa.forEach(taxon => taxa.add(taxon)));
     return {
         ...data,
-        taxa: await new NcbiResponseCommunicator(baseUrl, DEFAULT_ONTOLOGY_BATCH_SIZE).getResponses([...taxa])
+        taxa: await new NcbiResponseCommunicator(baseUrl, DEFAULT_ONTOLOGY_BATCH_SIZE, patiently)
+            .getResponses([...taxa], startStep("taxa", taxa.size))
     };
 }
 

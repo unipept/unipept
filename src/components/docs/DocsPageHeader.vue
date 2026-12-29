@@ -25,7 +25,7 @@
             </template>
         </nav>
 
-        <h1 class="docs-page-header__title">
+        <h1 class="docs-page-header__title ui-title">
             {{ page.title }}
         </h1>
         <p
@@ -67,10 +67,6 @@ const breadcrumb = computed(() => docsBreadcrumb(props.section, props.page));
 
 .docs-page-header__title {
     margin: 0;
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.25;
-    color: var(--ui-text-strong);
 }
 
 .docs-page-header__subtitle {

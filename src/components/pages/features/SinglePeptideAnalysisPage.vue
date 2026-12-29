@@ -8,7 +8,7 @@
                 role="status"
                 class="d-sr-only"
             >{{ loading ? `Analysing ${sequence}` : "" }}</span>
-            <h1 class="spa-page__title">
+            <h1 class="spa-page__title ui-title">
                 Single Peptide Analysis
             </h1>
             <div :class="['ui-fold', { 'ui-fold--closed': !home }]">
@@ -89,10 +89,6 @@ const progress = refDebounced(loading, () => loading.value ? 250 : 0);
 <style scoped>
 .spa-page__title {
     margin: 0 0 16px;
-    color: var(--ui-text-strong);
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.25;
 }
 
 .spa-page__lead {
