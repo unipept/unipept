@@ -51,7 +51,7 @@ describe("OverviewPage", () => {
 
         expect(page.get("h1").text()).toBe("Healthy compared with Ill");
         expect(facts(page)).toEqual([
-            "Pathways that change: 2", "Functions that change: 4", "Protein from microbes: 94% → 95%",
+            "Pathways that change: 2", "Clear changes: 4", "Protein from microbes: 94% → 95%",
             "Peptides with a match: 50%"
         ]);
         expect(page.findAll(".overview-card").map(one =>
@@ -97,6 +97,7 @@ describe("OverviewPage", () => {
             ...SUGARS.map(enzyme => peptides(6, HALLII, [20, 21, 19, 60, 61, 59], enzyme))
         ));
         expect(page.text()).not.toContain("Taxon");
+        expect(text(card(page, "Who is there?").get("[role=status]"))).toBe("Looking up the names…");
         expect(card(page, "What changed?").find("table").exists()).toBe(false);
 
         open();
@@ -110,12 +111,38 @@ describe("OverviewPage", () => {
         const page = await openReport(OverviewPage, studyOf(peptides(60, HALLII, EQUAL), ...enzymes));
 
         expect(facts(page)).toEqual([
-            "Pathways that change: 0", "Functions that change: 0", "Protein from microbes: 100% → 100%",
+            "Pathways that change: 0", "Clear changes: 0", "Protein from microbes: 100% → 100%",
             "Peptides with a match: 100%"
         ]);
         expect(cardAnswer(page, "What changed?")).toBe("No clear changes.");
         expect(cardAnswer(page, "Why did it change?")).toBe("No pathway changes clearly.");
         expect(cardAnswer(page, "Who is there?")).toBe("No species changes clearly.");
+    });
+
+    it("does not say that no pathway changes when there are too few enzymes to test one", async () => {
+        const page = await openReport(OverviewPage, studyOf(peptides(60, HALLII, EQUAL)));
+
+        expect(cardAnswer(page, "Why did it change?")).toBe("There are too few enzymes.");
+    });
+
+    it("tells why the microbes are not compared when a sample has none", async () => {
+        const page = await openReport(OverviewPage, studyOf(
+            peptides(60, HALLII, [0, ...EQUAL.slice(1)]), peptides(20, HUMAN, EQUAL)
+        ));
+
+        for (const title of ["Who is there?", "Why did it change?"]) {
+            expect(cardAnswer(page, title)).toBe("A sample has no microbes, so they are not compared.");
+        }
+    });
+
+    it("names every species that has a colour in the bars", async () => {
+        const page = await openReport(OverviewPage, studyOf(
+            ...Array.from({ length: 8 }, (_, i) => peptides(10, HALLII, EQUAL.map(amount => (9 - i) * amount))
+                .map(peptide => ({ ...peptide, species: [1000 + i] })))
+        ));
+
+        expect(card(page, "Who is there?").findAll("li em")).toHaveLength(6);
+        expect(card(page, "Who is there?").get("[role=img]").attributes("aria-label")).toMatch(/Species 1005 [\d.]+%, Other species/);
     });
 
     it("tells which family gains most when no species is known", async () => {
@@ -147,7 +174,7 @@ describe("OverviewPage", () => {
         const page = await openReport(OverviewPage, study());
 
         expect(cardAnswer(page, "Who is there?")).toBe("F. prausnitzii gains most, A. hallii loses most.");
-        expect(facts(page)[0]).toBe("Functions that change: 4");
+        expect(facts(page)[0]).toBe("Clear changes: 4");
         expect(page.get(".ui-callout").text()).toContain("The pathways could not be loaded");
         expect(cardAnswer(page, "Why did it change?")).toBe("The pathways could not be loaded.");
 

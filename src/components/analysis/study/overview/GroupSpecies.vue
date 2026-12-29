@@ -13,14 +13,13 @@
         <sample-bars
             :taxa="species"
             rank="species"
-            :colored="COLORS"
+            :colored="NAMED"
             per-group
         />
     </div>
 </template>
 
 <script setup lang="ts">
-import { COLORS } from "@/components/analysis/study/taxonColors";
 import SampleBars from "@/components/analysis/study/who/SampleBars.vue";
 import type { ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
@@ -31,7 +30,7 @@ defineProps<{
     species: ShownSpecies[];
 }>();
 
-/** The number of species with their shares. */
+/** The number of species with their shares and a colour. */
 const NAMED = 6;
 </script>
 
