@@ -153,7 +153,7 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
 import { findNode, membersAt, ROOT } from "@/logic/processors/study/OrganismTree";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
-import { formatNumber } from "@/logic/utils/Formatting";
+import { escapeHtml, formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /**
@@ -254,10 +254,10 @@ const changeOf = ({ extra }: { extra?: Partial<OrganismNode["extra"]> }): keyof 
     return extra.change.change > 0 ? "more" : "less";
 };
 const sharesOf = ({ averages }: OrganismNode["extra"]) => averages.map(shareText).join(" → ");
+/** The text of a tooltip, which is HTML. */
 const tooltipText = ({ extra }: { extra?: OrganismNode["extra"] }) => {
-    const groups: [string, string] = [study.firstGroup!.name, study.secondGroup!.name];
-    // Only the domains have no test
-    const verdict = extra!.rank === "domain" || extra!.rank === "root" ? "" : `, ${verdictText(extra!.change, extra!.averages)}`;
+    const groups: [string, string] = [escapeHtml(study.firstGroup!.name), escapeHtml(study.secondGroup!.name)];
+    const verdict = extra!.rank === "root" ? "" : `, ${verdictText(extra!.change, extra!.averages)}`;
     return `${extra!.rank === "root" ? "" : `${extra!.rank}, `}${sharesOf(extra!)} of the whole sample<br/>`
         + timesText(...extra!.averages, groups) + verdict;
 };

@@ -1,4 +1,5 @@
 import { DEFAULT_ONTOLOGY_BATCH_SIZE } from "@/logic/Constants";
+import { patiently } from "@/logic/communicators/Patience";
 import Pept2dataCommunicator from "@/logic/communicators/unipept/peptide/Pept2dataCommunicator";
 import type { Pept2dataFilter, Pept2dataResponse } from "@/logic/communicators/unipept/peptide/Pept2dataCommunicator";
 import NcbiResponseCommunicator from "@/logic/communicators/unipept/taxonomic/NcbiResponseCommunicator";
@@ -7,7 +8,7 @@ import TaxonRanks from "@/logic/ontology/taxonomic/TaxonRanks";
 import AnnotationVote, { nearMissAnnotations } from "@/logic/processors/functional/AnnotationVote";
 import { familyAmounts } from "@/logic/processors/taxonomic/FamilyAmounts";
 import { rankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
-import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank, RankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
 import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
@@ -39,6 +40,8 @@ interface StudyData {
     matches: Pept2dataResponse[];
     /** The peptides that match only when one amino acid is replaced. */
     nearMisses: Pept2dataResponse[];
+    /** The peptides with a match that are left out, because they can come from a contaminant. */
+    contaminants: Set<string>;
     /** All taxa of the matches and the near misses. */
     taxa: Pick<NcbiTaxon, "id" | "lineage">[];
 }
@@ -67,7 +70,7 @@ export interface Study {
     /** The amount of the microbes of every genus, order, class and phylum in each sample. */
     otherRanks: Record<OtherRank, Map<NcbiId, Float64Array>>;
     /** The same, with the animals and plants. */
-    otherRanksOfAll: Record<OtherRank, Map<NcbiId, Float64Array>>;
+    otherRanksOfAll: RankAmounts;
     /** For every species the number of peptides that match no other species. */
     ownPeptides: Map<NcbiId, number>;
     /** The species and families that are not microbes, such as the host and its food. */
@@ -150,7 +153,7 @@ async function fetchStudyData(
     { equate, tryptic, useCrap, filter, baseUrl }: Omit<StudyInput, "samples" | "filterDuplicates">,
     startStep: (step: StudyStep, total: number) => (done: number) => void
 ): Promise<StudyData> {
-    const communicator = new Pept2dataCommunicator(baseUrl);
+    const communicator = new Pept2dataCommunicator(baseUrl, patiently);
     const settings = { equate_il: equate, tryptic };
     const isUsed = (response: Pept2dataResponse) => !useCrap || !response.crap_filtered;
 
@@ -179,19 +182,23 @@ async function fetchStudyData(
         startStep("nearMisses", unmatched.length)
     );
 
-    const data = { matches: matches.filter(isUsed), nearMisses: nearMisses.filter(isUsed) };
+    const data = {
+        matches: matches.filter(isUsed),
+        nearMisses: nearMisses.filter(isUsed),
+        contaminants: new Set(matches.filter(match => !isUsed(match)).map(match => match.sequence))
+    };
     const taxa = new Set<NcbiId>();
     data.matches.forEach(match => match.taxa_fa!.forEach(entry => entry.taxa.forEach(taxon => taxa.add(taxon))));
     data.nearMisses.forEach(nearMiss => nearMiss.taxa.forEach(taxon => taxa.add(taxon)));
     return {
         ...data,
-        taxa: await new NcbiResponseCommunicator(baseUrl, DEFAULT_ONTOLOGY_BATCH_SIZE)
+        taxa: await new NcbiResponseCommunicator(baseUrl, DEFAULT_ONTOLOGY_BATCH_SIZE, patiently)
             .getResponses([...taxa], startStep("taxa", taxa.size))
     };
 }
 
 function calculateStudy(
-    { matches, nearMisses, taxa }: StudyData,
+    { matches, nearMisses, contaminants, taxa }: StudyData,
     amounts: Map<string, Float64Array>
 ): Study {
     const ranks = new TaxonRanks(taxa);
@@ -230,7 +237,7 @@ function calculateStudy(
         ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
         animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
         totals: addUp(samples, peptides.map(({ amounts }) => amounts)),
-        measured: addUp(samples, [...amounts.values()]),
+        measured: addUp(samples, [...amounts].filter(([sequence]) => !contaminants.has(sequence)).map(([, row]) => row)),
         microbes: addUp(samples, [
             ...[...species].filter(([id]) => isMicrobe(id)).map(([, amounts]) => amounts),
             ...peptides.filter(({ species, isAnimalOrPlant }) => species.length === 0 && !isAnimalOrPlant)

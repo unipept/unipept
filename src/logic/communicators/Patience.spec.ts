@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "../../../tests/unit/fetchMock";
 import NetworkUtils from "./NetworkUtils";
-import { patiently, PAUSES, TIME_LIMIT } from "./Patience";
+import { inTime, patiently, PAUSES, TIME_LIMIT } from "./Patience";
 
 const URL = "https://example.org/data";
 const ALL_PAUSES = PAUSES.reduce((sum, pause) => sum + pause, 0);
@@ -85,5 +85,13 @@ describe("patiently", () => {
 
         await expect(lookUp()).rejects.toThrow("Request failed: 400");
         expect(fetch).toHaveBeenCalledOnce();
+    });
+
+    it("does not wait for a request that ignores the signal", async () => {
+        const answer = expect(inTime(() => new Promise(() => undefined))).rejects.toThrow("did not answer within 60 seconds");
+
+        await vi.advanceTimersByTimeAsync(TIME_LIMIT);
+
+        await answer;
     });
 });

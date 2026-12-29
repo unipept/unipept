@@ -1,5 +1,5 @@
 import NetworkUtils from "@/logic/communicators/NetworkUtils";
-import { patiently } from "@/logic/communicators/Patience";
+import { once } from "@/logic/communicators/Patience";
 import type PeptideDataResponse from "@/logic/ontology/peptides/PeptideDataResponse";
 
 export type Pept2dataFilter = { taxa: number[] } | { proteomes: string[] } | { proteins: string[] };
@@ -29,6 +29,7 @@ export default class Pept2dataCommunicator {
 
     constructor(
         private readonly apiBaseUrl: string,
+        private readonly send = once,
         private readonly batchSize = 500,
         private readonly parallelRequests = 5
     ) {}
@@ -51,7 +52,7 @@ export default class Pept2dataCommunicator {
             while (next < peptides.length) {
                 const batch = peptides.slice(next, next + this.batchSize);
                 next += this.batchSize;
-                const response = await patiently(signal => NetworkUtils.postJSON(
+                const response = await this.send(signal => NetworkUtils.postJSON(
                     this.apiBaseUrl + Pept2dataCommunicator.PEPT2DATA_ENDPOINT,
                     JSON.stringify({ peptides: batch, ...settings }),
                     signal

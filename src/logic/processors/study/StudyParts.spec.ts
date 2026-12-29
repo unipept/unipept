@@ -52,7 +52,7 @@ describe("studyParts", () => {
     it("gives the share of every organism in the whole sample", () => {
         const { organisms } = studyParts(study, [0, 1], [2]);
 
-        expect(Object.keys(organisms)).toEqual(["species", "family", ...OTHER_RANKS]);
+        expect(Object.keys(organisms)).toEqual(["species", "family", ...OTHER_RANKS, "domain"]);
         expect(organisms.species.map(({ id, first }) => [id, first])).toEqual([
             [853, [0.3, 0.6]], [9606, [0.5, 0.2]], [817, [0.1, 0.2]]
         ]);

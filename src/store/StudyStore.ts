@@ -58,12 +58,13 @@ const useStudyStore = defineStore("studyStore", () => {
     /** The ids of the groups that the user chose. */
     const firstChoice = ref<string>();
     const secondChoice = ref<string>();
-    /** The groups to compare: the first two of the project, until the user chooses others. */
-    const firstGroup = computed(() =>
-        groups.value.find(({ id }) => id === firstChoice.value) ?? groups.value[0]);
-    const secondGroup = computed(() =>
-        groups.value.find(({ id }) => id === secondChoice.value)
-            ?? groups.value.find(({ id }) => id !== firstGroup.value?.id));
+    /** The groups to compare: the first two of the project, unless the user chose others and both are still there. */
+    const comparedGroups = computed(() => {
+        const chosen = [firstChoice.value, secondChoice.value].map(choice => groups.value.find(({ id }) => id === choice));
+        return chosen.every(Boolean) ? chosen : groups.value.slice(0, 2);
+    });
+    const firstGroup = computed(() => comparedGroups.value[0]);
+    const secondGroup = computed(() => comparedGroups.value[1]);
 
     const choose = (first: string, second: string) => {
         firstChoice.value = first;
@@ -77,6 +78,11 @@ const useStudyStore = defineStore("studyStore", () => {
      * in its group.
      */
     const sources = ref<Record<string, number>>({});
+    // Not synchronous, because a sample that moves to another group is gone for a moment
+    watch(() => samples.value.map(({ id }) => id), ids => {
+        leftOut.value = leftOut.value.filter(id => ids.includes(id));
+        sources.value = Object.fromEntries(Object.entries(sources.value).filter(([id]) => ids.includes(id)));
+    });
     /** The samples of a group that take part. Those of the same person or culture are one sample. */
     const takingPart = (group?: GroupAnalysisStore): ComparedSample[] => d3.groups(
         group?.analyses.filter(({ id }) => !leftOut.value.includes(id)) ?? [], ({ id }) => sources.value[id] ?? id
