@@ -104,7 +104,7 @@
             <p>
                 <taxon-name
                     class="study-table__name"
-                    :name="chosen.name"
+                    :text="chosen.name"
                     :is-species="chosen.extra.rank === 'species'"
                 />
                 <span class="all-organisms__rank">{{ chosen.extra.rank }}, part of the whole sample</span>
