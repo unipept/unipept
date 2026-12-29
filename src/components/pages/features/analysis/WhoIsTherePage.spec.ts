@@ -221,6 +221,7 @@ describe("WhoIsTherePage", () => {
 
     it.each([
         { perGroup: 4, uprightNames: 0, thinBars: 0 },
+        { perGroup: 5, uprightNames: 10, thinBars: 0 },
         // The bars of the microbes, and of what is known
         { perGroup: 20, uprightNames: 40, thinBars: 2 }
     ])("makes room for the samples when a group has $perGroup", async ({ perGroup, uprightNames, thinBars }) => {

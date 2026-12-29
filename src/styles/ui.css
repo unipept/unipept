@@ -402,13 +402,22 @@ button.ui-link {
     overflow-y: auto;
 }
 
-/* The first cell of every row in a wide table, that stays in view when the table scrolls to the side. The shadow covers
-   the padding on its left. */
+/* The first cell of every row in a wide table, that stays in view when the table scrolls to the side. */
 .ui-sticky-cell {
     position: sticky;
     left: 0;
     background: var(--ui-surface);
-    box-shadow: -16px 0 0 var(--ui-surface);
+}
+
+/* Covers the padding on the left of the table. */
+.ui-sticky-cell::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    width: 16px;
+    background: inherit;
 }
 
 /* Above the names that are upright, because their transform puts them on top. */
