@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { VTooltip } from "vuetify/components";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
@@ -231,6 +232,30 @@ describe("WhoIsTherePage", () => {
 
         expect(card(page, "animals-and-plants").findAll("thead .sample-name--upright")).toHaveLength(uprightNames);
         expect(page.findAll(".stacked-bars--thin")).toHaveLength(thinBars);
+    });
+
+    it("has a compact heatmap for many samples, with the numbers behind its colours", async () => {
+        const inAll = (amount: number) => Array<number>(40).fill(amount);
+        const page = await openReport(studyOf({ [PRAUSNITZII]: inAll(600), [HUMAN]: [...inAll(40).slice(1), 20] }), [20, 20]);
+
+        // All microbes would make the colours of the others pale
+        expect(rows(page, "animals-and-plants").map(([name]) => name)).toEqual(["Homo sapiens"]);
+        const animals = card(page, "animals-and-plants");
+        expect(animals.get(".card-legend").findAll("li").map(text)).toEqual(["Healthy", "Ill", "0% 6.3%"]);
+        const cells = animals.findAll("tbody td");
+        expect(cells.map(cell => cell.find(".d-sr-only").exists())).toEqual(Array(40).fill(true));
+        expect([cells[0], cells[39]].map(cell => parseInt((cell.element as HTMLElement).style.getPropertyValue("--part"))))
+            .toEqual([100, 51]);
+
+        const tooltips = () => animals.findAllComponents(VTooltip).map(tooltip => tooltip.props("text"));
+        await cells[39].trigger("mouseenter");
+        expect(tooltips()).toContain("Homo sapiens in Ill 20: 3.2%");
+        await cells[39].trigger("mouseleave");
+        expect(tooltips()).not.toContain("Homo sapiens in Ill 20: 3.2%");
+
+        await choose(page, "Heatmap");
+        await vi.waitFor(() => expect(card(page, "microbes").find(".sample-heatmap--compact").exists()).toBe(true));
+        expect(legend(page)).toEqual(["Healthy", "Ill", "0% 100%"]);
     });
 
     it("shows apart how much of every sample comes from animals and plants", async () => {

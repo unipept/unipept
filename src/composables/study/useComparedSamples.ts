@@ -2,6 +2,9 @@ import { computed } from "vue";
 import { shortNames } from "@/logic/utils/ShortNames";
 import useStudyStore from "@/store/StudyStore";
 
+/** With more samples than this, the figures are compact so that they still fit on the screen. */
+export const MANY_SAMPLES = 12;
+
 /**
  * The samples of both groups, those of the first group first. In a figure they have a short name. That of combined samples
  * also ends with the number of others.

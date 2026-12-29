@@ -431,6 +431,11 @@ thead .ui-sticky-cell {
     z-index: 1;
 }
 
+/* A cell that is darker when its part, from 0% to 100%, is larger. */
+.ui-shade {
+    background: color-mix(in srgb, var(--ui-data) var(--part), var(--ui-surface-hover));
+}
+
 /* The bar at the top of the page, which holds the menus that replace the columns on a narrow screen. */
 .ui-layout__bar {
     display: none;
