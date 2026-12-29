@@ -29,13 +29,13 @@
                 :aria-label="searchTitle"
             />
             <figure-download
-                v-if="!isEmpty"
+                v-if="hasTable"
                 key="download"
                 :figure="() => figure"
                 :name="`pathways_${rank}`"
             />
             <table-download
-                v-if="!isEmpty"
+                v-if="hasTable"
                 key="table"
                 :table="() => makersTable(all, taxa, study)"
                 :name="`pathways_${rank}`"
@@ -216,7 +216,7 @@
         </v-tooltip>
 
         <div
-            v-if="!isEmpty && (foundMicrobes.length > size || foundPathways.length > ROWS_ON_PAGE)"
+            v-if="!isLoading && hasTable && (foundMicrobes.length > size || foundPathways.length > ROWS_ON_PAGE)"
             class="makers-card__pagers"
         >
             <control-pager
@@ -237,7 +237,7 @@
         </div>
 
         <template
-            v-if="!isEmpty && isPage"
+            v-if="!isLoading && hasTable && isPage"
             #footer
         >
             The {{ RANK_NAMES[rank].many }} that make most of these pathways come first. The discs have the same scale on
@@ -328,14 +328,16 @@ const canSearch = computed(() =>
     props.mostTaxa > MAX_COLUMNS || props.pathways.length > ROWS_ON_PAGE);
 const searchTitle = computed(() => `Find a pathway or ${RANK_NAMES[rank.value].one}`);
 const query = computed(() => canSearch.value ? search.value : "");
-const matching = computed(() => ({
-    pathways: all.value.filter(({ name, otherNames }) => matchesFilter([name, ...otherNames], query.value)),
-    microbes: props.taxa.filter(({ name }) => matchesFilter([name, shortName(name)], query.value))
-}));
-const isEmpty = computed(() => matching.value.pathways.length === 0 && matching.value.microbes.length === 0);
-const foundPathways = computed(() => matching.value.pathways.length > 0 ? matching.value.pathways : all.value);
-const isMicrobeSearch = computed(() => query.value !== "" && matching.value.microbes.length > 0);
-const candidates = computed(() => isMicrobeSearch.value ? matching.value.microbes : props.taxa);
+/** Apart from the microbes, so that the table stays at the same pathways when the rank changes. */
+const matchingPathways = computed(() =>
+    all.value.filter(({ name, otherNames }) => matchesFilter([name, ...otherNames], query.value)));
+const matchingMicrobes = computed(() =>
+    props.taxa.filter(({ name }) => matchesFilter([name, shortName(name)], query.value)));
+const isEmpty = computed(() => matchingPathways.value.length === 0 && matchingMicrobes.value.length === 0);
+const hasTable = computed(() => props.taxa.length > 0 && !isEmpty.value);
+const foundPathways = computed(() => matchingPathways.value.length > 0 ? matchingPathways.value : all.value);
+const isMicrobeSearch = computed(() => query.value !== "" && matchingMicrobes.value.length > 0);
+const candidates = computed(() => isMicrobeSearch.value ? matchingMicrobes.value : props.taxa);
 /** With too many for one table, they have narrow columns and pages. */
 const isPage = computed(() => candidates.value.length > fitting(MICROBE_WIDTH, MIN_COLUMNS, MAX_COLUMNS));
 const foundMicrobes = computed(() => isPage.value && !isMicrobeSearch.value

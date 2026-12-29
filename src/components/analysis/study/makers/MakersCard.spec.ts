@@ -66,13 +66,39 @@ describe("MakersCard", () => {
     });
 
     it("keeps the search when only a few pathways change clearly, and at a rank with a few microbes", async () => {
-        const { page } = await mount({ clear: pathways("Clear", 1), taxa: microbes("family", 2), rank: "family" });
+        const { page } = await mount({
+            pathways: pathways("Large", 2), clear: pathways("Clear", 1), taxa: microbes("family", 2), rank: "family"
+        });
         expect(page.find("[aria-label='Find a pathway or family']").exists()).toBe(true);
     });
 
     it("has no search when everything is seen at once", async () => {
-        const { page } = await mount({ pathways: pathways("Large", 2), clear: [], taxa: microbes("family", 2), rank: "family" });
+        const { page } = await mount({
+            pathways: pathways("Large", 2), clear: [], taxa: microbes("family", 2), mostTaxa: 2, rank: "family"
+        });
         expect(page.find("input").exists()).toBe(false);
+    });
+
+    it("stays at the same pathways when the rank changes", async () => {
+        const { page, props } = await mount({});
+        await page.get("[aria-label='Next pathways']").trigger("click");
+        await toggleDetails(page, "Clear 9");
+
+        Object.assign(props, { rank: "family", taxa: microbes("family", 2) });
+        await vi.waitFor(() => expect(text(page.get("thead"))).toContain("Family 1"));
+        expect(rows(page)).toEqual(["Clear 9"]);
+        expect(openedDetails(page)).toEqual(["Clear 9"]);
+    });
+
+    it("has no table, pages or downloads at a rank without microbes", async () => {
+        const { page } = await mount({ taxa: [] });
+
+        expect(page.get(".makers-card__none").text()).toContain("Choose a higher rank.");
+        expect(page.find("table").exists()).toBe(false);
+        expect(page.find(".control-pager").exists()).toBe(false);
+        expect(page.find("[aria-label^='Download']").exists()).toBe(false);
+        // The user can still choose another rank
+        expect(page.find("[aria-label^='Rank']").exists()).toBe(true);
     });
 
     it("shows many species in narrow columns with pages, the largest makers of the pathways first", async () => {

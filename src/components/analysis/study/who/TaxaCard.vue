@@ -153,7 +153,7 @@
                         <taxon-details
                             :taxon="taxon"
                             :parts="partsOf(taxon)"
-                            :tests="tests"
+                            :tests="testsText(rank, taxa)"
                         />
                     </template>
                 </details-row>
@@ -200,7 +200,7 @@ import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import { COLORS } from "@/components/analysis/study/taxonColors";
 import SampleBars from "@/components/analysis/study/who/SampleBars.vue";
 import SampleHeatmap from "@/components/analysis/study/who/SampleHeatmap.vue";
-import { isSpecies, noTaxaText, RANK_ITEMS, RANK_NAMES, rankTitle } from "@/components/analysis/study/who/ShownTaxon";
+import { isSpecies, noTaxaText, RANK_ITEMS, RANK_NAMES, rankTitle, testsText } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
 import { taxaTable } from "@/components/analysis/study/studyTables";
@@ -214,7 +214,6 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName, sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
 import { changesFirst } from "@/logic/processors/study/StudyParts";
 import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
-import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /**
@@ -276,11 +275,6 @@ const opened = ref<NcbiId>();
 const heatmap = computed(() => shown.value.map(taxon => ({
     id: taxon.id, name: taxon.name, isSpecies: isSpecies(taxon), shares: [...taxon.first, ...taxon.second]
 })));
-
-const tests = computed(() => {
-    const { one, many } = RANK_NAMES[rank.value];
-    return plural(props.taxa.filter(({ change }) => change).length, one, many);
-});
 
 const nextToMiddle = computed(() => props.taxa.filter(({ nextToMiddle }) => nextToMiddle));
 /** Two have no middle: the one that grew next to the other one. */
