@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import type { AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import GroupComparison from "@/logic/processors/comparison/GroupComparison";
+import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
 import { ANNOTATION_KINDS } from "./ProteinChanges";
 import type { AnnotationKind } from "./ProteinChanges";
 import { addUp } from "./SampleRows";
@@ -9,12 +10,20 @@ import type { StudyPeptide } from "./StudyAnalysis";
 import { sampleShares, sharesOfFamily } from "./StudyParts";
 import type { SampleShares } from "./StudyParts";
 
+/**
+ * The test is whether a function changes more than this. For all microbes together, the question whether it changes at all
+ * would mark too many real but very small changes.
+ */
+export const TESTED_TIMES = 1.2;
+
 /** The share that a function has of the protein of all microbes. */
 export interface FunctionShare extends SampleShares {
     /** Such as "EC:2.4.1.1". */
     annotation: string;
     /** Those with this function. */
     peptides: StudyPeptide[];
+    /** Whether it changes in all microbes together. Not there when there is too little to test. */
+    change?: Omit<AmountChange<unknown>, "key">;
     /** The changes within a family, for every family in which the function could be tested. */
     changes: AnnotationChange[];
 }
@@ -60,14 +69,19 @@ export function studyFunctions({ peptides, changes, first, second }: StudyFuncti
             own.push(peptide);
         }
     }
+    const comparison = compared.every(sample => totals[sample] > 0) ? new GroupComparison(totals, first, second) : undefined;
     const perKind = Object.fromEntries(ANNOTATION_KINDS.map(kind => {
+        const ofKind = [...holders].filter(([annotation]) => annotation.startsWith(`${kind}:`))
+            .map(([annotation, own]) => ({ annotation, own, amounts: amountsOf(own) }));
+        // A pathway is tested for any change, as on the pages about pathways
+        const margin = kind === "KEGG" ? 0 : Math.log2(TESTED_TIMES);
+        const changeOf = new Map(comparison?.changes(ofKind.map(({ annotation, amounts }) => [annotation, amounts]), margin)
+            .map(({ key, ...change }) => [key, change]));
         const tested = d3.group(changes[kind], ({ annotation }) => annotation);
-        const shares = [...holders]
-            .filter(([annotation]) => annotation.startsWith(`${kind}:`))
-            .map(([annotation, own]): FunctionShare => ({
-                annotation, peptides: own, changes: tested.get(annotation) ?? [],
-                ...sampleShares(amountsOf(own), totals, first, second)
-            }));
+        const shares = ofKind.map(({ annotation, own, amounts }): FunctionShare => ({
+            annotation, peptides: own, change: changeOf.get(annotation), changes: tested.get(annotation) ?? [],
+            ...sampleShares(amounts, totals, first, second)
+        }));
         return [kind, d3.sort(shares, ({ averages }) => -d3.sum(averages))];
     })) as StudyFunctions["perKind"];
 

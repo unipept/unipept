@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange, AnnotationChange } from "@/logic/processors/comparison/GroupComparison";
+import { TESTED_TIMES } from "./FunctionShares";
 import type { MicrobePathways } from "./MicrobePathways";
 import { addUp } from "./SampleRows";
 import type { StudyPeptide } from "./StudyAnalysis";
@@ -37,9 +38,6 @@ export interface EnzymeShare extends SampleShares {
     /** The families in which it could be tested, the largest one first. */
     inFamilies: EnzymeOfFamily[];
 }
-
-/** The test is whether an enzyme changes more than this. */
-export const TESTED_TIMES = 1.2;
 
 interface EnzymeSharesInput {
     community: MicrobePathways;
