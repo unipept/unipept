@@ -42,6 +42,17 @@ describe("drawPathway", () => {
         expect(drawing).toMatchObject({ width: 184, height: 3 * 30 + 2 * 96 + 4 * 26, shown: 2, seen: 2 });
     });
 
+    it("draws a substance without a name as a dot, as close to its steps as the others", () => {
+        const { steps, substances } = draw(["Sugar 1.1.1.1 -> ?1", "?1 1.1.1.2 -> Starch"]);
+        const [, dot] = substances;
+        const [first, second] = steps;
+
+        expect(dot).toMatchObject({ name: "", lines: [], width: 12, height: 12 });
+        expect(dot.y).toBe(first.y + first.height + 26);
+        expect(second.y).toBe(dot.y + dot.height + 26);
+        expect(dot.x + dot.width / 2).toBeCloseTo(first.x + first.width / 2, 5);
+    });
+
     it("has a head where a step makes something, and one into the box when it runs upwards", () => {
         const heads = arrowsOf(draw(["Sugar 1.1.1.1 -> Syrup", "Syrup 1.1.1.2 <-> Starch"]))
             .map(({ atStart, atEnd }) => [atStart, atEnd]);

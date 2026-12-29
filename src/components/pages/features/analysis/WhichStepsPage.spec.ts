@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { resetFakes } from "../../../../../tests/unit/analysisFakes";
-import { pathwayPilot } from "../../../../../tests/unit/fakePathwayPilot";
+import { pathwayPilot, stepsOf } from "../../../../../tests/unit/fakePathwayPilot";
 import { facts, segments } from "../../../../../tests/unit/mountComponent";
 import type { Page } from "../../../../../tests/unit/mountComponent";
 import {
@@ -259,6 +259,21 @@ describe("WhichStepsPage", () => {
         expect(footer(page)).toBe("Scroll to zoom, and drag to move the map. KEGG gives too few of these enzymes a place "
             + "between two substances, so this is its own map.");
         expect(segments(page).map(([title]) => title)).not.toContain("Drawn");
+    });
+
+    it("says so when KEGG gives a substance no name", async () => {
+        vi.spyOn(usePathwayPilotMappingStore(), "getSteps").mockResolvedValue(stepsOf("Water 9.9.9.1 -> ?1 + ?2", "?3 9.9.9.2 -> ?4"));
+        const page = await openReport(WhichStepsPage, study());
+        const does = async (enzyme: string) => {
+            await page.findAll(".step-button").find(step => step.text().startsWith(enzyme))!.trigger("click");
+            return text(chosen(page).get(".step-card section div"));
+        };
+
+        expect(page.findAll(".pathway-picture__substance").map(element => [element.text(), element.attributes("title")]))
+            .toContainEqual(["", "KEGG gives this substance no name"]);
+        expect(await does("9.9.9.1")).toBe("Water → unnamed substance + unnamed substance");
+        expect(await does("9.9.9.2"))
+            .toBe("KEGG shows its place in this pathway, but gives the substances around it no name.");
     });
 
     it("colours the map, and tells about the enzyme of a box", async () => {

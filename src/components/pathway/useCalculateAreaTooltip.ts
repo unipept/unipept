@@ -34,7 +34,7 @@ export const useCalculateAreaTooltip = (
                 `${ec.id}: ${mappingStore.ecMapping?.get(ec.id)?.names?.[0] ?? 'Unknown'}`
             );
             const anchorX = area.x1 + (area.x2 - area.x1) / 2;
-            const anchorY = area.y1;
+            const anchorY = Math.min(area.y1, area.y2);
             return buildTooltip(text, anchorX, anchorY);
         })
     );
