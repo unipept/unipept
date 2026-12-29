@@ -1,6 +1,8 @@
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { isFromTrypsin } from "./Trypsin";
 
 interface PeptideAmounts {
+    sequence: string;
     /** The species that the peptide can come from, each once. */
     species: NcbiId[];
     /**
@@ -51,12 +53,15 @@ export function divisionOverSpecies(
 /**
  * The average amount of the peptides that can come from one species only, also counting those that are not in the
  * sample. It is 0 for a species without such peptides.
+ *
+ * The peptides of trypsin do not count. The laboratory adds a lot of it, so they would give the pig much of what it
+ * shares with other animals, such as a human host.
  */
 function averageOwnAmounts(peptides: PeptideAmounts[]): SampleRows {
     const rows = emptyRows(peptides);
     const counts = new Map<NcbiId, number>();
-    for (const { species, amounts } of peptides) {
-        if (species.length === 1) {
+    for (const { sequence, species, amounts } of peptides) {
+        if (species.length === 1 && !isFromTrypsin(sequence)) {
             const [id] = species;
             const row = rows.get(id)!;
             counts.set(id, (counts.get(id) ?? 0) + 1);

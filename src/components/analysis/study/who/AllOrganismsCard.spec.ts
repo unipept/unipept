@@ -22,7 +22,7 @@ const node = (
         extra: { rank, averages, change: change === undefined ? undefined : { change, isClear: change !== 0 } }
     };
 };
-const tree = () => node(1, "All organisms", "root", [1, 1], undefined, [node(2, "Bacteria", "domain", [1, 1], undefined, [
+const tree = () => node(1, "All organisms", "root", [1, 1], undefined, [node(2, "Bacteria", "domain", [0.8, 1], 0.5, [
     node(10, "Bacillota", "phylum", [0.2, 0.6], 1, [node(40, "Lachnospiraceae", "family", [0.2, 0.6], 1, [
         node(60, "Blautia obeum", "species", [0.1, 0.4], 2), node(61, "Blautia wexlerae", "species", [0.1, 0.2], 0)
     ])]),
@@ -60,8 +60,8 @@ describe("AllOrganismsCard", () => {
         const { page } = await mountComponent(AllOrganismsCard, { tree: tree() });
 
         expect(names(page)).toEqual(expect.arrayContaining(["Bacteria", "Bacillota", "Lachnospiraceae", "Blautia obeum"]));
-        expect(["Bacillota", "Bacteroidota", "Blautia wexlerae", "Bacteria"].map(name => color(page, name)))
-            .toEqual([styles["--ui-more"], styles["--ui-less"], styles["--ui-taxon-other"], styles["--ui-taxon-other"]]);
+        expect(["Bacteria", "Bacillota", "Bacteroidota", "Blautia wexlerae"].map(name => color(page, name)))
+            .toEqual([styles["--ui-more"], styles["--ui-more"], styles["--ui-less"], styles["--ui-taxon-other"]]);
         expect(page.findAll(".card-legend li").map(text).slice(0, 3)).toEqual(["clearly more", "clearly less", "not clear"]);
         expect(chosen(page).exists()).toBe(false);
     });

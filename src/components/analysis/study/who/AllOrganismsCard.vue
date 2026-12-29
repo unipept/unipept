@@ -77,7 +77,7 @@
                     <icicle
                         v-if="view === 'icicle'"
                         ref="chart"
-                        :ncbi-root="tree"
+                        :ncbi-root="icicleTree"
                         :configure="configureIcicle"
                         @zoom="focus = $event"
                     />
@@ -151,7 +151,7 @@ import useDataColors from "@/composables/useDataColors";
 import type { ChartActions, FullscreenActions } from "@/composables/useReportCharts";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
-import { findNode, membersAt, ROOT } from "@/logic/processors/study/OrganismTree";
+import { findNode, membersAt, ROOT, UNNAMED, withUnnamed } from "@/logic/processors/study/OrganismTree";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import { escapeHtml, formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -271,23 +271,34 @@ const colorOfNode = computed(() => {
             : d3.interpolateRgb(branch, "#ffffff")(Math.min(0.6, 0.12 * depth)));
         node.children.forEach(child => add(child, branch, depth + 1));
     };
-    [props.tree, ...props.tree.children].forEach(({ id }) => colorOf.set(id, changeColors.none));
+    [props.tree, ...props.tree.children].forEach(node =>
+        colorOf.set(node.id, changeColors[colors.value === "changes" ? changeOf(node) : "none"]));
     // Below the domains, which are too few for branches
     const branches = props.tree.children.flatMap(node => node.extra.rank === "domain" ? node.children : [node]);
     d3.sort(branches, ({ count }) => -count)
         .forEach((node, i) => add(node, branchColors[i % branchColors.length], 0));
     return colorOf;
 });
+/** In an icicle, the children fill their parent. A sunburst leaves room for what has no known name by itself. */
+const icicleTree = computed(() => withUnnamed(props.tree));
 const configureIcicle = computed(() => {
     const colorOf = colorOfNode.value;
     return (settings: IcicleSettings) => {
         const textOfGroup = settings.getTooltipText;
         settings.minNodeSize = 20;
         settings.formatCount = shareText;
-        settings.getSecondaryLabel = (node, { kind }) => kind === "node" ? sharesOf(node.extra) : shareText(node.count);
-        settings.getTooltipText = (node, info) =>
-            info.kind === "node" && !info.expandedGroup ? tooltipText(node) : textOfGroup.call(settings, node, info);
-        settings.getColor = ({ id }) => colorOf.get(id) ?? changeColors.none;
+        settings.getLabel = ({ name }) => name === UNNAMED ? "" : name;
+        settings.getSecondaryLabel = ({ name, count, extra }, { kind }) => {
+            if (name === UNNAMED) {
+                return "";
+            }
+            return kind === "node" ? sharesOf(extra) : shareText(count);
+        };
+        settings.getTooltipText = (node, info) => info.kind === "node" && !info.expandedGroup
+            ? tooltipText(node)
+            : textOfGroup.call(settings, node, { ...info, grouped: info.grouped.filter(({ name }) => name !== UNNAMED) });
+        // Without a colour a cell cannot be clicked, and has no tooltip
+        settings.getColor = ({ id, name }) => name === UNNAMED ? "none" : colorOf.get(id) ?? changeColors.none;
     };
 });
 

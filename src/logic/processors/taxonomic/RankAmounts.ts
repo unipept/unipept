@@ -12,6 +12,8 @@ export type RankAmounts = Record<OtherRank | "domain", Map<NcbiId, Float64Array>
 
 /** A peptide without a recognised species. */
 interface UnnamedPeptide {
+    /** The recognised genus that all its taxa are in, or 0. */
+    genus: NcbiId;
     /** The recognised families that it can come from. */
     families: Set<NcbiId>;
     /** The amount in each sample. */
@@ -20,8 +22,8 @@ interface UnnamedPeptide {
 
 /**
  * How much there is of every genus, order, class, phylum and domain in every sample. It has the amounts of its
- * species. Above the family, it also has the peptides without a recognised species of which all possible families are in
- * it. So a peptide that two families share has no family, but it can have an order.
+ * species. It also has the peptides without a recognised species that can only come from it. So a peptide that two species
+ * share can have a genus, and one that two families share can have an order.
  *
  * @param taxa all taxa of the peptides
  * @param speciesAmounts for every species its amount in each sample
@@ -52,12 +54,12 @@ export function rankAmounts(
             }
         };
         speciesAmounts.forEach((amounts, species) => add(above(species, rank), amounts));
-        if (rank !== "genus") {
-            for (const { families, amounts } of peptides) {
-                const [taxon = 0, ...others] = new Set([...families].map(family => above(family, rank)));
-                if (others.length === 0) {
-                    add(taxon, amounts);
-                }
+        for (const { genus, families, amounts } of peptides) {
+            const [taxon = 0, ...others] = rank === "genus"
+                ? [isCounted(ranks.family[genus]) ? genus : 0]
+                : new Set([...families].map(family => above(family, rank)));
+            if (others.length === 0) {
+                add(taxon, amounts);
             }
         }
         return [rank, rows];
