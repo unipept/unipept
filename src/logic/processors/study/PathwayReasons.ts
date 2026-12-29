@@ -1,6 +1,6 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import GroupComparison, { isLargeChange } from "@/logic/processors/comparison/GroupComparison";
+import GroupComparison, { ERROR_RATE, isLargeChange } from "@/logic/processors/comparison/GroupComparison";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { correctedPValues, welchTest } from "@/logic/processors/comparison/Statistics";
 import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnotations";
@@ -17,8 +17,8 @@ const PATHWAY_PREFIX = "KEGG:";
 const MIN_GROUP_AMOUNT = 100;
 /** A reason, or both together, must be at least this share of the change. */
 const MAIN_SHARE = 2 / 3;
-/** The corrected p-value up to which one reason is clearly larger than the other one. */
-const ERROR_RATE = 0.05;
+/** The smaller one of both reasons must be at least this share of the change. */
+const MIN_SECOND_SHARE = 0.2;
 /** Two pathways are the same proteins when at least this share of their peptides is in both. */
 const SAME_PEPTIDES = 0.5;
 
@@ -39,7 +39,10 @@ export interface PathwayReason extends AmountChange<string>, SampleShares {
     samePeptides: string[];
     /** Together with the unknown part, these are the change of the average share. */
     contributions: Contribution[];
-    /** The part of the change that comes from peptides of which not even the family is known. */
+    /**
+     * The part of the change that has no reason. It comes from peptides of which not even the family is known, and from
+     * microbes that are too rare to tell what each of them makes.
+     */
     unknown: number;
     /** Not there when it is not clear that one reason is larger than the other one. */
     reason?: Reason | "both";
@@ -64,7 +67,7 @@ interface PathwayReasonsInput {
     second: number[];
     /** Divides the amounts of a peptide over its species. */
     amountsPerSpecies: (peptide: StudyPeptide) => [NcbiId, Float64Array][];
-    /** The families that change too much themselves to say that they make more or less. */
+    /** The species and families that change too much themselves to say that they make more or less. */
     leftOut: Set<NcbiId>;
 }
 
@@ -74,6 +77,8 @@ type GroupValues = [first: number[], second: number[]];
 /** A share that one microbe makes, divided over the reasons. */
 interface SplitShare extends Record<Reason, GroupValues> {
     microbe: Pick<Contribution, "species" | "family">;
+    /** Not when nobody can tell whether there are more of the microbe, or whether each makes more. */
+    hasReason: boolean;
 }
 
 /**
@@ -86,7 +91,8 @@ interface SplitShare extends Record<Reason, GroupValues> {
 export function pathwayReasons(
     { study, pathways, first, second, amountsPerSpecies, leftOut }: PathwayReasonsInput
 ): PathwayReasons {
-    const peptides = microbePeptides(study, pathways);
+    const peptides = microbePeptides(study, pathways)
+        .filter(({ amounts }) => [...first, ...second].some(sample => amounts[sample] > 0));
     const amountsOf = (rows: Float64Array[]) => addUp(study.totals.length, rows);
     const totals = amountsOf(peptides.map(({ amounts }) => amounts));
     if (![...first, ...second].every(sample => totals[sample] > 0)) {
@@ -119,10 +125,15 @@ export function pathwayReasons(
         key > 0 ? { species: key, family: familyOfSpecies.get(key) ?? 0 } : { family: -key };
 
     const allMicrobes = microbesOf(peptides);
-    const beyondFamily = comparison
-        .beyondFamily(peptides
-            .filter(({ family }) => family !== 0 && !leftOut.has(family))
-            .map(peptide => ({ ...peptide, annotations: pathwaysOf(peptide) })))
+    /** The pathways that change more or less than the microbe itself, measured with the peptides of that microbe alone. */
+    const beyondMicrobe = comparison
+        .beyondFamily(peptides.flatMap(peptide => {
+            const { species: [species, ...others], family, amounts } = peptide;
+            const microbe = species ?? -family;
+            return others.length > 0 || microbe === 0 || leftOut.has(family) || leftOut.has(species)
+                ? []
+                : [{ family: microbe, amounts, annotations: pathwaysOf(peptide) }];
+        }))
         .filter(({ isClear }) => isClear);
 
     const split = withoutDoubles(changes.filter(({ isClear }) => isClear), perPathway).map(change => {
@@ -130,16 +141,18 @@ export function pathwayReasons(
             const all = allMicrobes.get(key)!;
             const microbe = microbeOf(key);
             const canTell = [first, second].every(group => d3.sum(group, sample => all[sample]) >= MIN_GROUP_AMOUNT);
-            const isConfirmed = (makesMore: boolean) => beyondFamily.some(other => other.annotation === change.key
-                && other.family === microbe.family && other.change > 0 === makesMore);
+            const isConfirmed = (makesMore: boolean) => beyondMicrobe.some(other => other.annotation === change.key
+                && other.family === key && other.change > 0 === makesMore);
+            const [share, ofPathwayShare] = [sharesOf(all), sharesOf(ofPathway)];
             return {
                 microbe,
                 ...canTell && key !== 0
-                    ? splitShare(sharesOf(all), sharesOf(ofPathway), isConfirmed)
-                    : onlyNumber(sharesOf(ofPathway))
+                    ? splitShare(share, ofPathwayShare, isConfirmed)
+                    : onlyNumber(ofPathwayShare),
+                hasReason: key !== 0 && (canTell || followsNumber(share, ofPathwayShare))
             };
         });
-        const known = parts.filter(({ microbe }) => microbe.species !== undefined || microbe.family !== 0);
+        const known = parts.filter(({ hasReason }) => hasReason);
         return {
             ...change,
             ...sharesOf(amounts.get(change.key)!),
@@ -166,7 +179,7 @@ const pathwaysOf = ({ annotations }: StudyPeptide) =>
 /** How much higher the average of the second group is. */
 const differenceOf = ([first, second]: GroupValues) => d3.mean(second)! - d3.mean(first)!;
 
-/** Leaves out the changes that are largely the same peptides as a more certain one, which gets their pathways. */
+/** Leaves out the changes that are largely the same peptides as another one, which gets their pathways. */
 function withoutDoubles(
     changes: AmountChange<string>[], perPathway: Map<string, number[]>
 ): (AmountChange<string> & { samePeptides: string[] })[] {
@@ -183,6 +196,13 @@ function withoutDoubles(
 const onlyNumber = ({ first, second }: SampleShares): Record<Reason, GroupValues> =>
     ({ number: [first, second], making: [first.map(() => 0), second.map(() => 0)] });
 
+/** The logarithm of how many times more there is in the second group. */
+const sizeOf = ({ averages: [first, second] }: SampleShares) => Math.log2(second / first);
+
+/** Whether a microbe itself changes a lot, in the same direction as what it adds to a pathway. */
+const followsNumber = (microbe: SampleShares, pathway: SampleShares) =>
+    isLargeChange(sizeOf(microbe)) && sizeOf(microbe) * sizeOf(pathway) > 0;
+
 /**
  * Divides the share of a pathway that one microbe makes into two parts, for every sample. Between the groups, one part
  * changes with the number of microbes, and the other one with what each makes.
@@ -193,7 +213,7 @@ const onlyNumber = ({ first, second }: SampleShares): Record<Reason, GroupValues
  *
  * @param microbe the share that the microbe is, which is not 0 in both groups
  * @param pathway the share of the pathway that comes from the microbe
- * @param isConfirmed whether the peptides of its family show that it makes more of the pathway, or less
+ * @param isConfirmed whether its own peptides show that it makes more of the pathway, or less
  */
 function splitShare(
     microbe: SampleShares, pathway: SampleShares, isConfirmed: (makesMore: boolean) => boolean
@@ -201,7 +221,7 @@ function splitShare(
     /** The share of its own protein that the microbe uses for the pathway. */
     const rates = [0, 1].map(group => pathway.averages[group] / microbe.averages[group]);
     const makesMore = rates[1] > rates[0];
-    const change = Math.log2(microbe.averages[1] / microbe.averages[0]);
+    const change = sizeOf(microbe);
     if (isLargeChange(change) && change > 0 === makesMore && !isConfirmed(makesMore)) {
         return onlyNumber(pathway);
     }
@@ -224,13 +244,13 @@ function compareReasons(parts: Record<Reason, GroupValues>[]): number {
     return parts.length === 0 ? 1 : welchTest(first.map(value => value / size), second.map(value => value / size)).pValue;
 }
 
-/** The largest reason when it is most of the change, or else both. Nothing when most of the change is unknown. */
+/** The largest reason when it is most of the change, or else both. Nothing when too much of the change is unknown. */
 function mainReason({ contributions, averages }: Pick<PathwayReason, "contributions" | "averages">): PathwayReason["reason"] {
     const change = averages[1] - averages[0];
     const shareOf = (reason: Reason) => d3.sum(contributions, part => part[reason]) / change;
-    const largest = shareOf("number") >= shareOf("making") ? "number" : "making";
+    const [largest, other]: Reason[] = shareOf("number") >= shareOf("making") ? ["number", "making"] : ["making", "number"];
     if (shareOf(largest) >= MAIN_SHARE) {
         return largest;
     }
-    return shareOf("number") + shareOf("making") >= MAIN_SHARE ? "both" : undefined;
+    return shareOf(other) >= MIN_SECOND_SHARE && shareOf(largest) + shareOf(other) >= MAIN_SHARE ? "both" : undefined;
 }

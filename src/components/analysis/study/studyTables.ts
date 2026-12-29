@@ -72,7 +72,7 @@ export const familyChangesTable = (families: ShownFamilyChanges[]): Table => [
 export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
     [
         "Pathway", "Code", "Pathways with the same proteins", ...shareTitles(names, "all microbes"), ...CHANGE_TITLES, "Reason",
-        "Mostly by number of", "Mostly made by"
+        "Adds most by its number", "Adds most by what it makes"
     ],
     ...reasons.map(reason => {
         const { number, making } = mainMicrobes(reason);
