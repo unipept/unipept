@@ -75,11 +75,19 @@ describe("sizeText", () => {
 
 describe("changedFunctionsText", () => {
     const functions = (clear: number) => [...Array(clear).fill({ change: { isClear: true } }), { change: { isClear: false } }, {}];
+    const none = functions(0);
 
     it.each([
         [2, 1, "2 enzymes and 1 pathway"], [1, 0, "1 enzyme"], [0, 3, "3 pathways"], [0, 0, undefined]
     ])("counts %i enzymes and %i pathways that change clearly", (enzymes, pathways, expected) => {
-        expect(changedFunctionsText({ EC: functions(enzymes), KEGG: functions(pathways) })).toBe(expected);
+        expect(changedFunctionsText({ EC: functions(enzymes), GO: none, IPR: none, KEGG: functions(pathways) })).toBe(expected);
+    });
+
+    it("only counts the other names of proteins when no enzyme changes", () => {
+        const [GO, IPR] = [functions(3), functions(2)];
+        expect(changedFunctionsText({ EC: functions(1), GO, IPR })).toBe("1 enzyme");
+        expect(changedFunctionsText({ EC: none, GO, IPR })).toBe("3 GO terms");
+        expect(changedFunctionsText({ EC: none, GO: none, IPR })).toBe("2 InterPro entries");
     });
 });
 
