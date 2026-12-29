@@ -25,7 +25,10 @@
             >
                 <thead>
                     <tr>
-                        <td :style="{ width: `${nameWidth}px` }" />
+                        <td
+                            class="ui-sticky-cell"
+                            :style="{ width: `${nameWidth}px` }"
+                        />
                         <th
                             v-for="sample of samples"
                             :key="sample.id"
@@ -43,7 +46,12 @@
                         v-for="(sample, i) of samples"
                         :key="sample.id"
                     >
-                        <th scope="row"><sample-name :sample="sample" /></th>
+                        <th
+                            scope="row"
+                            class="ui-sticky-cell"
+                        >
+                            <sample-name :sample="sample" />
+                        </th>
                         <td
                             v-for="(distance, j) of distances[i]"
                             :key="j"
