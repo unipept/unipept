@@ -1,14 +1,15 @@
-import { useEventListener, useResizeObserver } from "@vueuse/core";
+import { useEventListener, useMutationObserver, useResizeObserver } from "@vueuse/core";
 import { computed, type MaybeRefOrGetter, ref, shallowRef, toValue, watch } from "vue";
 
 /** An edge with less than this past it, in pixels, does not fade: sizes are not always whole pixels. */
 const ROUNDING = 2;
 
 /**
- * The edges with more content past them get a class. A fade starts after what stays in view at its edge: a head with the
- * class ui-sticky-head, or a first column of cells with the class ui-sticky-cell.
+ * Sets the edges with more content past them in the attribute data-fade, and returns whether there are any. A fade starts
+ * after what stays in view at its edge: a head with the class ui-sticky-head, or a first column of cells with the class
+ * ui-sticky-cell.
  */
-function fadeEdges(box: HTMLElement) {
+function fadeEdges(box: HTMLElement): boolean {
     const { scrollTop, scrollLeft, scrollHeight, scrollWidth, clientHeight, clientWidth } = box;
     const past = {
         top: scrollTop,
@@ -16,10 +17,8 @@ function fadeEdges(box: HTMLElement) {
         bottom: scrollHeight - clientHeight - scrollTop,
         left: scrollLeft
     };
-    box.classList.add("ui-scroll-fade");
-    for (const [edge, size] of Object.entries(past)) {
-        box.classList.toggle(`ui-scroll-fade--${edge}`, size >= ROUNDING);
-    }
+    const edges = Object.entries(past).filter(([, size]) => size >= ROUNDING).map(([edge]) => edge);
+    box.dataset.fade = edges.join(" ");
 
     const { top, left } = box.getBoundingClientRect();
     const head = box.querySelector(".ui-sticky-head");
@@ -31,34 +30,32 @@ function fadeEdges(box: HTMLElement) {
     if (cell) {
         box.style.setProperty("--ui-fade-side", `${cell.getBoundingClientRect().right - left}px`);
     }
+    return edges.length > 0;
 }
 
 /**
- * Lets boxes scroll without a scrollbar (`ui-scroll-fade` in ui.css): every edge with more content past it fades out,
- * up, down and to both sides. It follows the size of a box and of its children; call `update` when it gets other children.
- * A part of the page is a FadedScroll, which does all of this. This is for boxes that are not in a template.
+ * Lets boxes scroll without a scrollbar (`data-fade` in ui.css): every edge with more content past it fades out, up, down
+ * and to both sides. A part of a template is a FadedScroll, which does all of this. This is for other boxes, such as a
+ * list of Vuetify. It returns whether one of the boxes has more content than fits.
  */
 export default function useScrollFade(boxes: MaybeRefOrGetter<HTMLElement | HTMLElement[] | null | undefined>) {
     const all = computed(() => [toValue(boxes) ?? []].flat());
+    /** The boxes and what is in them, because a box can keep its size when its content grows. */
     const parts = shallowRef<HTMLElement[]>([]);
-
     const isScrollable = ref(false);
-    const measure = () => {
-        all.value.forEach(fadeEdges);
-        isScrollable.value = all.value.some(box => /ui-scroll-fade--/.test(box.className));
-    };
 
-    const update = () => {
-        const current = all.value.flatMap(box => [box, ...box.children as Iterable<HTMLElement>]);
-        if (current.length !== parts.value.length || current.some((part, i) => part !== parts.value[i])) {
-            parts.value = current;
-        }
+    const measure = () => {
+        isScrollable.value = all.value.map(fadeEdges).includes(true);
+    };
+    const follow = () => {
+        parts.value = all.value.flatMap(box => [box, ...box.children as Iterable<HTMLElement>]);
         measure();
     };
 
-    watch(all, update, { immediate: true, flush: "post" });
+    watch(all, follow, { immediate: true, flush: "post" });
+    useMutationObserver(all, follow, { childList: true });
     useResizeObserver(parts, measure);
-    useEventListener(all, "scroll", ({ currentTarget }: Event) => fadeEdges(currentTarget as HTMLElement), { passive: true });
+    useEventListener(all, "scroll", measure, { passive: true });
 
-    return { update, isScrollable };
+    return isScrollable;
 }

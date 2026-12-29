@@ -27,10 +27,10 @@
             id="api-panel"
             ref="panel"
             tabindex="-1"
-            :class="['api-reference__panel', 'vp-doc', { 'api-reference__panel--open': open }]"
+            :class="['api-reference__panel', { 'api-reference__panel--open': open }]"
             aria-label="Request and response"
         >
-            <faded-scroll class="api-reference__scroll">
+            <faded-scroll class="api-reference__scroll vp-doc">
                 <button
                     type="button"
                     class="api-reference__close"

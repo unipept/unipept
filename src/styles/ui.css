@@ -359,10 +359,10 @@ button.ui-link {
 }
 
 /*
- * A box that scrolls without a scrollbar. FadedScroll and useScrollFade set the edges that fade out, and the size of a
- * head and a first column that stay in view: --ui-fade-head and --ui-fade-side.
+ * A box that scrolls without a scrollbar. FadedScroll and useScrollFade set data-fade to the edges that fade out, and the
+ * size of a head and a first column that stay in view: --ui-fade-head and --ui-fade-side.
  */
-.ui-scroll-fade {
+[data-fade] {
     --ui-fade-size: 32px;
     --ui-fade-top: 0px;
     --ui-fade-right: 0px;
@@ -371,6 +371,9 @@ button.ui-link {
     --ui-fade-from-top: 0px;
     --ui-fade-from-left: 0px;
     overflow: auto;
+    /* An item that gets the focus does not stop below a fade. */
+    scroll-padding: calc(var(--ui-fade-head, 0px) + var(--ui-fade-size)) var(--ui-fade-size) var(--ui-fade-size)
+        calc(var(--ui-fade-side, 0px) + var(--ui-fade-size));
     scrollbar-width: none;
     mask-image:
         linear-gradient(
@@ -392,24 +395,24 @@ button.ui-link {
     mask-composite: intersect;
 }
 
-.ui-scroll-fade::-webkit-scrollbar {
+[data-fade]::-webkit-scrollbar {
     display: none;
 }
 
-.ui-scroll-fade--top {
+[data-fade~="top"] {
     --ui-fade-top: var(--ui-fade-size);
     --ui-fade-from-top: var(--ui-fade-head, 0px);
 }
 
-.ui-scroll-fade--right {
+[data-fade~="right"] {
     --ui-fade-right: var(--ui-fade-size);
 }
 
-.ui-scroll-fade--bottom {
+[data-fade~="bottom"] {
     --ui-fade-bottom: var(--ui-fade-size);
 }
 
-.ui-scroll-fade--left {
+[data-fade~="left"] {
     --ui-fade-left: var(--ui-fade-size);
     --ui-fade-from-left: var(--ui-fade-side, 0px);
 }

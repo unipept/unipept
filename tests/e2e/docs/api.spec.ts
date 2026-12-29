@@ -133,7 +133,7 @@ test.describe('API reference', () => {
                 const element = document.querySelector(selector)!;
                 return element.scrollHeight - element.clientHeight;
             };
-            return {panel: overflow('.api-reference__panel'), request: overflow('.api-request'), body: overflow('.api-response__body')};
+            return {panel: overflow('.api-reference__scroll'), request: overflow('.api-request'), body: overflow('.api-response__body')};
         });
         expect(sizes.panel).toBe(0);
         expect(sizes.request, 'the request keeps its height').toBe(0);

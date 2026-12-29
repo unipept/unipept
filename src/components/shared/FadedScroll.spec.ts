@@ -14,8 +14,7 @@ const layOut = (own: Partial<typeof sizes> = {}) => {
     }
 };
 
-const fades = (page: DOMWrapper<Element>) => page.get(".faded-scroll").classes()
-    .flatMap(name => name.startsWith("ui-scroll-fade--") ? [name.slice(16)] : []).sort();
+const fades = (page: DOMWrapper<Element>) => page.get(".faded-scroll").attributes("data-fade");
 
 const scrollTo = async (page: DOMWrapper<Element>, left: number, top: number) => {
     const box = page.get(".faded-scroll");
@@ -30,31 +29,30 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("FadedScroll", () => {
     it.each([
-        { left: 0, top: 0, faded: ["bottom", "right"] },
-        { left: 100, top: 50, faded: ["bottom", "left", "right", "top"] },
-        { left: 300, top: 300, faded: ["left", "top"] },
+        { left: 0, top: 0, faded: "right bottom" },
+        { left: 100, top: 50, faded: "top right bottom left" },
+        { left: 300, top: 300, faded: "top left" },
         // Rounding of a size
-        { left: 1, top: 299.5, faded: ["right", "top"] }
+        { left: 1, top: 299.5, faded: "top right" }
     ])("fades the edges with more content past them at $left, $top", async ({ left, top, faded }) => {
         layOut();
         const { page } = await mountWith(() => "Text");
 
         await scrollTo(page, left, top);
 
-        expect(fades(page)).toEqual(faded);
+        expect(fades(page)).toBe(faded);
     });
 
     it("has no fades when everything fits, until the content grows", async () => {
         layOut({ scrollWidth: 200, scrollHeight: 100 });
-        const text = ref("Text");
-        const { page } = await mountWith(() => text.value);
-        expect(fades(page)).toEqual([]);
+        const lines = ref(1);
+        const { page } = await mountWith(() => Array.from({ length: lines.value }, () => h("p", "Text")));
+        expect(fades(page)).toBe("");
 
         layOut({ scrollWidth: 200 });
-        text.value = "More text";
-        await nextTick();
+        lines.value = 9;
 
-        expect(fades(page)).toEqual(["bottom"]);
+        await vi.waitFor(() => expect(fades(page)).toBe("bottom"));
     });
 
     it("starts the fades next to a head and a first column that stay in view", async () => {

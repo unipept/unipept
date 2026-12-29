@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUpdated, ref, useTemplateRef, watch } from "vue";
+import { onUpdated, ref, useTemplateRef, watch } from "vue";
 import useScrollFade from "@/composables/useScrollFade";
 
 /**
@@ -26,17 +26,15 @@ withDefaults(defineProps<{
 });
 
 const box = useTemplateRef<HTMLElement>("box");
-const { update, isScrollable } = useScrollFade(box);
+const isScrollable = useScrollFade(box);
 
 /** A box that scrolls takes the focus, so that the arrow keys can scroll it, unless something in it can. */
 const needsFocus = ref(false);
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 const follow = () => {
-    update();
-    needsFocus.value = isScrollable.value && !box.value!.querySelector(FOCUSABLE);
+    needsFocus.value = isScrollable.value && !box.value?.querySelector(FOCUSABLE);
 };
 watch(isScrollable, follow);
-onMounted(follow);
 onUpdated(follow);
 </script>
 

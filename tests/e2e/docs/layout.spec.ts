@@ -83,14 +83,12 @@ test.describe('Documentation layout', () => {
 
     test('scrolls a long menu without a scrollbar and fades the edges with more items', async ({page}) => {
         await open(page, 1600, '/umgap/filter');
-        const menu = page.locator('.docs-layout__menu');
+        const menu = page.locator('.docs-layout__menu-scroll');
 
         expect(await menu.evaluate(element => getComputedStyle(element).scrollbarWidth)).toBe('none');
-        await expect(menu).toHaveClass(/ui-scroll-fade--bottom/);
-        await expect(menu).not.toHaveClass(/ui-scroll-fade--top/);
+        await expect(menu).toHaveAttribute('data-fade', 'bottom');
 
         await menu.evaluate(element => element.scrollTop = element.scrollHeight);
-        await expect(menu).toHaveClass(/ui-scroll-fade--top/);
-        await expect(menu).not.toHaveClass(/ui-scroll-fade--bottom/);
+        await expect(menu).toHaveAttribute('data-fade', 'top');
     });
 });
