@@ -10,11 +10,12 @@
 import * as d3 from "d3";
 import { computed } from "vue";
 import { OTHER_COLOR, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
-import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
-import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import { RANK_NAMES, rankTitle } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import StackedBars from "@/components/analysis/study/who/StackedBars.vue";
 import type { BarLayer } from "@/components/analysis/study/who/StackedBars.vue";
 import type { SampleShares } from "@/logic/processors/study/StudyParts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import useStudyStore from "@/store/StudyStore";
 
 /**
@@ -36,7 +37,7 @@ const study = useStudyStore();
 const layers = computed((): BarLayer[] => {
     const sharesOf = ({ first, second, averages }: SampleShares) => props.perGroup ? averages : [...first, ...second];
     const microbes = sharesOf(study.parts!.microbes);
-    const { one, many } = RANK_NAMES[props.rank];
+    const { many } = RANK_NAMES[props.rank];
     const others = props.taxa.slice(props.colored).map(sharesOf);
     const all = props.taxa.map(sharesOf);
     const addedUp = (shares: number[][]) => microbes.map((_, i) => d3.sum(shares, ofTaxon => ofTaxon[i]));
@@ -52,7 +53,7 @@ const layers = computed((): BarLayer[] => {
             })),
         { name: `Other ${many}`, color: OTHER_COLOR, shares: addedUp(others) },
         {
-            name: `${one[0].toUpperCase()}${one.slice(1)} unknown`,
+            name: `${rankTitle(props.rank)} unknown`,
             color: UNKNOWN_COLOR,
             shares: addedUp(all).map((share, i) => microbes[i] > 0 ? Math.max(0, 1 - share) : 0)
         }

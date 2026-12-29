@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { text } from "../../../../../tests/unit/studyReport";
 import mountComponent, { choose, openedDetails, type Page, toggleDetails, type } from "../../../../../tests/unit/mountComponent";
 import { DEFAULT_ANALYSIS_CONFIG } from "@/store/AnalysisConfig";
+import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import MakersCard from "./MakersCard.vue";
 import type { ShownPathway } from "./ShownPathway";
@@ -15,24 +16,25 @@ vi.mock("@/store/SingleAnalysisStore", async () =>
 
 const averages: [number, number] = [0.1, 0.2];
 const microbes = (kind: string, count: number) => Array.from({ length: count }, (_, i) =>
-    ({ id: i + 1, kind, name: `${kind} ${i + 1}`, averages, first: [], second: [] }));
+    ({ id: i + 1, kind, name: `${kind[0].toUpperCase()}${kind.slice(1)} ${i + 1}`, averages, first: [], second: [] }));
 const pathways = (name: string, count: number) => Array.from({ length: count }, (_, i): ShownPathway => ({
     key: `${name} ${i + 1}`, name: `${name} ${i + 1}`, otherNames: [], averages, first: [], second: [],
     // The last species is not in the table
-    makers: { species: new Map([1, 2, 7].map(id => [id, { microbe: id, pathway: name, averages: [0, id / 100] }])), family: new Map() }
+    makers: { ...noMakers(), species: new Map([1, 2, 7].map(id => [id, { microbe: id, pathway: name, averages: [0, id / 100] }])) }
 }));
+const noMakers = () => Object.fromEntries(TAXON_RANKS.map(rank => [rank, new Map()])) as ShownPathway["makers"];
 /** A pathway of which each of so many species makes more than the one before it. */
 const makes = (name: string, count: number): ShownPathway => ({
     ...pathways(name, 1)[0], averages: [0.1, 0.9],
     makers: {
+        ...noMakers(),
         species: new Map(Array.from({ length: count }, (_, i) =>
-            [i + 1, { microbe: i + 1, pathway: name, averages: [0, (i + 1) / 200] }])),
-        family: new Map()
+            [i + 1, { microbe: i + 1, pathway: name, averages: [0, (i + 1) / 200] }]))
     }
 });
 const mount = (props: object) => mountComponent(MakersCard, {
-    pathways: pathways("Large", 12), clear: pathways("Clear", 9), species: microbes("Species", 7),
-    families: microbes("Family", 2), ...props
+    pathways: pathways("Large", 12), clear: pathways("Clear", 9), taxa: microbes("species", 7),
+    mostTaxa: 7, rank: "species", isLoading: false, ...props
 }, {
     pathway: ({ pathway }) => h("p", `About ${pathway.name}`), microbe: ({ microbe }) => h("p", `About ${microbe.name}`)
 });
@@ -63,18 +65,18 @@ describe("MakersCard", () => {
         expect(page.findAll(".control-pager__range").map(text)).toEqual(["1–8 of 12 pathways"]);
     });
 
-    it("keeps the search when only a few pathways change clearly", async () => {
-        const { page } = await mount({ clear: pathways("Clear", 1), species: [] });
+    it("keeps the search when only a few pathways change clearly, and at a rank with a few microbes", async () => {
+        const { page } = await mount({ clear: pathways("Clear", 1), taxa: microbes("family", 2), rank: "family" });
         expect(page.find("[aria-label='Find a pathway or family']").exists()).toBe(true);
     });
 
     it("has no search when everything is seen at once", async () => {
-        const { page } = await mount({ pathways: pathways("Large", 2), clear: [], species: [] });
+        const { page } = await mount({ pathways: pathways("Large", 2), clear: [], taxa: microbes("family", 2), rank: "family" });
         expect(page.find("input").exists()).toBe(false);
     });
 
     it("shows many species in narrow columns with pages, the largest makers of the pathways first", async () => {
-        const { page, props } = await mount({ species: microbes("Species", 16), clear: [makes("One", 16)] });
+        const { page, props } = await mount({ taxa: microbes("species", 16), clear: [makes("One", 16)] });
         const columns = () => page.findAll("thead em").map(text);
         const range = () => text(page.get(".control-pager__range"));
 
@@ -97,7 +99,7 @@ describe("MakersCard", () => {
     });
 
     it("shows a few species in wide columns, the largest one first", async () => {
-        const { page } = await mount({ species: microbes("Species", 3), clear: [makes("One", 3)] });
+        const { page } = await mount({ taxa: microbes("species", 3), clear: [makes("One", 3)] });
 
         expect(page.find(".makers-card__table--narrow").exists()).toBe(false);
         expect(page.findAll("thead em").map(text)).toEqual(["Species 1", "Species 2", "Species 3"]);
@@ -123,7 +125,7 @@ describe("MakersCard", () => {
     });
 
     it("gives what is left of a pathway a column of its own, without a test", async () => {
-        const { page, props } = await mount({ species: microbes("Species", 6) });
+        const { page, props } = await mount({ taxa: microbes("species", 6) });
 
         expect(text(page.get("thead"))).toContain("Other or unknown");
         const row = page.get("tbody tr");
@@ -141,7 +143,7 @@ describe("MakersCard", () => {
     });
 
     it("gives the numbers of the cell that the mouse is on", async () => {
-        const { page } = await mount({ species: microbes("Species", 6) });
+        const { page } = await mount({ taxa: microbes("species", 6) });
         const tooltip = () => page.findAll(".makers-card__tooltip").map(element => element.findAll("b, span").map(text));
         const cells = page.get("tbody tr").findAll(".makers-card__microbe");
         expect(tooltip()).toEqual([]);
@@ -163,14 +165,14 @@ describe("MakersCard", () => {
     it("gives no verdict when the groups are too small", async () => {
         const project = useProjectAnalysisStore();
         project.groups[0].removeAnalysis(project.groups[0].analyses[0].id);
-        const { page } = await mount({ species: microbes("Species", 6) });
+        const { page } = await mount({ taxa: microbes("species", 6) });
 
         expect(page.get("tbody .maker-discs").attributes("aria-label")).toBe("0% → 1.0%");
         expect(page.findAll(".makers-card__legend").map(text)).toEqual(["Healthy", "Ill"]);
     });
 
     it("has no such remarks when everything is there", async () => {
-        const { page } = await mount({ clear: [], pathways: pathways("Large", 8), species: microbes("Species", 6) });
+        const { page } = await mount({ clear: [], pathways: pathways("Large", 8), taxa: microbes("species", 6) });
 
         expect(rows(page)).toHaveLength(8);
         expect(page.find(".control-pager").exists()).toBe(false);

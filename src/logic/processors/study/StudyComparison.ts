@@ -49,8 +49,8 @@ export interface StudyComparison {
     proteins: ProteinChange[];
     /** Why the pathways of all microbes together change. */
     pathways: PathwayReasons;
-    /** Who makes the pathways. */
-    makers: PathwayMakers;
+    /** Who makes the pathways. Not there when a sample has no microbes. */
+    makers?: PathwayMakers;
     /** The enzymes of all microbes together. */
     enzymes: EnzymeShare[];
 }
@@ -100,7 +100,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         pathways: community
             ? pathwayReasons(community, first, second, new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)]))
             : { tested: 0, reasons: [] },
-        makers: community ? pathwayMakers(community) : { pathways: [], species: [], families: [] },
+        makers: community && pathwayMakers(community, study.higherTaxa),
         enzymes: community ? enzymeShares({ community, changes: annotations.EC, peptides, first, second }) : []
     };
 }

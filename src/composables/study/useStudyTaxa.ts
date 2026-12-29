@@ -1,12 +1,13 @@
 import { computed } from "vue";
 import { taxonColor } from "@/components/analysis/study/taxonColors";
-import type { ShownFamily, ShownSpecies, ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownFamily, ShownSpecies, ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import { largestClearChanges } from "@/logic/processors/study/StudyParts";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import useStudyStore from "@/store/StudyStore";
 
 const perTaxon = (changes: AmountChange<NcbiId>[] = []) => new Map(changes.map(change => [change.key, change]));
