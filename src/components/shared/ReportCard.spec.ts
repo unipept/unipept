@@ -110,6 +110,14 @@ describe("ReportCard", () => {
             expect(wrapper.find(".report-card__actions--stacked").exists()).toBe(true);
         });
 
+        it("keeps the width of a select in a wide card, also when the other controls do not fit beside it", async () => {
+            width = 700;
+            const { wrapper } = await mountComponent(ReportCard, { id: "x", title: "X" }, { actions: controls("control-select-box", 600) });
+            await flushPromises();
+            expect(wrapper.find(".report-card__actions--stacked").exists()).toBe(true);
+            expect(wrapper.find(".report-card__actions--lead").exists()).toBe(false);
+        });
+
         it("gives a select that does not fit on that row a row of its own", async () => {
             expect(await layout(479, "control-select-box")).toEqual({ stacked: true, lead: true, first: "wide" });
         });

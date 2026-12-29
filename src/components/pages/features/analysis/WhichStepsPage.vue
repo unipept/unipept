@@ -15,6 +15,7 @@
             v-model:kind="kind"
             :chosen="chosen?.number"
             :pathways="pathways"
+            :keywords-of="keywordsOf"
             :pathway="pathway"
             :graph="isReady ? graph : undefined"
             :has-failed="hasFailed"
@@ -84,8 +85,8 @@ const { species, families } = taxa;
 
 const chosenPathway = ref<string>();
 const {
-    pathways, kind: defaultKind, pathway, enzymes, graph, hasFailed, load, steps, places, seen, clearCount, togetherText,
-    mainStep
+    pathways, keywordsOf, kind: defaultKind, pathway, enzymes, graph, hasFailed, load, steps, places, seen, clearCount,
+    togetherText, mainStep
 } = useStudySteps(() => chosenPathway.value);
 
 const names = useFunctionNames(() => seen.value.map(({ key }) => key));

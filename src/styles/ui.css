@@ -111,6 +111,12 @@ a.ui-submit {
     overflow-y: auto;
 }
 
+/* The choices of a select, which scroll when there are many. */
+.ui-menu--choices {
+    max-width: 440px;
+    max-height: 340px;
+}
+
 .ui-menu__item {
     display: flex;
     align-items: center;

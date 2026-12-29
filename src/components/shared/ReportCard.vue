@@ -66,7 +66,7 @@ import ViewTransition from "@/components/shared/ViewTransition.vue";
  * The controls are on the right of the title while they fit there. Otherwise they take a row of their own below the
  * title, where a filter grows and the icon buttons are at the right end. Segments that do not fit in that row
  * beside the other controls become a dropdown on a row of its own: the actions slot gets `compact` for it, and the
- * first control, the segments or a select, then takes the full width.
+ * first control then takes the full width. A select that does not fit keeps its width, except on a small screen.
  */
 const props = withDefaults(defineProps<{
     /** The id of the heading, which "On this page" links to. */
@@ -93,6 +93,8 @@ const TITLE_GAP = 16;
 /** The smallest width of the title block beside the controls, as in the CSS below: of level 2, and of level 3. */
 const TITLE_MIN_WIDTH = 240;
 const PART_TITLE_MIN_WIDTH = 180;
+/** In a narrower header, such as on a phone, a select can take a whole row. */
+const SELECT_ROW_WIDTH = 480;
 
 const layout = ref({ stacked: false, lead: false, compact: false });
 /** Whether the last change of the layout came from a change of the width, which the controls follow without a move. */
@@ -121,8 +123,9 @@ const measure = () => {
     const stacked = sum(controls.map(widthOf)) + TITLE_GAP + titleWidth > width;
     const [first, ...rest] = controls;
     const besideRest = rest.length > 0 ? CONTROL_GAP + sum(rest.map(minWidthOf)) : 0;
-    const compact = stacked && first.matches(".control-segments-box") && widthOf(first) + besideRest > width;
-    const lead = stacked && rest.length > 0 && (compact || first.matches(".control-select-box") && widthOf(first) + besideRest > width);
+    const isTooWide = stacked && widthOf(first) + besideRest > width;
+    const compact = isTooWide && first.matches(".control-segments-box");
+    const lead = rest.length > 0 && (compact || isTooWide && first.matches(".control-select-box") && width < SELECT_ROW_WIDTH);
 
     const next = { stacked, lead, compact };
     if (JSON.stringify(next) !== JSON.stringify(layout.value)) {

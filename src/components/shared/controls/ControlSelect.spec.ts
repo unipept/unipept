@@ -114,6 +114,22 @@ describe("ControlSelect", () => {
             expect(mounted.page.findAll("[role=option]")).toHaveLength(12);
         });
 
+        it("also finds a choice by its keywords, and tells which one matches", async () => {
+            const keywords = ["Syrup of apples (S1)", "Apple pie (S2)"];
+            const mounted = await mountSelect({
+                items: long.map(item => "value" in item && item.value > 11 ? { ...item, keywords } : item),
+                searchable: true, searchPlaceholder: "Name or product"
+            });
+            const list = await search(mounted, "syrup");
+            expect(mounted.page.get("input").attributes("placeholder")).toBe("Name or product");
+            expect(names(list, "[role=option]").map(name => name.replace(/\s+/g, " ")))
+                .toEqual(["Oak 2", "Oak 3", "Oak 4"].map(name => `${name} Syrup of apples (S1)`));
+
+            // The title says enough when it matches itself
+            await type(mounted.page, "Search: Request", "oak 2");
+            expect(names(list, "[role=option]")).toEqual(["Oak 2"]);
+        });
+
         it("says that nothing matches", async () => {
             const mounted = await mountSelect({ items: long, searchable: true });
 

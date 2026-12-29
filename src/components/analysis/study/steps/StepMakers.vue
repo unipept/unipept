@@ -80,6 +80,7 @@ import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import { usePage } from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
+import { changesFirst } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -117,16 +118,16 @@ const rows = computed(() => {
     const { averages, families, species, inFamilies } = props.enzyme;
     const own = new Map(inFamilies.map(result => [result.family, result]));
     const perFamily = d3.group(species, ({ microbe }) => props.familyOf(microbe));
-    // The families that change clearly come first, and then the largest ones
-    const known = d3.sort(
-        families, ({ microbe }) => !own.get(microbe)?.isClear, ({ averages }) => -Math.max(...averages)
-    ).map(({ microbe, averages }) => {
+    // The clear changes are those of the part of the family itself
+    const known = changesFirst(d3.sort(families, ({ averages }) => -Math.max(...averages)).map(({ microbe, averages }) => ({
+        microbe, share: averages, averages: own.get(microbe)?.averages ?? averages, change: own.get(microbe)
+    }))).map(({ microbe, share }) => {
         const all = perFamily.get(microbe) ?? [];
         return {
             id: microbe,
             name: props.nameOf(microbe),
             color: props.kind === "species" ? undefined : props.colors.get(microbe),
-            averages,
+            averages: share,
             own: own.get(microbe),
             species: all.slice(0, NAMED)
                 .map(({ microbe }) => ({ name: shortName(props.nameOf(microbe)), color: props.colors.get(microbe) })),
