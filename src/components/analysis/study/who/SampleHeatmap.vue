@@ -86,6 +86,8 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 
 <style scoped>
 .sample-heatmap {
+    /* So that text for a screen reader scrolls along, and does not make the page wider. */
+    position: relative;
     padding: 12px 16px;
     overflow-x: auto;
 }
