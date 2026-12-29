@@ -39,9 +39,9 @@
             />
         </template>
 
-        <names-loading
+        <loading-bar
             v-if="isLoading"
-            bar
+            label="Looking up the names"
         />
         <card-message v-else-if="taxa.length === 0">{{ noTaxaText(rank) }}</card-message>
         <div
@@ -94,7 +94,7 @@
                         >
                             <taxon-name
                                 class="makers-card__name"
-                                :name="shortName(name)"
+                                :text="shortName(name)"
                                 :is-species="rank === 'species'"
                                 :title="isPage ? `${name}: ${averages.map(shareText).join(' → ')} of all microbes` : undefined"
                             />
@@ -241,10 +241,10 @@ import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
+import LoadingBar from "@/components/analysis/study/LoadingBar.vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
 import { mainMakers, makerRows, partText, REST } from "@/components/analysis/study/makers/ShownPathway";
 import type { RowPart, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
-import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import RankSelect from "@/components/analysis/study/RankSelect.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
