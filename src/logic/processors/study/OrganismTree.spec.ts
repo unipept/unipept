@@ -29,15 +29,16 @@ const lines = (node: OrganismNode, depth = 0): string[] => [
 ];
 
 const tree = () => treeOf({
-    phylum: [part(PHYLUM, 0.8, 0.6)], order: [part(ORDER, 0.6, 0.6)], family: [part(FAMILY, 0.4, 0.6)],
+    domain: [part(BACTERIA, 0.9, 0.7)], phylum: [part(PHYLUM, 0.8, 0.6)], order: [part(ORDER, 0.6, 0.6)], family: [part(FAMILY, 0.4, 0.6)],
     species: [part(SPECIES, 0.1, 0.3), part(OTHER, 0.1, 0.1), part(LOOSE, 0.1, 0.1)]
 });
 
 describe("organismTree", () => {
     it("puts every taxon below the lowest higher rank that is known", () => {
         expect(lines(tree())).toEqual([
-            "root All organisms: 1.00, own 0.20",
-            "  domain Taxon 2: 0.70, own 0.00",
+            "root All organisms: 1.00, own 0.10",
+            // A part of the domain has no known phylum
+            "  domain Taxon 2: 0.80, own 0.10",
             "    phylum Taxon 10: 0.70, own 0.10",
             // The class is not known
             "      order Taxon 30: 0.60, own 0.10",
@@ -49,11 +50,10 @@ describe("organismTree", () => {
         ]);
     });
 
-    it("keeps the shares of the groups and the tests, and adds up a domain", () => {
+    it("keeps the shares of the groups and the tests", () => {
         const root = tree();
         expect(findNode(root, FAMILY)!.extra).toMatchObject({ averages: [0.4, 0.6], change: { isClear: true } });
         expect(findNode(root, SPECIES)!.extra.change).toBeUndefined();
-        expect(findNode(root, BACTERIA)!.extra.averages).toEqual([0.8, 0.6]);
     });
 
     it("makes a taxon at least as large as what is in it", () => {
@@ -65,7 +65,7 @@ describe("organismTree", () => {
 describe("membersAt", () => {
     it("finds the taxa on all levels", () => {
         expect(TREE_RANKS.map(rank => membersAt(tree(), rank).map(({ id }) => id)))
-            .toEqual([[PHYLUM], [], [ORDER], [FAMILY], [], [SPECIES, OTHER, LOOSE]]);
+            .toEqual([[BACTERIA], [PHYLUM], [], [ORDER], [FAMILY], [], [SPECIES, OTHER, LOOSE]]);
     });
 });
 

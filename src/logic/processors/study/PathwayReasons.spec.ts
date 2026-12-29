@@ -97,6 +97,26 @@ describe("pathwayReasons", () => {
         expect(result.correctedReasonPValue).toBeLessThan(0.05);
     });
 
+    it("does not give both reasons when one of them is very small", () => {
+        // 0.0084 because of the number, 0.0024 because of what each makes, and 0.004 of unknown microbes
+        const result = only([
+            ...rest([ALPHA], 180, 249.2), ...makers([ALPHA], 20, 30.8), ...makers([], 1, 5, 0), ...rest([BETA], 799, 715)
+        ]);
+
+        expect(result.correctedReasonPValue).toBeLessThan(0.05);
+        expect(result.reason).toBeUndefined();
+    });
+
+    it("does not count peptides that are in none of the compared samples", () => {
+        const peptides = [...rest([ALPHA], 480, 420), ...makers([ALPHA], 20, 80), ...rest([BETA], 500, 500)];
+        // Another pathway of the same peptides, and many peptides of its own in a sample that is left out
+        const both = new Map(ENZYMES.map(enzyme => [enzyme.slice(3), ["map1", "map2"]]));
+        both.set("8.8.8.8", ["map2"]);
+        const unseen = Array.from({ length: 40 }, () => peptide([BETA], Array(6).fill(0), ["EC:8.8.8.8"]));
+
+        expect(reasonsOf([...peptides, ...unseen], both).reasons.map(({ samePeptides }) => samePeptides)).toEqual([["KEGG:map2"]]);
+    });
+
     it("gives no reason when the samples do not show which one is larger", () => {
         const result = only([
             ...Array.from({ length: 60 }, () => peptide([ALPHA], [2, 3, 4, 4, 5.5, 7])), ...makers([ALPHA], 20, 80),
@@ -137,6 +157,15 @@ describe("pathwayReasons", () => {
             expect(missing(result)).toBeCloseTo(0, 12);
         });
 
+        it("does not trust it when only a relative makes more", () => {
+            const GAMMA = 12;
+            FAMILY_OF[GAMMA] = FAMILY_OF[ALPHA];
+            const result = growing([...few(10, 60), ...rest([GAMMA], 180, 120), ...makers([GAMMA], 20, 80)]);
+
+            expect(partsOf(result, ALPHA).making).toBe(0);
+            expect(partsOf(result, GAMMA).making).toBeGreaterThan(0);
+        });
+
         it("trusts it when the microbe itself changes little", () => {
             const result = only([...rest([ALPHA], 300, 330), ...few(10, 70), ...rest([BETA], 690, 600)]);
 
@@ -147,12 +176,13 @@ describe("pathwayReasons", () => {
             expect(partsOf(growing(makers([ALPHA], 10, 70)), ALPHA).making).toBeGreaterThan(0.01);
         });
 
-        it("does not when its family changes too much to compare", () => {
+        it("does not when it or its family changes too much to compare", () => {
             const peptides = [...rest([ALPHA], 90, 360), ...makers([ALPHA], 10, 70), ...rest([BETA], 900, 570)];
             const makingOf = (...leftOut: NcbiId[]) =>
                 partsOf(reasonsOf(peptides, pathways, new Set(leftOut)).reasons[0], ALPHA).making;
             expect(makingOf()).toBeGreaterThan(0.01);
             expect(makingOf(FAMILY_OF[ALPHA])).toBe(0);
+            expect(makingOf(ALPHA)).toBe(0);
         });
 
         it("does when each makes less while there are more of them", () => {
@@ -166,13 +196,28 @@ describe("pathwayReasons", () => {
     });
 
     it("does not tell what a microbe makes with almost nothing of it in a group", () => {
-        const making = (amount: number) => partsOf(only([
+        const resultWith = (amount: number) => only([
             ...rest([ALPHA], amount - 5, amount - 20), ...makers([ALPHA], 5, 20), ...rest([BETA], 1000 - amount, 1000 - amount)
-        ]), ALPHA).making;
+        ]);
 
         // The amount in one sample, and each group has three
-        expect(making(32)).toBe(0);
-        expect(making(35)).toBeCloseTo(0.015);
+        expect(partsOf(resultWith(35), ALPHA).making).toBeCloseTo(0.015);
+        // There is as much of it in both groups, so the number is not the reason either
+        const rare = resultWith(32);
+        expect(rare.contributions).toEqual([]);
+        expect(rare.unknown).toBeCloseTo(0.015);
+        expect(rare.reason).toBeUndefined();
+        expect(missing(rare)).toBeCloseTo(0, 12);
+    });
+
+    it("gives the number as the reason when a rare microbe itself changes a lot in the same direction", () => {
+        const resultWith = (first: number, second: number) => only([
+            ...rest([ALPHA], first, second), ...makers([ALPHA], 5, 20), ...rest([BETA], 995 - first, 980 - second)
+        ]);
+
+        expect(partsOf(resultWith(5, 300), ALPHA)).toMatchObject({ making: 0, number: expect.closeTo(0.015, 5) });
+        // It becomes rare, and still there is more of the pathway
+        expect(resultWith(300, 5).contributions).toEqual([]);
     });
 
     it("counts a family apart when the species is not known, and what nobody knows on its own", () => {

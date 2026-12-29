@@ -35,7 +35,8 @@ export default function useStudyMakers() {
             .map(({ key, samePeptides }) => ({ ...perKey.get(key)!, otherNames: samePeptides.map(nameOf) }));
     });
 
-    const kind = computed((): MicrobeKind => makers.value.species.length > 0 ? "species" : "family");
+    /** The same for the whole report: families when no species is known at all. */
+    const kind = computed((): MicrobeKind => study.parts && study.parts.species.length > 0 ? "species" : "family");
     /** Who is behind most of the clear changes. */
     const main = computed(() => mainMakers(reasons.value));
 

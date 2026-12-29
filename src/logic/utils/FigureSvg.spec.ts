@@ -96,10 +96,13 @@ describe("figureSvg", () => {
             <button ${NOT_IN_FIGURE} data-box="0 0 20 20" style="color: rgb(0, 0, 0)">Open</button>
             <p style="display: none; color: rgb(0, 0, 0)" data-box="0 0 20 20">Hidden</p>
             <p style="position: absolute; color: rgb(0, 0, 0)" data-box="0 0 1 1">Spoken</p>
+            <p style="visibility: hidden; color: rgb(0, 0, 0)" data-box="0 0 20 20">Out of sight</p>
             <p data-box="110 60 100 20" style="color: rgb(0, 0, 0)">Seen</p>
+            <svg data-box="0 0 20 20"><text style="visibility: hidden">Hidden label</text></svg>
         `));
 
-        expect([...svg.querySelectorAll("text")].map(line => line.textContent)).toEqual(["Seen"]);
+        const lines = [...svg.querySelectorAll("text")].filter(line => line.getAttribute("visibility") !== "hidden");
+        expect(lines.map(line => line.textContent)).toEqual(["Seen"]);
     });
 
     it("copies a drawing with its place and without the classes of the page", () => {

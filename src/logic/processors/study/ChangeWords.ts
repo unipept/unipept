@@ -89,8 +89,8 @@ export const otherPathwaysText = (count: number): string => `and ${plural(count,
  * Whether a change is clear.
  *
  * @param result there is none when there is too little to test
- * @param averages those of both groups, when they are beside this text. They can go the other way than the typical one
- * @param compared what the typical one is of
+ * @param averages those of both groups, when they are beside this text. They can go the other way than the test
+ * @param compared what the test compares
  */
 export function verdictText(
     result?: { change: number, isClear: boolean }, averages?: [number, number], compared: "samples" | "peptides" = "samples"

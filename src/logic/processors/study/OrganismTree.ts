@@ -5,8 +5,8 @@ import type { AmountChange } from "@/logic/processors/comparison/GroupComparison
 import type { AmountRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { TaxonPart } from "./StudyParts";
 
-/** The ranks of the tree below the domains, from high to low. */
-export const TREE_RANKS = ["phylum", "class", "order", "family", "genus", "species"] as const satisfies AmountRank[];
+/** The ranks of the tree, from high to low. */
+export const TREE_RANKS = ["domain", "phylum", "class", "order", "family", "genus", "species"] as const satisfies AmountRank[];
 
 /** A taxon with all that is in it, for a picture of the whole tree. */
 export interface OrganismNode {
@@ -18,7 +18,7 @@ export interface OrganismNode {
     selfCount: number;
     children: OrganismNode[];
     extra: {
-        rank: AmountRank | "domain" | "root";
+        rank: AmountRank | "root";
         /** The average share of each group. */
         averages: [number, number];
         /** The result of the test. */
@@ -45,7 +45,6 @@ export function organismTree(
         id, name, count: d3.mean(extra.averages)!, selfCount: 0, children: [], extra
     });
     const root = node(ROOT, "All organisms", { rank: "root", averages: [1, 1] });
-    const domains = new Map<NcbiId, OrganismNode>();
     const higher: Map<NcbiId, OrganismNode>[] = [];
 
     for (const rank of TREE_RANKS) {
@@ -56,27 +55,12 @@ export function organismTree(
         for (const [id, child] of nodes) {
             const parent = d3.reverse(higher).map((above, i) =>
                 above.get(taxonAt(id, TREE_RANKS[higher.length - 1 - i] as NcbiRank))).find(above => above);
-            (parent ?? domainOf(id)).children.push(child);
+            (parent ?? root).children.push(child);
         }
         higher.push(nodes);
     }
-    for (const { children, extra } of domains.values()) {
-        extra.averages = [0, 1].map(group => d3.sum(children, child => child.extra.averages[group])) as [number, number];
-    }
     addUp(root);
     return root;
-
-    function domainOf(id: NcbiId): OrganismNode {
-        const domain = taxonAt(id, NcbiRank.Domain);
-        if (domain === 0) {
-            return root;
-        }
-        if (!domains.has(domain)) {
-            domains.set(domain, node(domain, nameOf(domain), { rank: "domain", averages: [0, 0] }));
-            root.children.push(domains.get(domain)!);
-        }
-        return domains.get(domain)!;
-    }
 }
 
 function addUp(node: OrganismNode) {

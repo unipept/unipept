@@ -6,7 +6,9 @@ import { atRank } from "@/logic/ontology/taxonomic/TaxonRanks";
 export const OTHER_RANKS = ["genus", "order", "class", "phylum"] as const;
 export type OtherRank = typeof OTHER_RANKS[number];
 /** All ranks for which there are amounts. */
-export type AmountRank = "species" | "family" | OtherRank;
+export type AmountRank = "species" | "family" | OtherRank | "domain";
+/** The amounts of every taxon, per rank. */
+export type RankAmounts = Record<OtherRank | "domain", Map<NcbiId, Float64Array>>;
 
 /** A peptide without a recognised species. */
 interface UnnamedPeptide {
@@ -17,7 +19,7 @@ interface UnnamedPeptide {
 }
 
 /**
- * How much there is of every genus, order, class and phylum in every sample. It has the amounts of its
+ * How much there is of every genus, order, class, phylum and domain in every sample. It has the amounts of its
  * species. Above the family, it also has the peptides without a recognised species of which all possible families are in
  * it. So a peptide that two families share has no family, but it can have an order.
  *
@@ -31,16 +33,16 @@ export function rankAmounts(
     speciesAmounts: Map<NcbiId, Float64Array>,
     peptides: UnnamedPeptide[],
     isCounted: (id: NcbiId) => boolean = () => true
-): Record<OtherRank, Map<NcbiId, Float64Array>> {
+): RankAmounts {
     const lineages = new Map<NcbiId, NcbiId[]>();
     for (const { id, lineage } of taxa) {
         lineages.set(ranks.species[id], lineage).set(ranks.family[id], lineage);
     }
     /** The taxon at the rank that a species or a family is in, or 0. It is also 0 when it does not count. */
-    const above = (id: NcbiId, rank: OtherRank) =>
+    const above = (id: NcbiId, rank: keyof RankAmounts) =>
         isCounted(id) ? atRank(lineages.get(id)!, rank as NcbiRank) : 0;
 
-    return Object.fromEntries(OTHER_RANKS.map(rank => {
+    return Object.fromEntries([...OTHER_RANKS, "domain" as const].map(rank => {
         const rows = new Map<NcbiId, Float64Array>();
         const add = (id: NcbiId, amounts: Float64Array) => {
             if (id > 0) {
@@ -59,5 +61,5 @@ export function rankAmounts(
             }
         }
         return [rank, rows];
-    })) as Record<OtherRank, Map<NcbiId, Float64Array>>;
+    })) as RankAmounts;
 }

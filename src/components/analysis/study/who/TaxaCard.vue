@@ -37,7 +37,7 @@
                 :aria-label="`Find a ${RANK_NAMES[rank].one}`"
             />
             <figure-download
-                v-if="taxa.length > 0"
+                v-if="taxa.length > 0 && (view === 'bars' || found.length > 0)"
                 key="download"
                 :figure="() => figure"
                 :name="`microbes_${rank}_${view}`"

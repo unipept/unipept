@@ -28,8 +28,8 @@ describe("FigureDownload", () => {
         expect(downloadSvg).toHaveBeenCalledWith(expect.any(SVGSVGElement), "unipept_microbes.svg");
     });
 
-    it("saves nothing while a part of the figure is loading", async () => {
-        await save("<div role='progressbar'></div>");
+    it.each(["progressbar", "alert"])("saves nothing while a part of the figure is not there (%s)", async role => {
+        await save(`<div role='${role}'></div>`);
 
         expect(downloadSvg).not.toHaveBeenCalled();
     });

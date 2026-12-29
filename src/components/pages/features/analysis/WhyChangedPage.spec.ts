@@ -42,14 +42,14 @@ const TAXA: Record<NcbiId, string> = {
 };
 
 /** A study with the two species, the first one is the largest, and with a family without a known species. */
-const study = (): Study => {
+const study = (microbes = 100): Study => {
     const amounts = (amount: number) => new Float64Array(6).fill(amount);
     return {
         peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: amounts(100) }],
         nearMisses: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
         species: new Map([[PRAUSNITZII, amounts(50)], [HALLII, amounts(30)]]),
         families: new Map([[OSCILLO, amounts(50)], [LACHNO, amounts(30)], [BACTEROIDACEAE, amounts(20)]]),
-        totals: amounts(100), measured: amounts(100), microbes: amounts(100)
+        totals: amounts(100), measured: amounts(100), microbes: amounts(100).with(1, microbes)
     };
 };
 
@@ -64,7 +64,9 @@ const pathway = (changes: Partial<PathwayReason> = {}): PathwayReason => ({
 });
 
 /** The page of a project with two groups of this many samples, after the report is made with these pathways. */
-const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pick<PathwayReasons, "reasons">, samples = 3) => {
+const openReport = async (
+    { tested = 40, reasons }: Partial<PathwayReasons> & Pick<PathwayReasons, "reasons">, samples = 3, result = study()
+) => {
     const project = useProjectAnalysisStore();
     for (const name of ["Healthy", "Ill"]) {
         const group = project.addGroup(name);
@@ -74,7 +76,7 @@ const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pi
     }
     const { page } = await mountComponent(WhyChangedPage, {}, {}, [router]);
     await click(page, "Make the report");
-    FakeWorker.started[0].answer(study());
+    FakeWorker.started[0].answer(result);
     await flushPromises();
     if (FakeWorker.started.length > 1) {
         await answerComparison({ tested, reasons });
@@ -84,7 +86,7 @@ const openReport = async ({ tested = 40, reasons }: Partial<PathwayReasons> & Pi
 const answerComparison = async (pathways: PathwayReasons) => {
     const comparison: StudyComparison = {
         species: [], families: [], familiesNextToMiddle: [], familiesLeftOut: [], otherRanks: noOtherChanges(),
-        organisms: { species: [], family: [], genus: [], order: [], class: [], phylum: [] },
+        organisms: { species: [], family: [], genus: [], order: [], class: [], phylum: [], domain: [] },
         annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
         proteins: [], pathways, makers: { pathways: [], species: [], families: [] }, enzymes: []
     };
@@ -168,6 +170,11 @@ describe("WhyChangedPage", () => {
             texts: ["We cannot tell"], more: "F. prausnitzii makes more of it."
         },
         {
+            // Nobody adds much by its number, and what one makes is not the reason
+            reason: "number" as const, parts: [part(PRAUSNITZII, OSCILLO, 0.005, 0.02), part(HALLII, LACHNO, 0.005, 0)],
+            texts: ["More microbes"], more: "Many microbes each add a little, or we do not know them."
+        },
+        {
             reason: undefined, parts: [],
             texts: ["We cannot tell"], more: "Many microbes each add a little, or we do not know them."
         }
@@ -177,6 +184,28 @@ describe("WhyChangedPage", () => {
         expect(answers(page)).toEqual([texts]);
         await toggleDetails(page, names(page)[0]);
         expect(explained(page).textContent!.trim()).toBe(more);
+    });
+
+    it("explains a difference between the reasons that has no name", async () => {
+        const page = await openReport({ reasons: [
+            pathway({ reason: undefined, unknown: 0.05 }), pathway({ key: "KEGG:map8", reason: undefined, correctedReasonPValue: 0.2 })
+        ] });
+
+        const why = "we do not know enough of the change to name it";
+        await toggleDetails(page, names(page)[0]);
+        expect(text(page.get(".detail-columns"))).toContain(why);
+        await toggleDetails(page, names(page)[1]);
+        expect(text(page.get(".detail-columns"))).not.toContain(why);
+    });
+
+    it("writes two species in full when their short names are the same", async () => {
+        TAXA[HALLII] = "Fictibacterium prausnitzii";
+        const page = await openReport({ reasons: [pathway({
+            contributions: [part(PRAUSNITZII, OSCILLO, 0.05, 0), part(HALLII, LACHNO, 0.05, 0)]
+        })] });
+        TAXA[HALLII] = "Anaerobutyricum hallii";
+
+        expect(legend(page)).toEqual(["Faecalibacterium prausnitzii", "Fictibacterium prausnitzii", ...BARS]);
     });
 
     it("tells it for a pathway that shrinks", async () => {
@@ -217,12 +246,12 @@ describe("WhyChangedPage", () => {
             part(undefined, BACTEROIDACEAE, 0.01, 0)
         ] })] });
 
-        expect(legend(page)).toEqual(["F. prausnitzii", "Other species", "Species unknown", ...BARS]);
+        expect(legend(page)).toEqual(["F. prausnitzii", "Other species", "Species unknown or too rare", ...BARS]);
         expect(bars(page)[0][0]).toBe("how many there are: "
             + "F. prausnitzii: +1.0 of every 100 proteins, because there are more of them; "
             + "Other species: +2.0 of every 100 proteins, because there are more of them; "
             + "Species unknown: +1.0 of every 100 proteins, because there are more of them; "
-            + "Species unknown: +2.0 of every 100 proteins");
+            + "Species unknown or too rare: +2.0 of every 100 proteins");
     });
 
     it("can show the families", async () => {
@@ -233,7 +262,7 @@ describe("WhyChangedPage", () => {
 
         await choose(page, "Families");
 
-        expect(legend(page)).toEqual(["Oscillospiraceae", "Bacteroidaceae", "Other families", "Family unknown", ...BARS]);
+        expect(legend(page)).toEqual(["Oscillospiraceae", "Bacteroidaceae", "Other families", "Family unknown or too rare", ...BARS]);
         expect(page.find(".card-legend em").exists()).toBe(false);
         expect(bars(page)[0][1]).toBe(
             "what each makes: Oscillospiraceae: +4.0 of every 100 proteins, because they make more of it"
@@ -261,7 +290,7 @@ describe("WhyChangedPage", () => {
         expect(details()).toHaveLength(1);
         expect(details()[0]).toContain("Chance alone gives this inabout 1 of 1 000 studiesp-value0.0010");
         expect(details()[0]).toContain("Corrected for 40 pathways0.010");
-        expect(details()[0]).toContain("How many there are+3.0What each makes+4.0Unknown microbes+3.0");
+        expect(details()[0]).toContain("How many there are+3.0What each makes+4.0Unknown or rare microbes+3.0");
         expect(details()[0]).toContain("Equally large reasons give this inabout 1 of 500 studiesp-value0.0020");
         expect(details()[0]).toContain("Corrected for 2 pathways0.0040");
         expect(details()[0]).toContain("so we name both");
@@ -269,7 +298,7 @@ describe("WhyChangedPage", () => {
         await toggleDetails(page, "Everything");
         expect(openedDetails(page)).toEqual(["Everything"]);
         expect(details()).toHaveLength(1);
-        expect(details()[0]).not.toContain("Unknown microbes");
+        expect(details()[0]).not.toContain("Unknown or rare microbes");
         expect(details()[0]).not.toContain("so we name both");
 
         await toggleDetails(page, "Everything");
@@ -299,6 +328,13 @@ describe("WhyChangedPage", () => {
         expect(answer(page)).toContain(text);
         expect(page.findAll("a").find(link => link.text() === "All functions")!.attributes("href")).toBe("/changed#functions");
         expect(page.find(".report-card").exists()).toBe(false);
+    });
+
+    it("names the sample without microbes, which is why nothing is compared", async () => {
+        const page = await openReport({ tested: 0, reasons: [] }, 3, study(0));
+
+        expect(answer(page)).toContain("Here, nothing is compared, because no peptide of Healthy 2 comes from a microbe.");
+        expect(answer(page)).not.toContain("too few enzymes");
     });
 
     it("tells that the pathways cannot be loaded, and can try again", async () => {

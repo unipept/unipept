@@ -57,7 +57,7 @@
                             </template>
                         </template>
                     </p>
-                    <p v-if="conversions.length === 0">KEGG gives this enzyme no place in the pathway.</p>
+                    <p v-if="conversions.length === 0">KEGG gives this enzyme no place between two substances in this pathway.</p>
                     <p
                         v-if="conversions.length > 1"
                         class="step-card__note"
@@ -100,8 +100,8 @@
                     <p class="step-card__note">
                         Measured with {{ plural(enzyme.peptides, "peptide", "peptides") }}.
                         <template v-if="enzyme.change">
-                            We test whether it changes more than {{ TESTED_TIMES }} times, so a p-value of 1 means that it does
-                            not. It is {{ pValueText(enzyme.change.pValue) }}, and
+                            We test whether it changes more than {{ TESTED_TIMES }} times. A high p-value means that we
+                            cannot show that it does. Here it is {{ pValueText(enzyme.change.pValue) }}, and
                             {{ pValueText(enzyme.change.correctedPValue) }} after the correction for
                             {{ plural(tested, "enzyme", "enzymes") }}. A clear change has at most {{ ERROR_RATE }}.
                         </template>

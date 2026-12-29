@@ -13,6 +13,8 @@ export interface StepBox extends Omit<PathwayStep, "enzymes">, EnzymeAmount {
     index: number;
     /** Not there when KEGG gives no complete number. */
     enzyme?: string;
+    /** The other enzymes that can do a step that was not seen. */
+    others?: string[];
     /** A step that was not seen is only there to connect two parts of the drawing. */
     isSeen: boolean;
 }
@@ -33,7 +35,7 @@ export const substancesOf = ({ substrates, products }: Pick<PathwayStep, "substr
     [...substrates, ...products];
 
 /** The number of steps of other enzymes that share a substance with a step. */
-export function countLinks(step: StepBox, others: StepBox[]): number {
+function countLinks(step: StepBox, others: StepBox[]): number {
     const own = new Set(substancesOf(step));
     return others.filter(other =>
         other.enzyme !== step.enzyme && substancesOf(other).some(substance => own.has(substance))).length;
@@ -121,9 +123,10 @@ export function connectingSteps(
         const partOf = partFinder(all);
         const isDrawn = new Set(all.flatMap(substancesOf));
         const connecting = candidates
-            .map(({ enzymes: [enzyme], ...step }): StepBox => ({
+            .map(({ enzymes: [enzyme, ...others], ...step }): StepBox => ({
                 ...step,
                 enzyme,
+                others,
                 substrates: step.substrates.filter(substance => isDrawn.has(substance)),
                 products: step.products.filter(substance => isDrawn.has(substance)),
                 amount: 0,
