@@ -12,6 +12,7 @@
                 :items="choices"
                 :width="300"
                 searchable
+                search-placeholder="Name, enzyme or substance"
                 aria-label="Pathway"
             />
             <control-segments
@@ -215,8 +216,10 @@ import useStudyStore from "@/store/StudyStore";
 
 /** The steps of one pathway, as a drawing or on the map of KEGG. */
 const props = defineProps<{
-    /** The pathways to choose from, the largest one first. */
+    /** The pathways to choose from, those that change clearly first. */
     pathways: ShownPathway[];
+    /** What a pathway can be found by, next to its name. */
+    keywordsOf: (pathway: ShownPathway) => string[];
     pathway: ShownPathway;
     /** Not there while it is loading. */
     graph?: PathwayGraph;
@@ -253,9 +256,14 @@ const chosenPathway = computed({
 const choices = computed((): ControlSelectItem<string>[] => {
     const itemsOf = (title: string, own: ShownPathway[]): ControlSelectItem<string>[] => own.length === 0 ? [] : [
         { type: "subheader", title },
-        ...own.map(({ key, name, change }) => ({
-            value: key, title: change?.isClear ? `${name}, ${change.change > 0 ? "more" : "less"}` : name
-        }))
+        ...own.map(pathway => {
+            const { key, name, change } = pathway;
+            return {
+                value: key,
+                title: change?.isClear ? `${name}, ${change.change > 0 ? "more" : "less"}` : name,
+                keywords: props.keywordsOf(pathway)
+            };
+        })
     ];
     return [
         ...itemsOf("Clearly changed", props.pathways.filter(({ change }) => change?.isClear)),

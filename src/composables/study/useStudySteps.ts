@@ -7,6 +7,7 @@ import useStudyMakers from "@/composables/study/useStudyMakers";
 import useAsync from "@/composables/useAsync";
 import { enzymesWithoutPlace, pathwayGraph } from "@/logic/processors/pathway/PathwayGraph";
 import type { PathwayGraph } from "@/logic/processors/pathway/PathwayGraph";
+import { pathwayKeywords } from "@/logic/processors/pathway/PathwayKeywords";
 import { seenSteps } from "@/logic/processors/pathway/StepChoice";
 import usePathwayPilotMappingStore from "@/store/PathwayPilotMappingStore";
 import useStudyStore from "@/store/StudyStore";
@@ -34,6 +35,10 @@ export default function useStudySteps(choice: () => string | undefined = () => u
     ));
     const enzymesOf = (pathway: ShownPathway): ShownEnzyme[] =>
         (perPathway.value.get(pathway.key) ?? []).map(({ enzyme }) => enzyme);
+
+    /** What a pathway can be found by, next to its name. Its enzymes are those that are seen. */
+    const keywordsOf = (pathway: ShownPathway) =>
+        pathwayKeywords(pathway.key.replace("KEGG:", ""), enzymesOf(pathway).map(({ number }) => number), mapping);
 
     const isMetabolism = ({ key }: ShownPathway) =>
         mapping.pathwayMapping?.get(key.replace("KEGG:", ""))?.category === "Metabolism";
@@ -107,7 +112,7 @@ export default function useStudySteps(choice: () => string | undefined = () => u
     });
 
     return {
-        pathways, kind, pathway, enzymes, graph, hasFailed, load, steps, places, seen, clearCount, stepsText, togetherText,
+        pathways, keywordsOf, kind, pathway, enzymes, graph, hasFailed, load, steps, places, seen, clearCount, stepsText, togetherText,
         mainStep
     };
 }
