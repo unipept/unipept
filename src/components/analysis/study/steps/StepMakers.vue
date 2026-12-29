@@ -73,14 +73,13 @@ import * as d3 from "d3";
 import { computed } from "vue";
 import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
-import { isVisible } from "@/components/analysis/study/steps/ShownEnzyme";
+import { familiesOf, isVisible } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import ControlPager from "@/components/shared/controls/ControlPager.vue";
 import { usePage } from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
-import { changesFirst } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -115,20 +114,16 @@ const UNKNOWN = 0;
 const NAMED = 2;
 
 const rows = computed(() => {
-    const { averages, families, species, inFamilies } = props.enzyme;
-    const own = new Map(inFamilies.map(result => [result.family, result]));
+    const { averages, families, species } = props.enzyme;
     const perFamily = d3.group(species, ({ microbe }) => props.familyOf(microbe));
-    // The clear changes are those of the part of the family itself
-    const known = changesFirst(d3.sort(families, ({ averages }) => -Math.max(...averages)).map(({ microbe, averages }) => ({
-        microbe, share: averages, averages: own.get(microbe)?.averages ?? averages, change: own.get(microbe)
-    }))).map(({ microbe, share }) => {
+    const known = familiesOf(props.enzyme).map(({ made: { microbe, averages }, own }) => {
         const all = perFamily.get(microbe) ?? [];
         return {
             id: microbe,
             name: props.nameOf(microbe),
             color: props.kind === "species" ? undefined : props.colors.get(microbe),
-            averages: share,
-            own: own.get(microbe),
+            averages,
+            own,
             species: all.slice(0, NAMED)
                 .map(({ microbe }) => ({ name: shortName(props.nameOf(microbe)), color: props.colors.get(microbe) })),
             others: Math.max(0, all.length - NAMED)
