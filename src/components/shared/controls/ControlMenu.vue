@@ -24,13 +24,16 @@
             :style="minWidth === undefined ? undefined : { minWidth: `${minWidth}px` }"
             @keydown="move"
         >
-            <slot />
+            <faded-scroll class="ui-menu__items">
+                <slot />
+            </faded-scroll>
         </component>
     </v-menu>
 </template>
 
 <script setup lang="ts">
 import { nextTick, useTemplateRef, watch } from "vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 
 /**
  * A menu that opens below a button, as one surface in the look of all menus. The page gives the button and the items,

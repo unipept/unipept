@@ -43,7 +43,7 @@
             <div v-if="displayedClasses.length === 0" class="text-caption text-medium-emphasis py-2">
                 No EC numbers match your search.
             </div>
-            <div v-else class="treeview-scroll">
+            <faded-scroll v-else class="treeview-scroll">
                 <treeview
                     v-for="cls in displayedClasses"
                     :key="cls.id"
@@ -54,13 +54,14 @@
                     size="small"
                     @update:items="onItemsUpdate"
                 />
-            </div>
+            </faded-scroll>
         </template>
     </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import FadedScroll from '@/components/shared/FadedScroll.vue';
 import Treeview from '@/components/visualization/treeview/Treeview.vue';
 import type { TreeviewItem } from '@/types/TreeviewItem';
 import { useEcNumbers } from '@/composables/treeview/useEcNumbers';
@@ -184,7 +185,6 @@ const clearAllEcs = () => {
 <style scoped>
 .treeview-scroll {
     max-height: 260px;
-    overflow-y: auto;
     padding: 4px 0;
 }
 </style>

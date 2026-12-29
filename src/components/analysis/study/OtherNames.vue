@@ -1,18 +1,22 @@
 <template>
     <detail-block :title="title">
-        <ul class="other-names">
+        <faded-scroll
+            tag="ul"
+            class="other-names"
+        >
             <li
                 v-for="{ name, code } of names"
                 :key="name + code"
             >
                 {{ name }} <span v-if="code">{{ code }}</span>
             </li>
-        </ul>
+        </faded-scroll>
     </detail-block>
 </template>
 
 <script setup lang="ts">
 import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 
 /** The other names of the same proteins, as a block of the details. */
 defineProps<{
@@ -26,7 +30,6 @@ defineProps<{
     max-height: 208px;
     margin: 8px 0 0 !important;
     padding: 0 !important;
-    overflow-y: auto;
     list-style: none;
 }
 

@@ -133,7 +133,7 @@ describe("ApiResponseBlock", () => {
         const html = await render(ApiResponseBlock, { state: "loading", response: [1] });
 
         expect(html).toContain("Loading the response from the API");
-        expect(html).toMatch(/class="api-response__body api-response__body--stale"/);
+        expect(html).toMatch(/class="[^"]*api-response__body api-response__body--stale"/);
     });
 
     it("shows the error of a failed request instead of the response", async () => {

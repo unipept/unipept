@@ -9,21 +9,25 @@
     >
         <aside
             id="docs-menu"
-            ref="menu"
-            tabindex="-1"
-            :class="['docs-layout__menu', 'ui-sticky-column', menuFade]"
+            class="docs-layout__menu ui-sticky-column"
             @click="closeMenuOnLink"
         >
-            <docs-section-switcher
-                class="docs-layout__section"
-                :section="docs.section"
-                :sections="sections"
-            />
-            <docs-search
-                class="docs-layout__search"
-                @result="closeMenu()"
-            />
-            <docs-side-menu :section="docs.section" />
+            <faded-scroll
+                ref="menu"
+                tabindex="-1"
+                class="docs-layout__menu-scroll"
+            >
+                <docs-section-switcher
+                    class="docs-layout__section"
+                    :section="docs.section"
+                    :sections="sections"
+                />
+                <docs-search
+                    class="docs-layout__search"
+                    @result="closeMenu()"
+                />
+                <docs-side-menu :section="docs.section" />
+            </faded-scroll>
         </aside>
         <transition name="ui-fade">
             <div
@@ -110,13 +114,13 @@
             />
         </article>
 
-        <aside
+        <faded-scroll
             v-if="!isApi && hasToc"
-            ref="toc"
-            :class="['ui-layout__toc', 'ui-sticky-column', tocFade]"
+            tag="aside"
+            class="ui-layout__toc ui-sticky-column"
         >
             <page-toc :headers="docs.page.headers" />
-        </aside>
+        </faded-scroll>
     </div>
 </template>
 
@@ -127,12 +131,12 @@ import { useEventListener, useScrollLock } from "@vueuse/core";
 import DocsSearch from "./DocsSearch.vue";
 import DocsSectionSwitcher from "./DocsSectionSwitcher.vue";
 import DocsSideMenu from "./DocsSideMenu.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import PageToc from "@/components/shared/PageToc.vue";
 import PageTocMenu from "@/components/shared/PageTocMenu.vue";
 import DocsPager from "./DocsPager.vue";
 import DocsPageHeader from "./DocsPageHeader.vue";
 import useDocsContent from "@/composables/docs/useDocsContent";
-import useScrollFade from "@/composables/useScrollFade";
 import { provideRequestPanel } from "@/composables/docs/useRequestPanel";
 import { publicationUrl, type DocsSection } from "@/logic/docs/DocsSections";
 import "@/styles/docs.css";
@@ -146,10 +150,7 @@ const editBase = "https://github.com/unipept/unipept/edit/main/src/content/docs/
 
 const route = useRoute();
 const content = ref<HTMLElement>();
-const menu = ref<HTMLElement>();
-const toc = ref<HTMLElement>();
-const { classes: menuFade, update: updateMenuFade } = useScrollFade(menu);
-const { classes: tocFade, update: updateTocFade } = useScrollFade(toc);
+const menu = ref<{ $el: HTMLElement }>();
 const menuButton = ref<HTMLButtonElement>();
 const requestButton = ref<HTMLButtonElement>();
 
@@ -179,13 +180,13 @@ async function toggleMenu() {
     menuOpen.value = !menuOpen.value;
     if (menuOpen.value) {
         await nextTick();
-        menu.value?.focus();
+        menu.value?.$el.focus();
     }
 }
 
 /** Closes the menu drawer. With `restoreFocus`, the focus goes back to the Menu button if it was in the drawer. */
 function closeMenu(restoreFocus = false) {
-    if (restoreFocus && menuOpen.value && menu.value?.contains(document.activeElement)) {
+    if (restoreFocus && menuOpen.value && menu.value?.$el.contains(document.activeElement)) {
         menuButton.value?.focus();
     }
     menuOpen.value = false;
@@ -211,13 +212,9 @@ function closeMenuOnLink(event: MouseEvent) {
     }
 }
 
-watch(() => route.path, async () => {
+watch(() => route.path, () => {
     closeMenu();
     requestOpen.value = false;
-    // Another page can have another menu or other headings.
-    await nextTick();
-    updateMenuFade();
-    updateTocFade();
 });
 
 // The page behind an open drawer does not scroll. The space of the scroll bar stays, so the page does not shift.
@@ -249,7 +246,12 @@ useEventListener("keydown", (event: KeyboardEvent) => {
     color: var(--ui-text);
 }
 
-.docs-layout__menu:focus {
+.docs-layout__menu {
+    display: flex;
+    flex-direction: column;
+}
+
+.docs-layout__menu-scroll:focus {
     outline: none;
 }
 
@@ -373,13 +375,16 @@ useEventListener("keydown", (event: KeyboardEvent) => {
         align-self: stretch;
         width: min(300px, 85vw);
         max-height: none;
-        overscroll-behavior: contain;
-        padding: 24px 16px;
         background: rgb(var(--v-theme-mainBody));
         box-shadow: 0 0 24px rgb(var(--ui-shadow) / 16%);
         transform: translateX(-100%);
         visibility: hidden;
         transition: transform 0.2s ease, visibility 0s 0.2s;
+    }
+
+    .docs-layout__menu-scroll {
+        overscroll-behavior: contain;
+        padding: 24px 16px;
     }
 
     .docs-layout--menu-open .docs-layout__menu {

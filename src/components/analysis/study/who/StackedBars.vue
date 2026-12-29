@@ -8,7 +8,7 @@
             :colors="legend"
             :colors-title="title"
         />
-        <div class="stacked-bars__rows">
+        <faded-scroll class="stacked-bars__rows">
             <div
                 v-for="{ segments, ...sample } of bars"
                 :key="sample.id"
@@ -28,7 +28,7 @@
                     />
                 </div>
             </div>
-        </div>
+        </faded-scroll>
         <hover-text :hovered="hovered" />
     </div>
 </template>
@@ -38,6 +38,7 @@ import { computed } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import HoverText from "@/components/analysis/study/HoverText.vue";
 import SampleName from "@/components/analysis/study/SampleName.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import useComparedSamples, { MANY_SAMPLES } from "@/composables/study/useComparedSamples";
 import useHovered from "@/composables/study/useHovered";
 import { shareText, shortName } from "@/logic/processors/study/ChangeWords";
@@ -101,7 +102,6 @@ const { hovered, pointing } = useHovered();
     flex-direction: column;
     gap: 4px;
     max-height: var(--ui-figure-max-height);
-    overflow-y: auto;
 }
 
 .is-whole-figure .stacked-bars__rows {

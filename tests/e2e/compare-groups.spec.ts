@@ -115,6 +115,26 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await microbes.getByRole('button', {name: 'Bacteroidota'}).click();
     await expect(microbes.getByRole('heading', {name: 'Which families are in it?'})).toBeVisible();
     await expect(microbes.getByRole('rowheader', {name: 'Bacteroidaceae'})).toBeVisible();
+    // The names of a heatmap are beside the part that scrolls, at the height of their rows
+    await page.getByRole('button', {name: 'Heatmap', exact: true}).click();
+    const heatmap = page.locator('.sample-heatmap').first();
+    await expect(heatmap).toBeVisible();
+    const view = page.viewportSize()!;
+    for (const width of [view.width, 420]) {
+        await page.setViewportSize({...view, width});
+        await expect.poll(() => heatmap.evaluate(element => {
+            const middles = (selector: string) => [...element.querySelectorAll(selector)].map(part => {
+                const {top, bottom} = part.getBoundingClientRect();
+                return (top + bottom) / 2;
+            });
+            const rows = middles('tbody tr');
+            const names = middles('.sample-heatmap__name');
+            return names.length === rows.length && names.every((middle, i) => Math.abs(middle - rows[i]) < 1);
+        }), `the names are next to their rows at ${width} px`).toBe(true);
+    }
+    await expect(heatmap.getByRole('region')).toHaveAttribute('data-fade', /right/);
+    await expect(heatmap.getByRole('region')).toHaveCSS('overscroll-behavior-x', 'auto');
+    await page.setViewportSize(view);
     await page.getByRole('button', {name: 'On this page'}).click();
     await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: 'Animals and plants'}).click();
     await expect(page).toHaveURL(/\/who#animals-and-plants$/);
@@ -128,7 +148,14 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(page.getByRole('img', {name: /^Different groups: 9 pairs, middle value [\d.]+%$/})).toBeVisible();
     await page.getByRole('button', {name: 'Details of the effect of the groups'}).click();
     await expect(page.getByRole('heading', {name: 'Can it be chance?'})).toBeVisible();
-    await expect(page.getByRole('table').last().getByRole('row')).toHaveCount(7);
+    const pairs = page.getByRole('table').last();
+    await expect(pairs.getByRole('row')).toHaveCount(7);
+    // The names in this table stay in view, so it stops at its end without a bounce
+    await page.setViewportSize({...view, width: 420});
+    const box = page.locator('[data-still]').filter({has: pairs});
+    await expect(box).toHaveAttribute('data-fade', /right/);
+    await expect(box).toHaveCSS('overscroll-behavior-x', 'none');
+    await page.setViewportSize(view);
 
     await page.getByRole('link', {name: 'Overview'}).click();
     await page.getByRole('link', {name: 'Ask your question'}).click();

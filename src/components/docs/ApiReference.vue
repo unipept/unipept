@@ -26,22 +26,27 @@
         <aside
             id="api-panel"
             ref="panel"
-            tabindex="-1"
-            :class="['api-reference__panel', 'vp-doc', { 'api-reference__panel--open': open }]"
+            :class="['api-reference__panel', { 'api-reference__panel--open': open }]"
             aria-label="Request and response"
         >
-            <button
-                type="button"
-                class="api-reference__close"
-                @click="close"
+            <faded-scroll
+                ref="scroll"
+                tabindex="-1"
+                class="api-reference__scroll vp-doc"
             >
-                Close
-                <v-icon
-                    icon="mdi-close"
-                    size="16"
-                />
-            </button>
-            <api-request-panel :api="api" />
+                <button
+                    type="button"
+                    class="api-reference__close"
+                    @click="close"
+                >
+                    Close
+                    <v-icon
+                        icon="mdi-close"
+                        size="16"
+                    />
+                </button>
+                <api-request-panel :api="api" />
+            </faded-scroll>
         </aside>
 
         <div class="api-reference__bottom vp-doc">
@@ -59,10 +64,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, watch } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import ApiFieldList from "./ApiFieldList.vue";
 import DocsPageHeader from "./DocsPageHeader.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import ApiRequestPanel from "./ApiRequestPanel.vue";
 import { useRequestPanel } from "@/composables/docs/useRequestPanel";
 import type { ApiReferenceData } from "@/logic/docs/ApiReference";
@@ -83,10 +89,11 @@ const docs = computed(() => route.meta.docs);
 const parameterNames = computed(() => props.api.parameters.map(p => p.name));
 
 const { open, close, element: panel } = useRequestPanel();
+const scroll = useTemplateRef<{ $el: HTMLElement }>("scroll");
 watch(open, async isOpen => {
     if (isOpen) {
         await nextTick();
-        panel.value?.focus({ preventScroll: true });
+        scroll.value?.$el.focus({ preventScroll: true });
     }
 });
 </script>
@@ -116,22 +123,29 @@ watch(open, async isOpen => {
     grid-area: bottom;
 }
 
-/* A column, so that the response takes the space that is left and scrolls on its own. */
-.api-reference__panel {
-    grid-area: panel;
+.api-reference__panel,
+.api-reference__scroll {
     display: flex;
     flex-direction: column;
+}
+
+.api-reference__panel {
+    grid-area: panel;
     position: sticky;
     top: calc(var(--v-layout-top, 0px) + 16px);
     align-self: start;
     max-height: var(--ui-sticky-max-height);
-    overflow-y: auto;
-    /* Room for focus rings, which the scrolling panel would cut off. */
     margin: -4px;
+}
+
+/* A column, so that the response takes the space that is left and scrolls on its own. */
+.api-reference__scroll {
+    min-height: 0;
+    /* Room for focus rings, which the box would cut off. */
     padding: 4px;
 }
 
-.api-reference__panel:focus {
+.api-reference__scroll:focus {
     outline: none;
 }
 
@@ -206,14 +220,17 @@ watch(open, async isOpen => {
         align-self: stretch;
         width: min(560px, 100vw);
         max-height: none;
-        overscroll-behavior: contain;
         margin: 0;
-        padding: 12px 20px 24px;
         background: rgb(var(--v-theme-mainBody));
         box-shadow: 0 0 24px rgb(var(--ui-shadow) / 16%);
         transform: translateX(100%);
         visibility: hidden;
         transition: transform 0.2s ease, visibility 0s 0.2s;
+    }
+
+    .api-reference__scroll {
+        overscroll-behavior: contain;
+        padding: 12px 20px 24px;
     }
 
     .api-reference__panel--open {

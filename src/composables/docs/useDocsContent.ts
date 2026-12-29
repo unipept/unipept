@@ -1,17 +1,31 @@
-import type { Ref } from "vue";
+import { onMounted, type Ref, shallowRef } from "vue";
 import { useRouter } from "vue-router";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useMutationObserver } from "@vueuse/core";
+import useScrollFade from "@/composables/useScrollFade";
 import { copyableText, docsLinkTarget } from "@/logic/docs/DocsContent";
 
 /** How long the copy button shows whether it copied, in milliseconds. */
 const feedbackDuration = 2000;
 
 /**
- * Makes the rendered Markdown in `root` work: the copy buttons of code blocks, the tabs of code groups, and links
- * to other pages of the app, which go through the router instead of reloading the app.
+ * Makes the rendered Markdown in `root` work: the copy buttons of code blocks, the tabs of code groups, wide tables and
+ * code that scroll with fading edges, and links to other pages of the app, which go through the router instead of
+ * reloading the app.
  */
 export default function useDocsContent(root: Ref<HTMLElement | undefined>) {
     const router = useRouter();
+
+    const wide = shallowRef<HTMLElement[]>([]);
+    const findWide = () => {
+        const found = [...root.value?.querySelectorAll<HTMLElement>(".vp-doc :is(table, pre)") ?? []];
+        if (found.length !== wide.value.length || found.some((box, i) => box !== wide.value[i])) {
+            wide.value = found;
+        }
+    };
+    useScrollFade(wide);
+    // Another page puts other content in the same root
+    useMutationObserver(root, findWide, { childList: true, subtree: true });
+    onMounted(findWide);
 
     const copy = (button: HTMLElement) => {
         const block = button.closest<HTMLElement>("div[class*=\"language-\"]");

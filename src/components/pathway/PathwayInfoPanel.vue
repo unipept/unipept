@@ -27,7 +27,7 @@
             </div>
 
             <!-- Scrollable content (only this part scrolls) -->
-            <v-card-text class="pa-2" style="overflow-y: auto; flex: 1; min-height: 0;">
+            <faded-scroll class="v-card-text pa-2" style="flex: 1; min-height: 0;">
                 <template v-if="modelValue.type === 'area'">
                     <template v-if="hasNodeData">
                         <!-- Overview tab -->
@@ -136,7 +136,7 @@
                         {{ compoundMapping?.get(compoundId)?.names?.[0] ?? 'Unknown' }}
                     </div>
                 </template>
-            </v-card-text>
+            </faded-scroll>
         </v-card>
     </div>
 </template>
@@ -144,6 +144,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
 import { EcInfo, CompoundInfo } from '@/logic/communicators/PathwayPilotCommunicator';
+import FadedScroll from '@/components/shared/FadedScroll.vue';
 import { displayPercentage } from '@/logic/utils/Formatting';
 
 type InfoPanelData = { type: 'area'; area: any } | { type: 'compound'; compound: any };

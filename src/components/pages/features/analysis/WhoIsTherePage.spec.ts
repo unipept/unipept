@@ -207,7 +207,10 @@ describe("WhoIsTherePage", () => {
             "Anaerobutyricum hallii40%39%41%10%11%9.5%",
             "Roseburia intestinalis20%21%19%20%21%20%"
         ]);
-        expect(card(page, "microbes").findAll(".sample-heatmap em")).toHaveLength(3);
+        // The names beside the box that scrolls are in the order of the rows
+        expect(card(page, "microbes").findAll(".sample-heatmap__names em").map(text)).toEqual([
+            "Faecalibacterium prausnitzii", "Anaerobutyricum hallii", "Roseburia intestinalis"
+        ]);
     });
 
     it("keeps the names of the samples different when these are long", async () => {

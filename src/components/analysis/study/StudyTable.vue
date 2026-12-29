@@ -1,14 +1,16 @@
 <template>
     <div class="study-table">
-        <div class="study-table__scroll">
+        <faded-scroll class="study-table__scroll">
             <table :style="{ minWidth: `${minWidth}px` }">
                 <slot />
             </table>
-        </div>
+        </faded-scroll>
     </div>
 </template>
 
 <script setup lang="ts">
+import FadedScroll from "@/components/shared/FadedScroll.vue";
+
 /** A table of a card. Every row with details is a DetailsRow, which has a table body of its own. */
 defineProps<{
     /** Below this width, in pixels, the table scrolls. */
@@ -25,7 +27,6 @@ defineProps<{
     /* So that text for a screen reader scrolls along, and does not make the page wider. */
     position: relative;
     padding: 0 8px;
-    overflow-x: auto;
 }
 
 table {

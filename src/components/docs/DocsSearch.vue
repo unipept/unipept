@@ -86,6 +86,7 @@ import { computed, nextTick, ref, shallowRef, watch, type ComponentPublicInstanc
 import { useRouter } from "vue-router";
 import { onKeyStroke, refDebounced } from "@vueuse/core";
 import type MiniSearch from "minisearch";
+import useScrollFade from "@/composables/useScrollFade";
 import { loadDocsSearch } from "@/logic/docs/DocsSearch";
 import { searchDocs, type DocsSearchDocument, type DocsSearchResult } from "@/logic/docs/DocsSearchIndex";
 
@@ -108,6 +109,7 @@ const index = shallowRef<MiniSearch<DocsSearchDocument>>();
 const failed = ref(false);
 const active = ref(0);
 const list = ref<ComponentPublicInstance>();
+useScrollFade(() => list.value?.$el as HTMLElement | undefined);
 const button = ref<ComponentPublicInstance>();
 const input = ref<{ focus: () => void }>();
 /** Whether the dialog closed to open a result, which moves the focus to the new page. */

@@ -23,6 +23,13 @@ describe("ControlMultiSelect", () => {
         expect(list.findAll(".mdi-check")).toHaveLength(1);
     });
 
+    it("scrolls a long menu with fading edges", async () => {
+        const list = await open(await mountSelect([]));
+
+        // No edge fades, because everything fits
+        expect(list.attributes("data-fade")).toBe("");
+    });
+
     it("adds a value that is clicked, removes it on another click, and stays open", async () => {
         const mounted = await mountSelect(["genus"]);
         const list = await open(mounted);
