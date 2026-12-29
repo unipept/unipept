@@ -11,7 +11,7 @@
                     :more="isMore"
                 />
                 <taxon-name
-                    :name="value"
+                    :text="value"
                     :is-species="isSpecies"
                 />
                 <template v-if="note">{{ " " }}<span class="study-facts__note">{{ note }}</span></template>

@@ -10,7 +10,7 @@
                     :title="name"
                 >
                     <taxon-name
-                        :name="shortName(name)"
+                        :text="shortName(name)"
                         :is-species="kind === 'species'"
                     />
                 </th>
