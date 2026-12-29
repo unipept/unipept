@@ -64,10 +64,10 @@
                     :rank="rank"
                     :colored="COLORS"
                 />
-                <template v-else-if="found.length > 0">
-                    <card-legend groups />
-                    <sample-heatmap :rows="heatmap" />
-                </template>
+                <sample-heatmap
+                    v-else-if="found.length > 0"
+                    :rows="heatmap"
+                />
             </div>
 
             <p
@@ -190,7 +190,6 @@
 
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
-import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
