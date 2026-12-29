@@ -9,6 +9,7 @@
             :menu-id="hasSearch ? undefined : listId"
             :menu-role="hasSearch ? 'dialog' : 'listbox'"
             :menu-label="ariaLabel"
+            menu-class="ui-menu--choices"
             :close-on-content-click="false"
         >
             <template #activator="{ props: activator }">
@@ -36,7 +37,7 @@
             >
                 <control-text-field
                     v-model="search"
-                    placeholder="Search"
+                    :placeholder="searchPlaceholder"
                     prepend-inner-icon="mdi-magnify"
                     single-line
                     role="searchbox"
@@ -78,7 +79,13 @@
                         @keydown.enter.prevent="choose(item)"
                         @keydown.space.prevent="choose(item)"
                     >
-                        <span>{{ item.title }}</span>
+                        <span>
+                            {{ item.title }}
+                            <span
+                                v-if="keywordOf(item)"
+                                class="control-select__keyword"
+                            >{{ keywordOf(item) }}</span>
+                        </span>
                         <v-icon
                             v-if="item.value === model"
                             icon="mdi-check"
@@ -106,7 +113,11 @@ import { matchesFilter } from "@/logic/utils/SinglePeptideReport";
 
 /** A choice of the select, a heading above a group of choices, or a line between groups. */
 export type ControlSelectItem<V> =
-    | { type?: "item", title: string, value: V, disabled?: boolean }
+    | {
+        type?: "item", title: string, value: V, disabled?: boolean,
+        /** What the search also finds it by. A choice that is found by one of these shows it below its title. */
+        keywords?: string[]
+    }
     | { type: "subheader", title: string }
     | { type: "divider" };
 
@@ -115,14 +126,19 @@ export type ControlSelectItem<V> =
  * check, as high as the other controls in its row. Enter and Space choose, and Escape closes the menu. A long list can
  * have a search field above it, where Enter takes the first choice that is left.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     items: ControlSelectItem<T>[];
     ariaLabel?: string;
     /** The width in pixels. Without it, the select takes the width of its parent. */
     width?: number;
     /** Whether the menu has a search field when the list is long. */
     searchable?: boolean;
-}>();
+    searchPlaceholder?: string;
+}>(), {
+    ariaLabel: undefined,
+    width: undefined,
+    searchPlaceholder: "Search"
+});
 
 const model = defineModel<T>({ required: true });
 
@@ -132,7 +148,8 @@ const button = useTemplateRef<HTMLButtonElement>("button");
 
 /** A list with more choices than this does not fit in the menu. */
 const LONG_LIST = 10;
-const isChoice = (item: ControlSelectItem<T>) => item.type !== "subheader" && item.type !== "divider";
+type Choice = Extract<ControlSelectItem<T>, { value: T }>;
+const isChoice = (item: ControlSelectItem<T>): item is Choice => item.type !== "subheader" && item.type !== "divider";
 const hasSearch = computed(() => props.searchable && props.items.filter(isChoice).length > LONG_LIST);
 const search = ref("");
 watch(open, () => search.value = "");
@@ -143,15 +160,19 @@ const shown = computed(() => {
         return props.items;
     }
     const found = props.items.filter(item =>
-        item.type === "subheader" || isChoice(item) && matchesFilter([(item as { title: string }).title], search.value));
+        item.type === "subheader" || isChoice(item) && matchesFilter([item.title, ...item.keywords ?? []], search.value));
     return found.filter((item, i) => isChoice(item) || i + 1 < found.length && isChoice(found[i + 1]));
 });
 
-const selected = computed(() => props.items.find(item => item.type !== "subheader" && item.type !== "divider"
-    && item.value === model.value) as { title: string } | undefined);
+/** Why the search finds a choice of which the title does not match. */
+const keywordOf = ({ title, keywords }: Choice) => search.value.trim() && !matchesFilter([title], search.value)
+    ? keywords?.find(keyword => matchesFilter([keyword], search.value))
+    : undefined;
+
+const selected = computed(() => props.items.filter(isChoice).find(({ value }) => value === model.value));
 
 const choose = (item: ControlSelectItem<T>) => {
-    if (item.type === "subheader" || item.type === "divider" || item.disabled) {
+    if (!isChoice(item) || item.disabled) {
         return;
     }
     model.value = item.value;
@@ -160,7 +181,7 @@ const choose = (item: ControlSelectItem<T>) => {
 };
 
 const chooseFirst = () => {
-    const first = shown.value.find(item => isChoice(item) && !(item as { disabled?: boolean }).disabled);
+    const first = shown.value.filter(isChoice).find(({ disabled }) => !disabled);
     if (first) {
         choose(first);
     }
@@ -221,6 +242,12 @@ const chooseFirst = () => {
 
 .control-select__option[aria-disabled="true"] {
     cursor: default;
+}
+
+.control-select__keyword {
+    display: block;
+    font-size: 13px;
+    color: var(--ui-text-muted);
 }
 
 .control-select__check {
