@@ -257,7 +257,7 @@ describe("WhoIsTherePage", () => {
         // The cell goes away below the mouse
         await card(page, "microbes").get(".sample-heatmap tbody td").trigger("mouseenter");
         expect(tooltips()).toEqual(["Faecalibacterium prausnitzii in Healthy 1: 100%"]);
-        await type(page, "Find a species", "nothing");
+        await chooseRank(page, "Family");
         expect(tooltips()).toEqual([]);
     });
 
