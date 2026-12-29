@@ -36,6 +36,16 @@
             r="3.75"
             class="share-strip__ring"
         />
+        <template v-if="isDense">
+            <circle
+                v-for="(share, i) of first"
+                :key="`inside ${i}`"
+                :cx="x(share)"
+                cy="10"
+                r="2.875"
+                class="share-strip__inside"
+            />
+        </template>
         <circle
             v-for="(share, i) of second"
             :key="`second ${i}`"
@@ -68,7 +78,7 @@ const props = withDefaults(defineProps<{
     part: "whole"
 });
 
-/** Many samples cover each other. Then they are see-through: the darker a place, the more samples it has. */
+/** Many samples cover each other. Then the marks of a group become one shape, open for the rings and filled for the discs. */
 const isDense = computed(() => props.first.length + props.second.length > MANY_SAMPLES);
 
 const PLACES = { whole: { top: 0, height: 52 }, samples: { top: 0, height: 34 }, scale: { top: 38, height: 14 } };
@@ -123,13 +133,11 @@ const label = computed(() => [props.first, props.second]
     stroke: var(--ui-surface);
 }
 
-.share-strip--dense .share-strip__ring {
-    fill: none;
-    stroke-opacity: 0.45;
+.share-strip__inside {
+    fill: var(--ui-surface);
 }
 
 .share-strip--dense .share-strip__disc {
-    fill-opacity: 0.35;
     stroke: none;
 }
 </style>
