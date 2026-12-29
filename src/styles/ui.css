@@ -399,12 +399,12 @@ button.ui-link {
     mask-composite: intersect;
 }
 
-/* No bounce at the end, because what stays in view would move along. */
-:is([data-fade~="left"], [data-fade~="right"]) {
+/* No bounce at the end where something stays in view, because that would move along. */
+[data-still]:is([data-fade~="left"], [data-fade~="right"]) {
     overscroll-behavior-x: none;
 }
 
-[data-scrolling] {
+[data-still][data-scrolling] {
     overscroll-behavior-y: none;
 }
 

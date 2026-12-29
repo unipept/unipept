@@ -5,52 +5,65 @@
             :highest="highest"
         />
     </card-legend>
-    <faded-scroll
-        :class="['sample-heatmap', { 'sample-heatmap--compact': isCompact }]"
-        role="region"
-        aria-label="Heatmap"
-    >
-        <table>
-            <thead>
-                <tr>
-                    <td class="ui-sticky-cell" />
-                    <th
-                        v-for="sample of samples"
-                        :key="sample.id"
-                        scope="col"
+    <div :class="['sample-heatmap', { 'sample-heatmap--compact': isCompact }]">
+        <!-- Beside the box that scrolls, so that the names stay in their place. A screen reader has them in the table. -->
+        <div
+            class="sample-heatmap__names"
+            aria-hidden="true"
+        >
+            <component
+                :is="isSpecies ? 'em' : 'span'"
+                v-for="{ id, name, isSpecies } of rows"
+                :key="id"
+                :title="name"
+            >
+                {{ name }}
+            </component>
+        </div>
+        <faded-scroll
+            class="sample-heatmap__cells"
+            role="region"
+            aria-label="Heatmap"
+        >
+            <table>
+                <thead>
+                    <tr>
+                        <td />
+                        <th
+                            v-for="sample of samples"
+                            :key="sample.id"
+                            scope="col"
+                        >
+                            <sample-name
+                                :sample="sample"
+                                :upright="isNarrow"
+                            />
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr
+                        v-for="{ id, name, shares } of rows"
+                        :key="id"
                     >
-                        <sample-name
-                            :sample="sample"
-                            :upright="isNarrow"
-                        />
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr
-                    v-for="{ id, name, isSpecies, shares } of rows"
-                    :key="id"
-                >
-                    <th
-                        scope="row"
-                        class="ui-sticky-cell"
-                    >
-                        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
-                    </th>
-                    <td
-                        v-for="(share, i) of shares"
-                        :key="i"
-                        class="ui-shade"
-                        :style="{ '--part': `${100 * share / highest}%` }"
-                        v-on="isCompact ? pointing(`${name} in ${samples[i].name}: ${shareText(share)}`) : {}"
-                    >
-                        <span :class="{ 'd-sr-only': isCompact }">{{ shareText(share) }}</span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+                        <th scope="row">
+                            <span class="d-sr-only">{{ name }}</span>
+                        </th>
+                        <td
+                            v-for="(share, i) of shares"
+                            :key="i"
+                            class="ui-shade"
+                            :style="{ '--part': `${100 * share / highest}%` }"
+                            v-on="isCompact ? pointing(`${name} in ${samples[i].name}: ${shareText(share)}`) : {}"
+                        >
+                            <span :class="{ 'd-sr-only': isCompact }">{{ shareText(share) }}</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </faded-scroll>
         <hover-text :hovered="hovered" />
-    </faded-scroll>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -85,15 +98,45 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 </script>
 
 <style scoped>
+/* The rows of the names and of the cells have the same height, and line up at the bottom. */
 .sample-heatmap {
+    --row: 32px;
+    --space: 2px;
+    display: flex;
+    align-items: flex-end;
+    padding: 12px 0 12px 16px;
+}
+
+.sample-heatmap__names {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space);
+    max-width: min(45%, 240px);
+    padding: 0 10px var(--space) 0;
+}
+
+.sample-heatmap__names > * {
+    overflow: hidden;
+    height: var(--row);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: var(--row);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sample-heatmap__cells {
     /* So that text for a screen reader scrolls along, and does not make the page wider. */
     position: relative;
-    padding: 12px 16px;
+    flex: 1;
+    min-width: 0;
+    padding-right: 16px;
 }
 
 .sample-heatmap table {
     width: 100%;
-    border-spacing: 2px;
+    border-spacing: var(--space);
 }
 
 .sample-heatmap :is(th, td) {
@@ -110,24 +153,22 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     color: var(--ui-text-muted);
 }
 
-.sample-heatmap tbody th {
-    width: 1%;
-    padding-right: 12px;
-    font-weight: 500;
-    text-align: left;
-    white-space: nowrap;
+.sample-heatmap :is(thead td, tbody th) {
+    width: 0;
+    padding: 0;
 }
 
 .sample-heatmap tbody td {
-    height: 32px;
+    height: var(--row);
     padding: 0 6px;
     border-radius: 3px;
     text-align: center;
     color: var(--ui-on-data);
 }
 
-.sample-heatmap--compact table {
-    border-spacing: 1px;
+.sample-heatmap--compact {
+    --row: 22px;
+    --space: 1px;
 }
 
 .sample-heatmap--compact thead th {
@@ -141,17 +182,25 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 }
 
 .sample-heatmap--compact tbody td {
-    height: 22px;
     padding: 0;
     border-radius: 2px;
 }
 
-/* The names stay in view, so they leave room for the cells. */
+/* On a phone, a row has room for a name of two lines, which leaves more room for the cells. */
 @container (max-width: 520px) {
-    .sample-heatmap tbody th {
-        min-width: 100px;
+    .sample-heatmap {
+        --row: 32px;
+    }
+
+    .sample-heatmap__names > * {
+        align-content: center;
         overflow-wrap: anywhere;
+        line-height: 15px;
         white-space: normal;
+    }
+
+    .sample-heatmap thead :deep(.sample-name__text) {
+        white-space: nowrap;
     }
 }
 </style>

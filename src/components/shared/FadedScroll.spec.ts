@@ -94,6 +94,14 @@ describe("FadedScroll", () => {
     });
 
     it.each([
+        { inside: "ui-sticky-head", still: true }, { inside: "ui-sticky-cell", still: true }, { inside: "row", still: false }
+    ])("has no bounce only when a part of it stays in view: $inside", async ({ inside, still }) => {
+        const { page } = await mountWith(() => h("div", { class: inside }));
+
+        expect(page.get(".faded-scroll").attributes("data-still") !== undefined).toBe(still);
+    });
+
+    it.each([
         { content: "a text", part: () => h("p", "Text"), tabindex: "0" },
         { content: "a link", part: () => h("a", { href: "#more" }, "More"), tabindex: undefined }
     ])("takes the focus itself only without something else to focus: $content", async ({ part, tabindex }) => {

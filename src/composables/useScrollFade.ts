@@ -26,6 +26,7 @@ function fadeEdges(box: HTMLElement): boolean {
     const { top, left } = box.getBoundingClientRect();
     const head = box.querySelector(".ui-sticky-head");
     const cell = box.querySelector(".ui-sticky-cell");
+    box.toggleAttribute("data-still", Boolean(head ?? cell));
     if (head) {
         const isSticky = getComputedStyle(head).position === "sticky";
         box.style.setProperty("--ui-fade-head", `${isSticky ? head.getBoundingClientRect().bottom - top : 0}px`);
@@ -41,8 +42,9 @@ function fadeEdges(box: HTMLElement): boolean {
  * and to both sides. A part of a template is a FadedScroll, which does all of this. This is for other boxes, such as a
  * list of Vuetify. It returns whether one of the boxes has more content than fits.
  *
- * At its end, a box stops without a bounce, which would move what stays in view too. While it scrolls up or down it has
- * the attribute data-scrolling, which holds the movement in the box. The next movement at the end scrolls the page.
+ * A box where something stays in view (data-still) stops at its end without a bounce, which would move that too. While it
+ * scrolls it has the attribute data-scrolling, which holds the movement in the box. The next movement at the end scrolls
+ * the page.
  */
 export default function useScrollFade(boxes: MaybeRefOrGetter<HTMLElement | HTMLElement[] | null | undefined>) {
     const all = computed(() => [toValue(boxes) ?? []].flat());
