@@ -27,7 +27,7 @@
                     <tr>
                         <td
                             class="ui-sticky-cell"
-                            :style="{ width: `${nameWidth}px` }"
+                            :style="{ width: `min(${nameWidth}px, 45cqi)` }"
                         />
                         <th
                             v-for="sample of samples"
