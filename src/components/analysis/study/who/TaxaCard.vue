@@ -1,0 +1,315 @@
+<template>
+    <report-card
+        id="microbes"
+        title="Microbes"
+        result="Part of all microbes, in every sample"
+        :view="`${view} ${rank}`"
+        aria-labelledby="microbes"
+    >
+        <template #actions="{ compact }">
+            <rank-select
+                key="rank"
+                v-model="rank"
+            />
+            <control-segments
+                key="view"
+                v-model="view"
+                :items="VIEWS"
+                :collapsed="compact"
+                aria-label="Picture"
+            />
+            <control-segments
+                v-if="canSearch && hasClear"
+                key="order"
+                v-model="order"
+                :items="ORDERS"
+                :collapsed="compact"
+                aria-label="Order"
+            />
+            <control-filter-field
+                v-if="canSearch"
+                key="search"
+                v-model="search"
+                :placeholder="`Find a ${RANK_NAMES[rank].one}`"
+                :aria-label="`Find a ${RANK_NAMES[rank].one}`"
+            />
+            <figure-download
+                v-if="taxa.length > 0 && (view === 'bars' || found.length > 0)"
+                key="download"
+                :figure="() => figure"
+                :name="`microbes_${rank}_${view}`"
+            />
+            <table-download
+                v-if="taxa.length > 0"
+                key="table"
+                :table="() => taxaTable(inOrder, 'all microbes', study)"
+                :name="`microbes_${rank}`"
+            />
+        </template>
+
+        <loading-bar
+            v-if="isLoading"
+            label="Looking up the names"
+        />
+        <template v-else>
+            <div ref="figure">
+                <sample-bars
+                    v-if="view === 'bars'"
+                    :taxa="taxa"
+                    :rank="rank"
+                    :colored="COLORS"
+                />
+                <sample-heatmap
+                    v-else-if="found.length > 0"
+                    :rows="heatmap"
+                />
+            </div>
+
+            <card-message v-if="taxa.length === 0">{{ noTaxaText(rank) }}</card-message>
+            <card-message v-else-if="found.length === 0">
+                No {{ RANK_NAMES[rank].one }} matches “{{ search }}”.
+            </card-message>
+            <study-table
+                v-if="found.length > 0"
+                class="taxa-card__table"
+                :min-width="610"
+            >
+                <thead>
+                    <tr>
+                        <th scope="col">{{ title }}</th>
+                        <th scope="col">Part of all microbes</th>
+                        <th
+                            v-if="hasMiddle"
+                            scope="col"
+                        >
+                            Next to the {{ RANK_NAMES[rank].one }} in the middle
+                        </th>
+                        <td />
+                    </tr>
+                </thead>
+                <details-row
+                    v-for="taxon of shown"
+                    :key="taxon.id"
+                    :open="opened === taxon.id"
+                    :name="taxon.name"
+                    :columns="hasMiddle ? 3 : 2"
+                    @update:open="opened = $event ? taxon.id : undefined"
+                >
+                    <th scope="row">
+                        <span class="taxa-card__name">
+                            <!-- The name of a taxon that is not in the bars starts at the same place -->
+                            <color-mark
+                                v-if="view === 'bars'"
+                                :color="taxon.color"
+                            />
+                            <span>
+                                <taxon-name
+                                    class="study-table__name"
+                                    :text="taxon.name"
+                                    :is-species="isSpecies(taxon)"
+                                />
+                                <span
+                                    v-if="isSpecies(taxon)"
+                                    class="study-table__note"
+                                >
+                                    {{ taxon.familyName }}
+                                </span>
+                            </span>
+                        </span>
+                    </th>
+                    <td>
+                        <share-change
+                            :averages="taxon.averages"
+                            :change="taxon.change"
+                        />
+                    </td>
+                    <td
+                        v-if="hasMiddle"
+                        class="taxa-card__middle"
+                    >
+                        <change-mark
+                            v-if="taxon.nextToMiddle?.isClear"
+                            :more="taxon.nextToMiddle.change > 0"
+                        />
+                        {{ taxon.nextToMiddle
+                            ? sizeText(taxon.nextToMiddle.change) + (taxon.nextToMiddle.isClear ? "" : ", not clear")
+                            : "too little to test" }}
+                    </td>
+                    <template #details>
+                        <taxon-details
+                            :taxon="taxon"
+                            :parts="partsOf(taxon)"
+                            :tests="testsText(rank, taxa)"
+                        />
+                    </template>
+                </details-row>
+            </study-table>
+            <list-pager
+                v-model="page"
+                :total="found.length"
+                :size="ROWS"
+                :rows="RANK_NAMES[rank].many"
+            />
+            <p
+                v-if="pair"
+                class="taxa-card__middle-text"
+            >
+                <strong>
+                    Next to {{ pair.other.name }}, {{ pair.grown.name }} became {{ pair.times }}.
+                    That is {{ verdictText(pair.grown.nextToMiddle) }}.
+                </strong>
+                But did it grow, or did the other one shrink? These numbers cannot tell, because parts always add up to
+                100%.
+            </p>
+            <p
+                v-else-if="hasMiddle"
+                class="taxa-card__middle-text"
+            >
+                Parts always add up to 100%, so one can also seem to grow because another one shrinks. That is why each
+                {{ RANK_NAMES[rank].one }} is also compared with the one in the middle.
+            </p>
+        </template>
+
+        <template #footer>{{ note }}</template>
+    </report-card>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, useTemplateRef } from "vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
+import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
+import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
+import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
+import ListPager from "@/components/analysis/study/ListPager.vue";
+import LoadingBar from "@/components/analysis/study/LoadingBar.vue";
+import RankSelect from "@/components/analysis/study/RankSelect.vue";
+import ShareChange from "@/components/analysis/study/ShareChange.vue";
+import StudyTable from "@/components/analysis/study/StudyTable.vue";
+import { COLORS } from "@/components/analysis/study/taxonColors";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
+import SampleBars from "@/components/analysis/study/who/SampleBars.vue";
+import SampleHeatmap from "@/components/analysis/study/who/SampleHeatmap.vue";
+import { isSpecies, noTaxaText, RANK_NAMES, rankTitle, testsText } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
+import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
+import { taxaTable } from "@/components/analysis/study/studyTables";
+import TableDownload from "@/components/analysis/study/TableDownload.vue";
+import ReportCard from "@/components/shared/ReportCard.vue";
+import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
+import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
+import useShownRows from "@/composables/useShownRows";
+import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
+import { shortName, sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
+import { changesFirst } from "@/logic/processors/study/StudyParts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
+import useStudyStore from "@/store/StudyStore";
+
+/**
+ * The microbes of the compared samples at one rank: a picture of every sample, and a table with what changes. Every
+ * share is a part of all microbes.
+ */
+const props = defineProps<{
+    /** The microbes at the chosen rank, the largest one first. */
+    taxa: ShownTaxon[];
+    /** The smaller taxa that one of them is made of. */
+    partsOf: (taxon: ShownTaxon) => ShownTaxon[];
+    /** The names of the higher taxa that one of them is in. The user can search for them too. */
+    lineageOf: (taxon: ShownTaxon) => string[];
+    /** Whether the names are being looked up. */
+    isLoading: boolean;
+}>();
+
+const study = useStudyStore();
+
+const rank = defineModel<TaxonRank>("rank", { required: true });
+const search = defineModel<string>("search", { required: true });
+
+const title = computed(() => rankTitle(rank.value));
+
+/** What this rank has that the one below it does not have. */
+const note = computed(() => {
+    if (rank.value === "species") {
+        return "A peptide that many species share has no species here. Choose a higher rank to see where it belongs.";
+    }
+    const taxon = rank.value === "order" ? "An order" : `A ${rank.value}`;
+    const parts = ["genus", "family"].includes(rank.value) ? "species" : "families";
+    return `${taxon} also has the peptides that its ${parts} share. A higher rank leaves less unknown, but it also `
+        + "tells less.";
+});
+
+type View = "bars" | "heatmap";
+const VIEWS: { value: View, title: string }[] = [{ value: "bars", title: "Bars" }, { value: "heatmap", title: "Heatmap" }];
+const view = ref<View>("bars");
+const figure = useTemplateRef("figure");
+
+/** The number of taxa on a page of the table, as many as have a colour in the bars. */
+const ROWS = COLORS;
+type Order = "size" | "change";
+const ORDERS: { value: Order, title: string }[] = [
+    { value: "change", title: "Changes first" }, { value: "size", title: "Largest first" }
+];
+const order = ref<Order>("change");
+const hasClear = computed(() => props.taxa.some(({ change }) => change?.isClear));
+const inOrder = computed(() => order.value === "size" ? props.taxa : changesFirst(props.taxa));
+const { page, canSearch, found, shown } = useShownRows(
+    () => inOrder.value,
+    ROWS,
+    taxon => [taxon.name, ...isSpecies(taxon) ? [shortName(taxon.name)] : [], ...props.lineageOf(taxon)],
+    search
+);
+/** The taxon with its details open. */
+const opened = ref<NcbiId>();
+
+const heatmap = computed(() => shown.value.map(taxon => ({
+    id: taxon.id, name: taxon.name, isSpecies: isSpecies(taxon), shares: [...taxon.first, ...taxon.second]
+})));
+
+const nextToMiddle = computed(() => props.taxa.filter(({ nextToMiddle }) => nextToMiddle));
+/** Two have no middle: the one that grew next to the other one. */
+const pair = computed(() => {
+    if (nextToMiddle.value.length !== 2) {
+        return undefined;
+    }
+    const [other, grown] = [...nextToMiddle.value].sort((a, b) => a.nextToMiddle!.change - b.nextToMiddle!.change);
+    return { other, grown, times: sizeText(grown.nextToMiddle!.change).replace(/more$/, "larger") };
+});
+const hasMiddle = computed(() => nextToMiddle.value.length > 2);
+</script>
+
+<style scoped>
+.report-card {
+    container-type: inline-size;
+}
+
+.taxa-card__table thead th:nth-child(1) {
+    width: 40%;
+}
+
+.taxa-card__table thead th:nth-child(2) {
+    width: 26%;
+}
+
+.taxa-card__name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.taxa-card__middle .change-mark {
+    margin-right: 4px;
+}
+
+.taxa-card__middle-text {
+    max-width: 80ch;
+    margin: 8px 16px 16px !important;
+    font-size: 15px;
+    line-height: 23px;
+    text-wrap: pretty;
+}
+
+.taxa-card__middle-text strong {
+    font-weight: 600;
+    color: var(--ui-text-strong);
+}
+</style>

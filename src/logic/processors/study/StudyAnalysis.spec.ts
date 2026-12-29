@@ -37,7 +37,8 @@ describe("analyseStudy", () => {
 
         expect(peptides.map(peptide => ({
             ...peptide, annotations: peptide.annotations.sort(), amounts: [...peptide.amounts]
-        }))).toEqual(madeUpStudy.peptides.map(({ matches: _, ...expected }) => expected));
+        }))).toEqual(madeUpStudy.peptides.map(({ matches: _, ...expected }) =>
+            ({ ...expected, isAnimalOrPlant: false })));
     });
 
     it("sends the lost requests for the peptides and the taxa again", async () => {
@@ -75,6 +76,64 @@ describe("analyseStudy", () => {
         expect(sum(species.values()))
             .toBeCloseTo(sum(madeUpStudy.peptides.filter(({ species }) => species.length > 0).map(p => p.amounts)), 6);
         expect([...families.keys()].sort((a, b) => a - b)).toEqual([815, 186803, 216572]);
+    });
+
+    it("divides the amounts over the other ranks too", async () => {
+        // One peptide of the family 186803 now also matches the family 216572, so only its phylum is known
+        const shared = madeUpStudy.peptides.find(({ species, family }) => species.length === 0 && family === 186803)!;
+        const taxa = [...shared.matches.map(([taxon]) => taxon), 853];
+        mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa, annotations: [] }] } });
+
+        const { families, otherRanks: { genus, phylum } } = await analyse();
+
+        expect([...genus.keys()].sort((a, b) => a - b)).toEqual([816, 841, 1263, 909656]);
+        // The genus 1263 has no known species, but it has the peptides of which all taxa are in it
+        const genusOf = (taxon: number) => madeUpStudy.taxa.find(({ id }) => id === taxon)!.genus;
+        const ofGenus = madeUpStudy.peptides.filter(({ species, matches }) =>
+            species.length === 0 && matches.every(([taxon]) => genusOf(taxon) === 1263));
+        expect(sum([genus.get(1263)!])).toBeCloseTo(sum(ofGenus.map(({ amounts }) => amounts)), 6);
+        expect([...phylum.keys()].sort((a, b) => a - b)).toEqual([976, 1239]);
+        expect(phylum.get(976)).toEqual(families.get(815));
+        expect(sum([phylum.get(1239)!]))
+            .toBeCloseTo(sum([families.get(186803)!, families.get(216572)!, shared.amounts]), 6);
+    });
+
+    it("counts no peptide as a microbe that fits animals and plants only, also without a family", async () => {
+        const shared = madeUpStudy.peptides.find(({ species, family }) => species.length === 0 && family === 186803)!;
+        // Of two animals without a family. The second one is only in this test
+        const sheep = { kingdom: 33208, family: 0 };
+        mockStudyApi({ [shared.sequence]: { taxa_fa: [{ taxa: [853, 1264], annotations: [] }] } }, [], { 853: sheep, 1264: sheep });
+
+        const { peptides, totals, microbes } = await analyse();
+
+        expect(peptides.find(({ sequence }) => sequence === shared.sequence))
+            .toMatchObject({ species: [], family: 0, isAnimalOrPlant: true });
+        expect(sum([totals]) - sum([microbes]))
+            .toBeCloseTo(sum(peptides.filter(({ isAnimalOrPlant }) => isAnimalOrPlant).map(({ amounts }) => amounts)), 6);
+    });
+
+    it("tells how much of every sample comes from microbes, and how many peptides point to a species alone", async () => {
+        // The species 166486 and the family 216572, of which no species is known, are animals here
+        const animal = { kingdom: 33208 };
+        mockStudyApi({}, [], {
+            166486: { ...animal, family: 9604, genus: 9605 }, 853: animal, 1264: animal, 1265: animal, 40518: animal
+        });
+
+        const {
+            species, families, totals, microbes, animalsAndPlants, ownPeptides, otherRanks, otherRanksOfAll
+        } = await analyse();
+
+        expect([...animalsAndPlants].sort((a, b) => a - b)).toEqual([9604, 166486, 216572]);
+        totals.forEach((total, sample) => {
+            expect(total).toBeCloseTo(sum(madeUpStudy.peptides.map(({ amounts }) => [amounts[sample]])), 6);
+            expect(microbes[sample]).toBeCloseTo(total - families.get(9604)![sample] - families.get(216572)![sample], 6);
+        });
+        // The genus of the animal 166486
+        expect([otherRanks, otherRanksOfAll].map(({ genus }) => genus.has(9605))).toEqual([false, true]);
+        expect(otherRanksOfAll.genus.get(9605)).toEqual(species.get(166486));
+        const pointingTo = (id: number) => madeUpStudy.peptides.filter(({ matches }) =>
+            matches.every(([taxon]) => madeUpStudy.taxa.find(taxa => taxa.id === taxon)!.species === id)).length;
+        expect(ownPeptides).toEqual(new Map([...species.keys()].map(id => [id, pointingTo(id)])));
     });
 
     it("looks up the peptides without a match again, with one amino acid replaced", async () => {
@@ -163,6 +222,8 @@ describe("analyseStudy", () => {
         const all = await analyse();
         expect(all.peptides).toHaveLength(247);
         expect(all.nearMisses.size).toBe(5);
+        // A peptide that is left out is not one without a match either
+        expect(sum([all.measured]) - sum([filtered.measured])).toBeCloseTo(sum([peptide.amounts]), 6);
     });
 
     it("counts how often a peptide is in the text of a sample", async () => {

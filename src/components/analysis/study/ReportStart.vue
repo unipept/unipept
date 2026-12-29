@@ -21,7 +21,7 @@
                     {{ running.count }}
                 </span>
             </template>
-            <template v-else-if="isReady">
+            <template v-else-if="study.isReady">
                 <h2
                     ref="heading"
                     tabindex="-1"
@@ -29,12 +29,12 @@
                     What we found
                 </h2>
                 <span>
-                    {{ plural(study.study!.species.size, "species", "species") }} and
-                    {{ plural(study.study!.families.size, "family", "families") }}
+                    {{ plural(study.parts!.species.length, "species", "species") }} and
+                    {{ plural(study.parts!.families.length, "family", "families") }} of microbes
                 </span>
             </template>
             <span
-                v-if="!isRunning && (!isReady || advice.type !== 'success')"
+                v-if="!isRunning && (!study.isReady || advice.type !== 'success')"
                 :class="['report-start__advice', `report-start__advice--${advice.type}`]"
             >
                 <v-icon
@@ -47,7 +47,16 @@
         </div>
 
         <v-btn
-            v-if="!isReady"
+            v-if="study.isReady"
+            class="ui-submit ui-submit--large"
+            color="secondary"
+            variant="flat"
+            :to="{ name: 'mpaStudyWho' }"
+        >
+            See who is there
+        </v-btn>
+        <v-btn
+            v-else
             class="ui-submit ui-submit--large"
             color="secondary"
             variant="flat"
@@ -119,8 +128,6 @@ const advice = computed((): { type: keyof typeof ICONS, text: string } => {
 });
 
 const isRunning = computed(() => study.status === AnalysisStatus.Running);
-const isReady = computed(() => study.status === AnalysisStatus.Finished && study.canCompare
-    && (!study.canTest || study.comparison !== undefined));
 const STEPS: Record<StudyStep, string> = {
     matches: "Looking up the peptides",
     matchesOutsideFilter: "Looking up the peptides without a match again, without the filter",

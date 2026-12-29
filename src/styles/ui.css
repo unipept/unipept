@@ -69,6 +69,11 @@
     text-transform: none;
 }
 
+/* Links have a colour of their own on this site. */
+a.ui-submit {
+    color: rgb(var(--v-theme-on-secondary));
+}
+
 .ui-submit--large {
     height: var(--ui-control-height-large);
 }
@@ -395,6 +400,34 @@ button.ui-link {
     align-self: start;
     max-height: var(--ui-sticky-max-height);
     overflow-y: auto;
+}
+
+/* The first cell of every row in a wide table, that stays in view when the table scrolls to the side. */
+.ui-sticky-cell {
+    position: sticky;
+    left: 0;
+    background: var(--ui-surface);
+}
+
+/* Covers the padding on the left of the table. */
+.ui-sticky-cell::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    width: 16px;
+    background: inherit;
+}
+
+/* Above the names that are upright, because their transform puts them on top. */
+thead .ui-sticky-cell {
+    z-index: 1;
+}
+
+/* A cell that is darker when its part, from 0% to 100%, is larger. */
+.ui-shade {
+    background: color-mix(in srgb, var(--ui-data) var(--part), var(--ui-surface-hover));
 }
 
 /* The bar at the top of the page, which holds the menus that replace the columns on a narrow screen. */

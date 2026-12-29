@@ -5,8 +5,10 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { flushPromises } from "@vue/test-utils";
 import FakeWorker from "../../../../../tests/unit/FakeWorker";
 import { calls, resetFakes } from "../../../../../tests/unit/analysisFakes";
+import { emptyStudy } from "../../../../../tests/unit/noOtherRanks";
 import mountComponent, { chooseIn, focused, names, type Page } from "../../../../../tests/unit/mountComponent";
 import { DEFAULT_ANALYSIS_CONFIG } from "@/store/AnalysisConfig";
+import type { Study } from "@/logic/processors/study/StudyAnalysis";
 import useProjectAnalysisStore from "@/store/ProjectAnalysisStore";
 import ChooseComparisonPage from "./ChooseComparisonPage.vue";
 
@@ -17,12 +19,19 @@ vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => i
 
 const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }]
+    routes: [{ path: "/", component: {} }, { path: "/single", name: "mpaSingle", component: {} }, { path: "/who", name: "mpaStudyWho", component: {} }]
 });
 
-const study = {
-    peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map([[816, []], [853, []]]), families: new Map([[815, []]]),
-    animalsAndPlants: new Set()
+const row = (...amounts: number[]) => Float64Array.from({ length: 10 }, (_, i) => amounts[i] ?? 0);
+/** Two species of microbes in the first samples, one in a sample that no test compares, and a human. */
+const study: Study = {
+    ...emptyStudy(10),
+    peptides: [{ sequence: "AALTER", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: row().fill(1) }],
+    species: new Map([[817, row(5)], [820, row(0, 5)], [853, row(0, 0, 0, 0, 0, 0, 0, 0, 0, 5)], [9606, row(5)]]),
+    families: new Map([[815, row(5, 5)], [9604, row(5)]]),
+    animalsAndPlants: new Set([9606, 9604]),
+    totals: row().fill(10),
+    microbes: row().fill(5)
 };
 const comparison = {};
 
@@ -61,7 +70,7 @@ describe("ChooseComparisonPage", () => {
         resetFakes();
     });
 
-    it("makes the report of two groups", async () => {
+    it("makes the report of two groups, and leads to it", async () => {
         const { page } = await openPage({ Healthy: 3, Ill: 4 });
         expect(counts(page)).toEqual(["3 samples", "4 samples"]);
         expect(report(page).text()).toContain("Enough samples for a test.");
@@ -80,7 +89,8 @@ describe("ChooseComparisonPage", () => {
         await answer(comparison);
 
         expect(focused()).toBe("What we found");
-        expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family");
+        expect(report(page).text().replace(/\s+/g, " ")).toContain("2 species and 1 family of microbes");
+        expect(report(page).get("a").attributes("href")).toBe("/who");
         expect(button(page, "Make the report")).toBeUndefined();
     });
 

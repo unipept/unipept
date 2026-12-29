@@ -72,6 +72,9 @@
     --ui-json-number: #fdba74;
     --ui-json-literal: #f9a8d4;
 
+    /* A longer figure scrolls. */
+    --ui-figure-max-height: min(480px, 70vh);
+
     /*
      * Data graphics, such as the bars of a ranking: the blue of the strongest cells of the taxonomy icicle, a little
      * darker so that a thin bar stands out from its track, and the lightest blue of the icicle. Text on the soft blue
@@ -102,6 +105,34 @@
     --ui-data-14: #8c6d31;
     --ui-data-15: #e7ba52;
     --ui-data-16: #843c39;
+
+    /*
+     * The largest species of a study take these colours in order, and all others the grey. They are not close to those
+     * of a change, and people who are colour-blind can tell neighbours apart.
+     */
+    --ui-taxon-1: #1b9e77;
+    --ui-taxon-2: #7570b3;
+    --ui-taxon-3: #a6761d;
+    --ui-taxon-4: #e7298a;
+    --ui-taxon-5: #5f9a1b;
+    --ui-taxon-6: #8e2f6b;
+    --ui-taxon-7: #17a2b8;
+    --ui-taxon-8: #a8423a;
+    --ui-taxon-other: #c3cad4;
+
+    /* A clear change between two groups: more or less in the second group. */
+    --ui-more: #cf7420;
+    --ui-less: #5878a3;
+    /* Lighter: a change that is not clear, or a clear one that is only in a part of something. */
+    --ui-more-unsure: #e6b17c;
+    --ui-less-unsure: #a9bcd8;
+    --ui-more-and-less: #c3a6bd;
+
+    /* How much of a sample has a name: from the species to a higher group, then the animals and plants. */
+    --ui-named-species: #1f5f5b;
+    --ui-named-family: #6fa39f;
+    --ui-named-higher: #b5d0cd;
+    --ui-named-animals: #d8c08f;
 
     /*
      * The kinds of functional annotation are categories: GO terms, EC numbers and InterPro entries take the data

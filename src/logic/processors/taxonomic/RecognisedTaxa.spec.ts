@@ -41,6 +41,7 @@ describe("RecognisedTaxa", () => {
 
             expect(taxa.roleOf(1)).toBe(SpeciesRole.Recognised);
             expect(taxa.roleOf(3)).toBe(SpeciesRole.None);
+            expect([1, 3, 2, 5_000_000].map(species => taxa.ownPeptides(species))).toEqual([5, 4, 0, 0]);
         });
 
         it("counts the strains of a species as that species", () => {
@@ -107,6 +108,12 @@ describe("RecognisedTaxa", () => {
             expect(recognised(peptides(100, 1)).isRecognisedFamily(100)).toBe(false);
         });
 
+        it("tells which recognised families a peptide can come from", () => {
+            const taxa = recognised([...peptides(5, 1, 3), ...peptides(5, 4, 7), ...peptides(4, 5)]);
+
+            expect(taxa.recognisedFamilies([1, 3, 4, 5, NOT_IN_ONTOLOGY])).toEqual(new Set([100, 101]));
+        });
+
         it("needs a tenth of the peptides of the largest family in the same phylum", () => {
             // The near misses make species 4 and 5 stand-ins, so their peptides have no recognised species
             const small = [...peptides(6, 4), ...peptides(6, 5)];
@@ -126,6 +133,30 @@ describe("RecognisedTaxa", () => {
 
             expect(recognised([...large, ...peptides(5, 7, 8), ...peptides(5, 4)]).isRecognisedFamily(101)).toBe(true);
             expect(recognised([...large, ...peptides(5, 7, 8)]).isRecognisedFamily(101)).toBe(false);
+        });
+    });
+
+    describe("genera", () => {
+        it("gives the genus that all taxa of a peptide are in, from five such peptides without a species", () => {
+            const enough = recognised(peptides(5, 1, 2));
+            expect([[1, 2], [1, 10], [1, 3], [3], [1, NOT_IN_ONTOLOGY], [NOT_IN_ONTOLOGY]].map(taxa => enough.genusOf(taxa)))
+                .toEqual([10, 10, 0, 0, 10, 0]);
+            expect(recognised(peptides(4, 1, 2)).genusOf([1, 2])).toBe(0);
+        });
+
+        it("needs a tenth of the peptides of the largest genus in the same family", () => {
+            const small = peptides(5, 1, 2);
+
+            expect(recognised([...small, ...peptides(50, 3)]).genusOf([1, 2])).toBe(10);
+            expect(recognised([...small, ...peptides(51, 3)]).genusOf([1, 2])).toBe(0);
+        });
+
+        it("needs a recognised family", () => {
+            // The family has less than a tenth of the peptides of the other one in its phylum
+            const taxa = recognised([...peptides(5, 1, 2), ...peptides(51, 4)]);
+
+            expect(taxa.isRecognisedFamily(100)).toBe(false);
+            expect(taxa.genusOf([1, 2])).toBe(0);
         });
     });
 
@@ -168,6 +199,34 @@ describe("RecognisedTaxa", () => {
             expect(taxa.place([10])).toEqual({ species: [], family: 100 });
             expect(taxa.place([1, 4])).toEqual({ species: [], family: 0 });
             expect(taxa.place([])).toEqual({ species: [], family: 0 });
+        });
+    });
+
+    describe("fitsAnimalsAndPlantsOnly", () => {
+        // Species 1 to 3 are animals of family 100. Species 4 is a microbe of family 101, and 20 an animal without a family
+        const animals = [1, 2, 3, 20];
+        const withAnimals = new TaxonRanks([1, 2, 3, 4, 20].map(id => {
+            const own = id === 20 ? lineage(0, 0, 0, 20) : lineage(1000, id === 4 ? 101 : 100, 10, id);
+            own[Object.values(NcbiRank).indexOf(NcbiRank.Kingdom)] = animals.includes(id) ? 33208 : 2;
+            return { id, lineage: own };
+        }));
+        const fits = (all: number[][], ...taxa: number[]) =>
+            new RecognisedTaxa(withAnimals, all, []).fitsAnimalsAndPlantsOnly(taxa);
+
+        it("looks at all taxa when none of their families is recognised", () => {
+            expect(fits([], 1, 20)).toBe(true);
+            expect(fits([], 1, 4)).toBe(false);
+            expect(fits([], 20, NOT_IN_ONTOLOGY, 5_000_000)).toBe(true);
+            expect(fits([], NOT_IN_ONTOLOGY)).toBe(false);
+            expect(fits([])).toBe(false);
+        });
+
+        it("looks at the recognised families only when there are any", () => {
+            const familyOfAnimals = peptides(5, 1, 3);
+
+            expect(fits(familyOfAnimals, 1, 4)).toBe(true);
+            expect(fits([...familyOfAnimals, ...peptides(4, 4)], 4)).toBe(false);
+            expect(fits(peptides(5, 4, NOT_IN_ONTOLOGY).map(taxa => [...taxa]), 4)).toBe(false);
         });
     });
 });

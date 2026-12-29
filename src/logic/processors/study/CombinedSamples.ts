@@ -15,10 +15,18 @@ export function combineSamples(study: Study, sets: number[][]): Study {
     };
     const combinedRows = <K>(rows: Map<K, Float64Array>) =>
         new Map([...rows].map(([key, amounts]) => [key, combined(amounts)]));
+    const combinedRanks = <R extends string>(ranks: Record<R, Map<number, Float64Array>>) => Object.fromEntries(
+        Object.entries<Map<number, Float64Array>>(ranks).map(([rank, rows]) => [rank, combinedRows(rows)])
+    ) as Record<R, Map<number, Float64Array>>;
     return {
         ...study,
         peptides: study.peptides.map(peptide => ({ ...peptide, amounts: combined(peptide.amounts) })),
         species: combinedRows(study.species),
-        families: combinedRows(study.families)
+        families: combinedRows(study.families),
+        otherRanks: combinedRanks(study.otherRanks),
+        otherRanksOfAll: combinedRanks(study.otherRanksOfAll),
+        totals: combined(study.totals),
+        measured: combined(study.measured),
+        microbes: combined(study.microbes)
     };
 }

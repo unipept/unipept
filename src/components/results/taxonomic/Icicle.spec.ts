@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import { Icicle as UnipeptIcicle } from "unipept-visualizations";
+import { Icicle as UnipeptIcicle, type IcicleSettings } from "unipept-visualizations";
 import mountComponent from "../../../../tests/unit/mountComponent";
 import NcbiTreeNode from "@/logic/ontology/taxonomic/NcbiTreeNode";
 import Icicle from "./Icicle.vue";
@@ -65,6 +65,21 @@ describe("Icicle", () => {
         await wrapper.get(".cell.other").trigger("click");
 
         expect(cells()[0]).toBe("Bacteria, 45 of 1 045 proteins, other: 9 taxa");
+    });
+
+    it("tells where the user zooms to, and stays there when the settings change", async () => {
+        const { wrapper, props, cells } = await mountIcicle();
+        Object.assign(SVGTransformList.prototype, { consolidate: () => null });
+        await wrapper.findAll(".cell")[1].trigger("click");
+        expect(wrapper.emitted("zoom")!.at(-1)).toEqual([1239]);
+
+        props.configure = (settings: IcicleSettings) => settings.getSecondaryLabel = ({ count }) => `${count} peptides`;
+        await flushPromises();
+        expect(cells()).toEqual(["Bacillota, 1000 peptides"]);
+
+        (wrapper.vm as unknown as { reset: () => void }).reset();
+        expect(wrapper.emitted("zoom")!.at(-1)).toEqual([1]);
+        expect(cells()).toHaveLength(4);
     });
 
     it("shows the ranks that have room, and says that there are more", async () => {

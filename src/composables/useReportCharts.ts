@@ -18,7 +18,7 @@ export interface FullscreenActions {
 export const TREE_HINT = "Scroll to zoom and drag to move the tree. Click a node to open or close it. Right-click a node to "
     + "make it the root.";
 
-/** The image download of the charts of the single peptide report. */
+/** The image download of the charts of a report. */
 export default function useReportCharts() {
     const { downloadSvg } = useSvgDownload();
     const { downloadPng } = usePngDownload();

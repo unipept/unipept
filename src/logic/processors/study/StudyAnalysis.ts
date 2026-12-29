@@ -7,10 +7,13 @@ import type { NcbiId, NcbiTaxon } from "@/logic/ontology/taxonomic/Ncbi";
 import TaxonRanks from "@/logic/ontology/taxonomic/TaxonRanks";
 import AnnotationVote, { nearMissAnnotations } from "@/logic/processors/functional/AnnotationVote";
 import { familyAmounts } from "@/logic/processors/taxonomic/FamilyAmounts";
+import { rankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
+import type { OtherRank, RankAmounts } from "@/logic/processors/taxonomic/RankAmounts";
 import RecognisedTaxa from "@/logic/processors/taxonomic/RecognisedTaxa";
 import type { PeptidePlacement } from "@/logic/processors/taxonomic/RecognisedTaxa";
 import { speciesAmounts } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { MIN_PEPTIDE_LENGTH } from "@/logic/utils/PeptideSequence";
+import { addUp } from "./SampleRows";
 
 /** Some peptides have more matches than the 10,000 that the API gives by default, and their species would be wrong. */
 const CUTOFF = 100_000;
@@ -37,6 +40,8 @@ interface StudyData {
     matches: Pept2dataResponse[];
     /** The peptides that match only when one amino acid is replaced. */
     nearMisses: Pept2dataResponse[];
+    /** The peptides with a match that are left out, because they can come from a contaminant. */
+    contaminants: Set<string>;
     /** All taxa of the matches and the near misses. */
     taxa: Pick<NcbiTaxon, "id" | "lineage">[];
 }
@@ -44,6 +49,8 @@ interface StudyData {
 export interface StudyPeptide extends PeptidePlacement {
     sequence: string;
     annotations: string[];
+    /** Whether it can come from animals and plants only, as far as is known. */
+    isAnimalOrPlant: boolean;
     /** The amount in each sample. */
     amounts: Float64Array;
 }
@@ -60,6 +67,20 @@ export interface Study {
     species: Map<NcbiId, Float64Array>;
     /** The amount of every family in each sample. */
     families: Map<NcbiId, Float64Array>;
+    /** The amount of the microbes of every genus, order, class and phylum in each sample. */
+    otherRanks: Record<OtherRank, Map<NcbiId, Float64Array>>;
+    /** The same, with the animals and plants. */
+    otherRanksOfAll: RankAmounts;
+    /** For every species the number of peptides that match no other species. */
+    ownPeptides: Map<NcbiId, number>;
+    /** The species and families that are not microbes, such as the host and its food. */
+    animalsAndPlants: Set<NcbiId>;
+    /** The amount of all peptides together in each sample. */
+    totals: Float64Array;
+    /** The same, with the peptides without a match. */
+    measured: Float64Array;
+    /** The amount in each sample without what comes from animals and plants. */
+    microbes: Float64Array;
 }
 
 /** What the analysis does: it looks up the peptides, once or more, then their taxa, and then calculates. */
@@ -161,7 +182,11 @@ async function fetchStudyData(
         startStep("nearMisses", unmatched.length)
     );
 
-    const data = { matches: matches.filter(isUsed), nearMisses: nearMisses.filter(isUsed) };
+    const data = {
+        matches: matches.filter(isUsed),
+        nearMisses: nearMisses.filter(isUsed),
+        contaminants: new Set(matches.filter(match => !isUsed(match)).map(match => match.sequence))
+    };
     const taxa = new Set<NcbiId>();
     data.matches.forEach(match => match.taxa_fa!.forEach(entry => entry.taxa.forEach(taxon => taxa.add(taxon))));
     data.nearMisses.forEach(nearMiss => nearMiss.taxa.forEach(taxon => taxa.add(taxon)));
@@ -173,7 +198,7 @@ async function fetchStudyData(
 }
 
 function calculateStudy(
-    { matches, nearMisses, taxa }: StudyData,
+    { matches, nearMisses, contaminants, taxa }: StudyData,
     amounts: Map<string, Float64Array>
 ): Study {
     const ranks = new TaxonRanks(taxa);
@@ -181,17 +206,46 @@ function calculateStudy(
     const recognised = new RecognisedTaxa(ranks, taxaOfMatches, nearMisses.map(nearMiss => nearMiss.taxa));
     const vote = new AnnotationVote(ranks, taxaOfMatches);
 
-    const peptides = matches.map(({ sequence, fa, taxa_fa }, i) => ({
-        sequence,
-        ...recognised.place(taxaOfMatches[i]),
-        annotations: vote.annotationsOf({ fa, taxa_fa: taxa_fa! }),
-        amounts: amounts.get(sequence)!
-    }));
+    const isMicrobe = (id: NcbiId) => !ranks.isAnimalOrPlant[id];
+
+    const peptides = matches.map(({ sequence, fa, taxa_fa }, i): StudyPeptide => {
+        const placement = recognised.place(taxaOfMatches[i]);
+        return {
+            sequence,
+            ...placement,
+            annotations: vote.annotationsOf({ fa, taxa_fa: taxa_fa! }),
+            isAnimalOrPlant: placement.species.length > 0
+                ? !placement.species.some(isMicrobe)
+                : recognised.fitsAnimalsAndPlantsOnly(taxaOfMatches[i]),
+            amounts: amounts.get(sequence)!
+        };
+    });
     const species = speciesAmounts(peptides);
+    const families = familyAmounts(ranks, species, peptides);
+
+    const samples = peptides[0]?.amounts.length ?? 0;
+    const unnamed = matches.flatMap(({ sequence }, i) => peptides[i].species.length > 0
+        ? []
+        : [{
+            genus: recognised.genusOf(taxaOfMatches[i]),
+            families: recognised.recognisedFamilies(taxaOfMatches[i]),
+            amounts: amounts.get(sequence)!
+        }]);
     return {
         peptides,
         nearMisses: new Map(nearMisses.map(nearMiss => [nearMiss.sequence, nearMissAnnotations(nearMiss)])),
         species,
-        families: familyAmounts(ranks, species, peptides)
+        families,
+        otherRanks: rankAmounts(ranks, taxa, species, unnamed, isMicrobe),
+        otherRanksOfAll: rankAmounts(ranks, taxa, species, unnamed),
+        ownPeptides: new Map([...species.keys()].map(id => [id, recognised.ownPeptides(id)])),
+        animalsAndPlants: new Set([...species.keys(), ...families.keys()].filter(id => !isMicrobe(id))),
+        totals: addUp(samples, peptides.map(({ amounts }) => amounts)),
+        measured: addUp(samples, [...amounts].filter(([sequence]) => !contaminants.has(sequence)).map(([, row]) => row)),
+        microbes: addUp(samples, [
+            ...[...species].filter(([id]) => isMicrobe(id)).map(([, amounts]) => amounts),
+            ...peptides.filter(({ species, isAnimalOrPlant }) => species.length === 0 && !isAnimalOrPlant)
+                .map(({ amounts }) => amounts)
+        ])
     };
 }

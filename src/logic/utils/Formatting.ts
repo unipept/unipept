@@ -44,3 +44,8 @@ export function convertDurationToString(seconds: number): string {
 
     return parts.join(" and ");
 }
+
+// Writes a text so that HTML shows it as it is, for example "a < b" as "a &#60; b".
+export function escapeHtml(text: string): string {
+    return text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
+}

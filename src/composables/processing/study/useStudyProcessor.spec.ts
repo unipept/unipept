@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 import { FilterType } from "@/store/CustomFilterStore";
+import { emptyStudy } from "../../../../tests/unit/noOtherRanks";
 import useStudyProcessor from "./useStudyProcessor";
 
 const { AnalysisWorker, ComparisonWorker, post, stop } = vi.hoisted(() => ({
@@ -16,7 +17,7 @@ vi.mock("@/composables/useAsyncWebWorker", () => ({
     })
 }));
 
-const study = { peptides: [], nearMisses: new Map(), species: new Map(), families: new Map() };
+const study = emptyStudy();
 const comparison = { species: [], families: [], annotations: { EC: [], GO: [], IPR: [] } };
 const config = { filter: false, equate: true, useCrap: true };
 

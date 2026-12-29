@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
+import { emptyStudy, noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 import { combineSamples } from "./CombinedSamples";
 import type { Study } from "./StudyAnalysis";
 
 const amounts = (...values: number[]) => Float64Array.of(...values);
+const rowPerRank = <T extends string>(ranks: Record<T, unknown>) => Object.fromEntries(
+    Object.keys(ranks).map((rank, i) => [rank, new Map([[i, amounts(i, 1, 2, 3, 4)]])])
+) as Record<T, Map<number, Float64Array>>;
 const study: Study = {
+    ...emptyStudy(),
     peptides: [
-        { sequence: "AALTER", species: [817], family: 815, annotations: ["EC:1.1.1.1"], amounts: amounts(1, 2, 4, 8, 16) },
-        { sequence: "MDGTEYIIVK", species: [], family: 0, annotations: [], amounts: amounts(0, 3, 0, 5, 0) }
+        { sequence: "AALTER", species: [817], family: 815, annotations: ["EC:1.1.1.1"], isAnimalOrPlant: false, amounts: amounts(1, 2, 4, 8, 16) },
+        { sequence: "MDGTEYIIVK", species: [], family: 0, annotations: [], isAnimalOrPlant: false, amounts: amounts(0, 3, 0, 5, 0) }
     ],
     nearMisses: new Map([["PEPTLDE", []]]),
     species: new Map([[817, amounts(1, 2, 4, 8, 16)]]),
-    families: new Map([[815, amounts(1, 2, 4, 8, 16)]])
+    families: new Map([[815, amounts(1, 2, 4, 8, 16)]]),
+    otherRanks: rowPerRank(noOtherRanks()),
+    otherRanksOfAll: rowPerRank(noOtherRanks()),
+    totals: amounts(1, 5, 4, 13, 16),
+    measured: amounts(2, 6, 5, 14, 17),
+    microbes: amounts(1, 4, 3, 12, 15)
 };
 
 /** All lists of amounts in a study, whatever part they are in. */

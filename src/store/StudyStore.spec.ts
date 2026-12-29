@@ -3,6 +3,7 @@ import { nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import { calls, resetFakes } from "../../tests/unit/analysisFakes";
 import FakeWorker from "../../tests/unit/FakeWorker";
+import { emptyStudy } from "../../tests/unit/noOtherRanks";
 import type { AnalysisConfig } from "./AnalysisConfig";
 import { AnalysisStatus } from "./AnalysisStatus";
 import useCustomFilterStore, { FilterType, UNIPROT_ID } from "./CustomFilterStore";
@@ -15,7 +16,7 @@ vi.mock("@/composables/workers/studyAnalysis.worker.ts?worker&inline", () => imp
 vi.mock("@/composables/workers/studyComparison.worker.ts?worker&inline", () => import("../../tests/unit/FakeWorker"));
 
 const config: AnalysisConfig = { equate: true, filter: false, useCrap: false, database: UNIPROT_ID };
-const study = { peptides: [{ amounts: Array(10).fill(1) }], nearMisses: new Map(), species: new Map(), families: new Map() };
+const study = { ...emptyStudy(10), peptides: [{ amounts: Array(10).fill(1) }] };
 const comparison = { species: [], families: [], annotations: { EC: [], GO: [], IPR: [] } };
 
 describe("StudyStore", () => {

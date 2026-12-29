@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highestAcceptedPValue, median, welchTest } from "./Statistics";
+import { correctedPValues, median, welchTest } from "./Statistics";
 
 describe("welchTest", () => {
     // The expected p-values are the area under the curve of the t-distribution, added up in small steps
@@ -33,16 +33,21 @@ describe("welchTest", () => {
     });
 });
 
-describe("highestAcceptedPValue", () => {
-    it("allows a higher p-value when more of them are low", () => {
-        expect(highestAcceptedPValue([0.9, 0.04], 0.05)).toBe(-1);
-        expect(highestAcceptedPValue([0.9, 0.01], 0.05)).toBe(0.01);
-        // 0.04 is too high for one of two, but 0.045 is low enough for two of two
-        expect(highestAcceptedPValue([0.045, 0.04], 0.05)).toBe(0.045);
+describe("correctedPValues", () => {
+    it("corrects a p-value for the number of tests, less when more of them are low", () => {
+        expect(correctedPValues([0.9, 0.04])).toEqual([0.9, 0.08]);
+        // Not 0.08: it cannot be less certain than the test with the higher p-value
+        expect(correctedPValues([0.045, 0.04])).toEqual([0.045, 0.045]);
     });
 
-    it("accepts nothing when there are no p-values", () => {
-        expect(highestAcceptedPValue([], 0.05)).toBe(-1);
+    it("keeps the order of the tests", () => {
+        const corrected = correctedPValues([0.5, 0.001, 1, 0.02]);
+
+        expect(corrected.map(pValue => pValue.toFixed(4))).toEqual(["0.6667", "0.0040", "1.0000", "0.0400"]);
+    });
+
+    it("has nothing to correct without tests", () => {
+        expect(correctedPValues([])).toEqual([]);
     });
 });
 

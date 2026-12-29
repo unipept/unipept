@@ -36,10 +36,15 @@ const matchOf = ({ sequence, matches }: { sequence: string, matches: number[][] 
 interface Body { peptides: string[], one_substitution?: boolean, filter?: unknown }
 
 /**
- * An API that knows the made-up study. The changes are merged into its answers for the peptides with that sequence.
- * With a filter it finds only the peptides that are not in outsideFilter.
+ * An API that knows the made-up study. The changes are merged into its answers for the peptides with that sequence, and
+ * the ranks into those of the taxon with that id. With a filter it finds only the peptides that are not in
+ * outsideFilter.
  */
-export function mockStudyApi(changes: Record<string, object> = {}, outsideFilter: string[] = []) {
+export function mockStudyApi(
+    changes: Record<string, object> = {},
+    outsideFilter: string[] = [],
+    ranks: Record<number, object> = {}
+) {
     const nearMisses = study.nearMisses.map(({ sequence, taxa }) =>
         ({ sequence, taxa, crap_filtered: false, fa: noAnnotations }));
     return mockFetch([
@@ -51,7 +56,7 @@ export function mockStudyApi(changes: Record<string, object> = {}, outsideFilter
                 .filter(taxon => taxids.includes(taxon.id))
                 .map(taxon => ({
                     id: taxon.id,
-                    lineage: Object.values(NcbiRank).map(rank => (taxon as Record<string, number>)[rank] ?? null)
+                    lineage: Object.values(NcbiRank).map(rank => ({ ...taxon, ...ranks[taxon.id] } as Record<string, number>)[rank] ?? null)
                 }))
         },
         {

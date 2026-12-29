@@ -14,7 +14,31 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
 
     await report.getByRole('button', {name: 'Make the report'}).click();
     await expect(report.getByRole('heading', {name: 'What we found'})).toBeVisible({timeout: 120000});
-    await expect(report.getByText(/^\s*\d+ species and\s+[1-9]\d* famil(y|ies)\s*$/)).toBeVisible();
+
+    await report.getByRole('link', {name: 'See who is there'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
+    const result = (title: string) => page.getByRole('term').filter({hasText: title}).locator('+ dd');
+    await expect(result('Species').first()).toHaveText(/^[1-9]\d*$/);
+    await expect(result('Families')).toHaveText(/^[1-9]\d*$/);
+    const organisms = page.getByRole('region', {name: 'All organisms'});
+    await organisms.getByRole('button', {name: /^Bacteroidota, /}).click();
+    await organisms.getByRole('button', {name: /^Show its \d+ famil(y|ies) in the table$/}).click();
+    await expect(page.getByRole('heading', {name: 'Microbes', exact: true})).toBeInViewport();
+    await organisms.getByRole('button', {name: 'Sunburst', exact: true}).click();
+    await expect(organisms.locator('.sunburst').getByText('Bacteria', {exact: true})).toBeVisible();
+    const microbes = page.getByRole('region', {name: 'Microbes', exact: true}).getByRole('table').first();
+    // No species of this phylum is known
+    await expect(microbes.getByRole('columnheader', {name: 'Family', exact: true})).toBeVisible();
+    await page.getByRole('button', {name: /^Rank/}).click();
+    await page.getByRole('option', {name: 'Phylum'}).click();
+    await microbes.getByRole('button', {name: 'Bacteroidota'}).click();
+    await expect(microbes.getByRole('heading', {name: 'Which families are in it?'})).toBeVisible();
+    await expect(microbes.getByRole('rowheader', {name: 'Bacteroidaceae'})).toBeVisible();
+    await page.getByRole('button', {name: 'On this page'}).click();
+    await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: 'Animals and plants'}).click();
+    await expect(page).toHaveURL(/\/who#animals-and-plants$/);
+    await expect(page.getByRole('heading', {name: 'Animals and plants'})).toBeInViewport();
+    await page.getByRole('link', {name: 'Change the groups'}).click();
 
     // A group that is too small gets no test
     await page.getByRole('button', {name: 'Leave out samples, or combine them'}).click();

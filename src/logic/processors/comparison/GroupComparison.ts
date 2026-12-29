@@ -1,12 +1,13 @@
 import * as d3 from "d3";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { highestAcceptedPValue, median, welchTest } from "./Statistics";
+import { correctedPValues, median, welchTest } from "./Statistics";
 import type { TestResult } from "./Statistics";
 
 /** A clear change is at least 1.5 times more or less. Changes are logarithms, so 1 is twice as much. */
 const MIN_CHANGE = Math.log2(1.5);
+export const isLargeChange = (change: number): boolean => Math.abs(change) >= MIN_CHANGE;
 /** At most this share of the changes that pass the test is expected to be there by chance. */
-const ERROR_RATE = 0.05;
+export const ERROR_RATE = 0.05;
 /** Added to every amount, because nothing has no logarithm. */
 const SMALL_AMOUNT = 0.5;
 
@@ -19,12 +20,18 @@ const MIN_ANNOTATION_PEPTIDES = 5;
 const MIN_PEPTIDE_AMOUNT = 4;
 const MIN_MEASURED_PEPTIDES = 3;
 
+/** A test that is one of many. */
+interface CorrectedResult extends TestResult {
+    /** The p-value, corrected for the number of tests in the same list. */
+    correctedPValue: number;
+    isClear: boolean;
+}
+
 /** The change is a logarithm: 1 is twice as much in the second group, and -1 is half as much. */
-export interface AmountChange<K> extends TestResult {
+export interface AmountChange<K> extends CorrectedResult {
     key: K;
     /** The average share of a sample that this is, in the group that has the most of it. */
     share: number;
-    isClear: boolean;
 }
 
 export interface FamilyPeptide {
@@ -41,14 +48,13 @@ export interface FamilyPeptide {
  * It is less certain when the family itself changes a lot, or when the samples of one group are much larger. The changes
  * of rare peptides are then measured too small, so an annotation with rare peptides seems to differ from its family.
  */
-export interface AnnotationChange extends TestResult {
+export interface AnnotationChange extends CorrectedResult {
     family: NcbiId;
     annotation: string;
     /** The change of the whole family, as a share of the sample. */
     familyChange: number;
     /** The number of peptides that the change is measured with. */
     peptides: number;
-    isClear: boolean;
 }
 
 /** A peptide with one number for each compared sample: first those of the first group, then those of the second. */
@@ -91,24 +97,41 @@ export default class GroupComparison {
      * What there is more or less of, as a share of the sample. What is rare in both groups is left out. Compare the
      * species and the annotations in separate calls, because the number of rows decides which changes are clear.
      *
+     * The change is that of the typical sample: the average of the logarithms. So one sample with a lot of it does not
+     * decide. The average share must confirm a clear change: it changes in the same direction, and at least half as much.
+     *
      * @param rows for everything to compare its amount in each sample
      * @returns the changes, the most certain one first
      */
     public changes<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
-        const averageTotal = d3.mean(this.totals)!;
-        const changes: Omit<AmountChange<K>, "isClear">[] = [];
-        for (const [key, row] of rows) {
-            const amounts = this.ofSamples(row);
-            if (this.highestAverage(amounts) >= MIN_AVERAGE_AMOUNT) {
-                const shares = amounts.map((amount, i) => amount / this.totals[i]);
-                const levels = shares.map(share => Math.log2(share * averageTotal + SMALL_AMOUNT));
-                changes.push({ key, ...this.test(levels), share: this.highestAverage(shares) });
-            }
+        return judge(this.levels(rows).map(({ levels, averages, ...row }) => {
+            const result = this.test(levels);
+            return { ...row, ...result, isConfirmed: isConfirmedBy(averages, result.change) };
+        }));
+    }
+
+    /**
+     * What there is more or less of, next to the row in the middle. Shares always add up to 100%, so one of them can grow
+     * only because another one shrinks. The one in the middle is a better measure for what grows itself, when most rows
+     * do not change.
+     *
+     * Two rows have no middle. Each is then compared with the other one. One row has nothing to compare with.
+     *
+     * @param rows see changes
+     */
+    public changesNextToMiddle<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
+        const measured = this.levels(rows).map(({ key, share, levels }) => {
+            const average = d3.mean(levels)!;
+            return { key, share, levels: levels.map(level => level - average) };
+        });
+        if (measured.length < 2) {
+            return [];
         }
-        const highest = highestAcceptedPValue(changes.map(change => change.pValue), ERROR_RATE);
-        return changes
-            .map(change => ({ ...change, isClear: isClear(change, highest) }))
-            .sort((a, b) => a.pValue - b.pValue);
+        const middle = this.samples.map((_, i) => median(measured.map(({ levels }) => levels[i])));
+        // The median of two rows is halfway between them, so the distance to the other row is twice as large
+        const scale = measured.length === 2 ? 2 : 1;
+        return judge(measured.map(({ levels, ...row }) =>
+            ({ ...row, ...this.test(levels.map((level, i) => scale * (level - middle[i]))) })));
     }
 
     /**
@@ -116,8 +139,8 @@ export default class GroupComparison {
      * there is twice as much of all its enzymes. This finds the enzymes that do not follow their family.
      *
      * The change of an annotation is the median of its peptides, compared with the median of all peptides of the
-     * family. So one large peptide does not decide. The summed amounts must confirm a clear change: they change in the
-     * same direction, and at least half as much.
+     * family. So one large peptide does not decide. The summed amounts and the average share of the family must
+     * confirm a clear change: they change in the same direction, and at least half as much.
      *
      * When a family is almost absent in one of the groups, nothing can be said about its annotations. It is left out.
      *
@@ -126,7 +149,7 @@ export default class GroupComparison {
      * @returns the changes, the most certain one first. Families and annotations with few peptides are left out
      */
     public beyondFamily(peptides: FamilyPeptide[]): AnnotationChange[] {
-        const changes: (Omit<AnnotationChange, "isClear"> & { isConfirmed: boolean })[] = [];
+        const changes: (Omit<AnnotationChange, keyof CorrectedResult> & TestResult & { isConfirmed: boolean })[] = [];
         for (const [family, members] of d3.group(peptides, peptide => peptide.family)) {
             const all: MeasuredPeptide[] = [];
             const perAnnotation = new Map<string, MeasuredPeptide[]>();
@@ -148,6 +171,7 @@ export default class GroupComparison {
 
             const familyMedians = this.medians(all);
             const familySums = this.logSums(all);
+            const familyAmounts = this.sums(all);
             const { change: familyChange } = this.test(familySums.map((sum, i) => sum - Math.log2(this.totals[i])));
             for (const [annotation, own] of perAnnotation) {
                 const measured = own.filter(peptide => peptide.levels).length;
@@ -156,19 +180,36 @@ export default class GroupComparison {
                 }
                 const result = this.test(this.medians(own).map((median, i) => median - familyMedians[i]));
                 const { change: changeOfSum } = this.test(this.logSums(own).map((sum, i) => sum - familySums[i]));
-                const isConfirmed = changeOfSum / result.change >= 0.5;
+                const shares = this.sums(own).map((sum, i) => familyAmounts[i] > 0 ? sum / familyAmounts[i] : 0);
+                const isConfirmed = changeOfSum / result.change >= 0.5
+                    && isConfirmedBy(this.averages(shares), result.change);
                 changes.push({ family, annotation, ...result, familyChange, peptides: measured, isConfirmed });
             }
         }
-        const highest = highestAcceptedPValue(changes.map(change => change.pValue), ERROR_RATE);
-        return changes
-            .map(({ isConfirmed, ...change }) => ({ ...change, isClear: isConfirmed && isClear(change, highest) }))
-            .sort((a, b) => a.pValue - b.pValue);
+        return judge(changes);
     }
 
     /** The numbers of the compared samples: first those of the first group, then those of the second. */
     private ofSamples(row: ArrayLike<number>): number[] {
         return this.samples.map(sample => row[sample]);
+    }
+
+    /** The logarithms of the shares, and the average share of each group, for every row that is not rare in both groups. */
+    private levels<K>(
+        rows: Iterable<[K, ArrayLike<number>]>
+    ): { key: K, share: number, averages: number[], levels: number[] }[] {
+        const averageTotal = d3.mean(this.totals)!;
+        const result = [];
+        for (const [key, row] of rows) {
+            const amounts = this.ofSamples(row);
+            if (this.highestAverage(amounts) >= MIN_AVERAGE_AMOUNT) {
+                const shares = amounts.map((amount, i) => amount / this.totals[i]);
+                const levels = shares.map(share => Math.log2(share * averageTotal + SMALL_AMOUNT));
+                const averages = this.averages(shares);
+                result.push({ key, share: Math.max(...averages), averages, levels });
+            }
+        }
+        return result;
     }
 
     private test(values: number[]): TestResult {
@@ -212,6 +253,23 @@ export default class GroupComparison {
     }
 }
 
-function isClear({ change, pValue }: TestResult, highestPValue: number): boolean {
-    return pValue <= highestPValue && Math.abs(change) >= MIN_CHANGE;
+/**
+ * Whether the averages of both groups, which the user sees, change in the same direction as the typical sample or
+ * peptide, and at least half as much. Otherwise one sample decides the average.
+ */
+const isConfirmedBy = ([first, second]: number[], change: number): boolean => Math.log2(second / first) / change >= 0.5;
+
+/**
+ * Tells which results of a list of tests are clear, and puts the most certain one first. A result that is not confirmed
+ * is never clear, but it is one of the tests.
+ */
+function judge<T extends TestResult & { isConfirmed?: boolean }>(results: T[]): (Omit<T, "isConfirmed"> & CorrectedResult)[] {
+    const corrected = correctedPValues(results.map(({ pValue }) => pValue));
+    return results
+        .map(({ isConfirmed = true, ...result }, i) => ({
+            ...result,
+            correctedPValue: corrected[i],
+            isClear: isConfirmed && corrected[i] <= ERROR_RATE && isLargeChange(result.change)
+        }))
+        .sort((a, b) => a.pValue - b.pValue);
 }

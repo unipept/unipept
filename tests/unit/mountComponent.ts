@@ -54,6 +54,16 @@ export async function choose(page: Page, title: string) {
     await flushPromises();
 }
 
+/** Opens or closes details, with the arrow that has this name. */
+export async function toggleDetails(page: Page, name: string) {
+    await page.get(`button[aria-expanded][aria-label="Details of ${name}"]`).trigger("click");
+    await flushPromises();
+}
+
+/** The names of the rows and columns of the tables that have their details open. */
+export const openedDetails = (page: Page) => page.findAll("table button[aria-expanded=true]")
+    .map(button => button.attributes("aria-label")!.replace("Details of ", ""));
+
 /** Types in the field with the given label. */
 export async function type(page: Page, label: string, text: string) {
     await page.get(`input[aria-label="${label}"]`).setValue(text);
@@ -73,3 +83,7 @@ export async function chooseIn(page: Page, button: string, choice: string) {
 
 /** The names of the rows that a list shows. */
 export const rowNames = (page: Page) => page.findAll(".ui-row strong").map(name => name.text());
+
+/** The main results at the top of a page, for example "Species: 4". */
+export const facts = (page: Page) => page.findAll(".study-facts > div").map(fact =>
+    `${fact.get("dt").text()}: ${fact.findAll("dd > :not(.change-mark)").map(part => part.text()).join(" ")}`);

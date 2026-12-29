@@ -1,0 +1,49 @@
+import { sampleNames } from "@/components/analysis/study/sampleNames";
+import type { ComparedGroups } from "@/components/analysis/study/sampleNames";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
+import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
+import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
+
+/** The rows of a file, with the titles of the columns first. */
+export type Table = string[][];
+
+/** Six digits that matter, because more of them say nothing. */
+export const numberCell = (value: number): string => `${Number(value.toPrecision(6))}`;
+
+const shareTitles = ({ firstGroup, secondGroup }: ComparedGroups, whole: string) =>
+    [firstGroup, secondGroup].map(group => `Part of ${whole} in ${group!.name}`);
+
+const CHANGE_TITLES = ["Change of the typical sample (log2)", "p-value", "Corrected p-value"];
+/** Without a result there was too little to test. */
+const changeCells = (change?: Pick<AmountChange<unknown>, "change" | "pValue" | "correctedPValue">) =>
+    change ? [change.change, change.pValue, change.correctedPValue].map(numberCell) : ["", "", ""];
+
+/** The taxa of one rank, with their share of every group and of every sample. */
+export const taxaTable = (
+    taxa: (Pick<ShownTaxon, "id" | "name" | "first" | "second" | "averages" | "change"> & { familyName?: string })[],
+    whole: string,
+    names: ComparedGroups
+): Table => [
+    ["Name", "Taxon ID", "Family", ...shareTitles(names, whole), ...CHANGE_TITLES, ...sampleNames(names)],
+    ...taxa.map(({ name, id, familyName = "", averages, change, first, second }) => [
+        name, id === 0 ? "" : `${id}`, familyName, ...averages.map(numberCell), ...changeCells(change), ...[...first, ...second].map(numberCell)
+    ])
+];
+
+/** How much of every sample we know, and how well. */
+export const namedPartsTable = (parts: { name: string, shares: number[] }[], names: ComparedGroups): Table => [
+    ["We know", ...sampleNames(names)],
+    ...parts.map(({ name, shares }) => [name, ...shares.map(numberCell)])
+];
+
+/** Every taxon of the tree, each followed by what is in it. */
+export function organismsTable(tree: OrganismNode, names: ComparedGroups): Table {
+    const rowsOf = ({ name, id, children, extra: { rank, averages, change } }: OrganismNode, parent: string): Table => [
+        [name, `${id}`, rank, parent, ...averages.map(numberCell), change ? change.isClear ? "yes" : "no" : ""],
+        ...children.flatMap(child => rowsOf(child, name))
+    ];
+    return [
+        ["Name", "Taxon ID", "Rank", "Part of", ...shareTitles(names, "the whole sample"), "Clear change"],
+        ...tree.children.flatMap(child => rowsOf(child, ""))
+    ];
+}
