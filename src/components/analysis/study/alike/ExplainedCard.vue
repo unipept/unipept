@@ -21,7 +21,7 @@
                     :key="text"
                     class="explained-card__part"
                 >
-                    <span :style="{ background: color }" />
+                    <color-mark :color="color" />
                     <span><strong>{{ share }}%</strong> {{ text }}</span>
                 </li>
             </legend-group>
@@ -58,6 +58,7 @@
 import * as d3 from "d3";
 import { computed, ref } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
 import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
@@ -128,13 +129,6 @@ const methodText = computed(() => {
 
 .explained-card__bar > span {
     flex-basis: 0;
-}
-
-.explained-card__part > span:first-child {
-    flex: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
 }
 
 .explained-card__part strong {

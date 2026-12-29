@@ -16,12 +16,11 @@
                 :key="id"
                 class="sample-heatmap__name"
             >
-                <component
-                    :is="isSpecies ? 'em' : 'span'"
+                <taxon-name
                     :title="name"
-                >
-                    {{ name }}
-                </component>
+                    :name="name"
+                    :is-species="isSpecies"
+                />
             </div>
         </div>
         <faded-scroll
@@ -76,6 +75,7 @@ import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import HoverText from "@/components/analysis/study/HoverText.vue";
 import LegendScale from "@/components/analysis/study/LegendScale.vue";
 import SampleName from "@/components/analysis/study/SampleName.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import FadedScroll from "@/components/shared/FadedScroll.vue";
 import useComparedSamples, { MANY_SAMPLES } from "@/composables/study/useComparedSamples";
 import useHovered from "@/composables/study/useHovered";

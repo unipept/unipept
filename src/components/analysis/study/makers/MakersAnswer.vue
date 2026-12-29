@@ -3,7 +3,10 @@
         v-for="{ isSpecies, name, verb, share } of sentences"
         :key="share"
     >
-        <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
+        <taxon-name
+            :name="name"
+            :is-species="isSpecies"
+        />
         {{ verb }} {{ share }}.{{ " " }}
     </template>
 </template>
@@ -11,7 +14,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { mainMakerName } from "@/components/analysis/study/makers/ShownPathway";
-import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { percentText } from "@/logic/processors/study/ChangeWords";
 import type { MainMaker } from "@/logic/processors/study/PathwayMakers";

@@ -421,7 +421,7 @@ describe("WhoIsTherePage", () => {
         expect(text(page.get(".study-page__answer"))).toBe("No species changes clearly.");
         expect(facts(page)).toEqual(["Species: 12", "Families: 1"]);
         expect(legend(page).at(-1)).toBe("Other species");
-        const colors = () => page.findAll(".taxa-card__color").map(element => element.attributes("style") ?? "");
+        const colors = () => page.findAll(".taxa-card__name .color-mark").map(element => element.attributes("style") ?? "");
         const inBars = page.get(".stacked-bars__bar").findAll("span").map(part => /--ui-taxon-\w+/.exec(part.attributes("style")!)![0]);
         expect(inBars.pop()).toBe("--ui-taxon-other");
         expect(inBars).toHaveLength(8);
@@ -519,7 +519,7 @@ describe("WhoIsTherePage", () => {
 
         await choose(page, "Heatmap");
         await type(page, "Find a species", "nothing");
-        expect(page.get(".taxa-card__none").text()).toBe("No species matches “nothing”.");
+        expect(page.get(".card-message").text()).toBe("No species matches “nothing”.");
         expect(page.find(".sample-heatmap").exists()).toBe(false);
         // There is no figure to save
         expect(card(page, "microbes").find("button[aria-label='Download the figure']").exists()).toBe(false);

@@ -10,7 +10,10 @@
                     v-if="isMore !== undefined"
                     :more="isMore"
                 />
-                <component :is="isSpecies ? 'em' : 'span'">{{ value }}</component>
+                <taxon-name
+                    :name="value"
+                    :is-species="isSpecies"
+                />
                 <template v-if="note">{{ " " }}<span class="study-facts__note">{{ note }}</span></template>
             </dd>
         </div>
@@ -33,6 +36,7 @@ export interface StudyFact {
 
 <script setup lang="ts">
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 
 /** The main results of a page at a glance: a few short values next to each other, each with its title. */
 defineProps<{

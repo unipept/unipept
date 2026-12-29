@@ -136,7 +136,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
-import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
 import { stepAnswer } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";

@@ -1,17 +1,17 @@
 <template>
     <span>
-        <component
-            :is="isSpecies ? 'em' : 'span'"
+        <taxon-name
             v-for="({ text, isSpecies }, i) of sentence"
             :key="i"
-        >
-            {{ text }}
-        </component>.
+            :name="text"
+            :is-species="isSpecies"
+        />.
     </span>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName } from "@/logic/processors/study/ChangeWords";

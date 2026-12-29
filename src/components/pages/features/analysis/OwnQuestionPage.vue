@@ -10,12 +10,7 @@
 
         <pathways-missing />
         <template v-if="familyCount > 0">
-            <p
-                v-if="isLoading"
-                role="status"
-            >
-                Looking up the names…
-            </p>
+            <names-loading v-if="isLoading" />
             <template v-else>
                 <question-form
                     :families="families"
@@ -47,6 +42,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import AnswerCard from "@/components/analysis/study/question/AnswerCard.vue";
 import AskedQuestions from "@/components/analysis/study/question/AskedQuestions.vue";

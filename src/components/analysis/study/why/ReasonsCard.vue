@@ -9,7 +9,7 @@
                 v-if="hasSpecies"
                 key="kind"
                 v-model="kind"
-                :items="KINDS"
+                :items="MICROBE_KINDS"
                 :collapsed="compact"
                 aria-label="Colour of the bars"
             />
@@ -87,8 +87,11 @@
                             v-if="mainOf(reason)"
                             class="study-table__note"
                         >
-                            mostly <component :is="mainOf(reason)!.species ? 'em' : 'span'">{{
-                                shortName(nameOf(mainOf(reason)!.species ?? mainOf(reason)!.family)) }}</component>
+                            mostly
+                            <taxon-name
+                                :name="shortName(nameOf(mainOf(reason)!.species ?? mainOf(reason)!.family))"
+                                :is-species="mainOf(reason)!.species !== undefined"
+                            />
                         </span>
                     </td>
                     <template #details>
@@ -102,12 +105,7 @@
                 </details-row>
             </study-table>
         </div>
-        <p
-            v-if="found.length === 0"
-            class="reasons-card__none"
-        >
-            No pathway matches “{{ search }}”.
-        </p>
+        <card-message v-if="found.length === 0">No pathway matches “{{ search }}”.</card-message>
         <list-pager
             v-model="page"
             :total="found.length"
@@ -127,16 +125,20 @@ import * as d3 from "d3";
 import { computed, ref, useTemplateRef } from "vue";
 import BarMark from "@/components/analysis/study/BarMark.vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
 import ListPager from "@/components/analysis/study/ListPager.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import ReasonBars from "@/components/analysis/study/why/ReasonBars.vue";
 import ReasonDetails from "@/components/analysis/study/why/ReasonDetails.vue";
 import { isDrawn, LANES, widthScale } from "@/components/analysis/study/why/reasonLanes";
-import type { MicrobeKind, ShownReason } from "@/components/analysis/study/why/ShownReason";
+import { MICROBE_KINDS } from "@/components/analysis/study/who/ShownTaxon";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import { reasonsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
@@ -160,9 +162,6 @@ const props = defineProps<{
 
 const study = useStudyStore();
 
-const KINDS: { value: MicrobeKind, title: string }[] = [
-    { value: "species", title: "Species" }, { value: "family", title: "Families" }
-];
 const hasSpecies = computed(() => props.reasons.some(({ parts }) => parts.species.some(({ isSpecies }) => isSpecies)));
 const kind = ref<MicrobeKind>(hasSpecies.value ? "species" : "family");
 
@@ -205,10 +204,5 @@ const legend = computed(() => {
 
 .reasons-card__table tbody :is(th, td) {
     vertical-align: middle;
-}
-
-.reasons-card__none {
-    margin: 0 16px 16px !important;
-    font-size: 15px;
 }
 </style>
