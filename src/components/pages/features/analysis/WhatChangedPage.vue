@@ -28,12 +28,7 @@
             <template v-if="hasFunctions && samplesWithoutMicrobes.length === 0">What that does to all microbes together is in “All functions”.</template>
         </left-out-families>
         <template v-if="proteins.length > 0">
-            <p
-                v-if="isLoading"
-                role="status"
-            >
-                Looking up the names…
-            </p>
+            <names-loading v-if="isLoading" />
             <template v-else>
                 <family-balance :families="families" />
                 <changes-card
@@ -69,6 +64,7 @@ import FamilyBalance from "@/components/analysis/study/changed/FamilyBalance.vue
 import FunctionsCard from "@/components/analysis/study/changed/FunctionsCard.vue";
 import LeftOutFamilies from "@/components/analysis/study/changed/LeftOutFamilies.vue";
 import type { ShownChange, ShownMakers } from "@/components/analysis/study/changed/ShownChange";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";

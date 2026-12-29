@@ -15,10 +15,10 @@
                 >
                     <th scope="row">
                         <span class="step-makers__family">
-                            <span
+                            <color-mark
                                 v-if="color"
-                                class="step-makers__color"
-                                :style="{ background: color }"
+                                :color="color"
+                                small
                             />
                             {{ name }}
                         </span>
@@ -30,10 +30,10 @@
                                 v-for="one of species"
                                 :key="one.name"
                             >
-                                <span
+                                <color-mark
                                     v-if="one.color"
-                                    class="step-makers__color"
-                                    :style="{ background: one.color }"
+                                    :color="one.color"
+                                    small
                                 />
                                 <em>{{ one.name }}</em>
                             </span>
@@ -71,7 +71,8 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed } from "vue";
-import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import { familiesOf, isVisible } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
@@ -197,13 +198,6 @@ const { page, shown } = usePage(rows, () => ROWS);
     display: inline-flex;
     align-items: baseline;
     gap: 6px;
-}
-
-.step-makers__color {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
 }
 
 /* On a small screen, the part of the family itself is below its name. */

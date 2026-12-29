@@ -1,7 +1,5 @@
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import type { PathwayReason, Reason } from "@/logic/processors/study/PathwayReasons";
-
-/** What the colours of the bars stand for. */
-export type MicrobeKind = "species" | "family";
 
 /** What one microbe, or a group of them, adds to a change. */
 export interface ReasonPart extends Record<Reason, number> {
