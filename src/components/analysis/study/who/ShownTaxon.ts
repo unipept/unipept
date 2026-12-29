@@ -3,6 +3,7 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
 import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { plural } from "@/logic/utils/Formatting";
 
 /** The names of the ranks. */
 export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
@@ -47,5 +48,9 @@ export interface ShownSpecies extends ShownTaxon {
 export interface ShownFamily extends ShownTaxon {
     kind: "family";
 }
+
+/** How many taxa of a rank were tested together, for example "4 species". */
+export const testsText = (rank: TaxonRank, taxa: ShownTaxon[]): string =>
+    plural(taxa.filter(({ change }) => change).length, RANK_NAMES[rank].one, RANK_NAMES[rank].many);
 
 export const isSpecies = (taxon: ShownTaxon): taxon is ShownSpecies => taxon.kind === "species";

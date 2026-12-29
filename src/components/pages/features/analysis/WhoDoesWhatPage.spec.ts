@@ -9,6 +9,7 @@ import { chooseIn, facts, openedDetails, type Page, toggleDetails } from "../../
 import {
     BACTEROIDACEAE, click, EUBACTERIALES, fakeNames, HALLII, LACHNO, openReport, peptides, PRAUSNITZII, shareRows, studyOf, text
 } from "../../../../../tests/unit/studyReport";
+import useOntologyStore from "@/store/OntologyStore";
 import WhoDoesWhatPage from "./WhoDoesWhatPage.vue";
 
 vi.mock("lru-cache-idb", () => import("../../../../../tests/unit/lruCacheIdbMock"));
@@ -115,6 +116,22 @@ describe("WhoDoesWhatPage", () => {
         await toggleDetails(page, "Eubacteriales");
         expect(text(details(page))).toContain("Which families are in it?");
         expect(text(details(page))).toContain("Corrected for 1 order");
+    });
+
+    it("waits for the names of a rank, and can search when one rank has many microbes", async () => {
+        const own = study();
+        const genera = new Map([1, 2, 3, 4, 5, 6, 7].map(id => [id, own.microbes]));
+        const page = await openReport(WhoDoesWhatPage, { ...own, otherRanks: { ...noOtherRanks(), genus: genera } });
+        expect(page.find("[aria-label='Find a pathway or species']").exists()).toBe(true);
+        let answer = () => {};
+        vi.mocked(useOntologyStore().updateNcbiOntology).mockReturnValueOnce(new Promise(resolve => answer = resolve));
+
+        await chooseIn(page, "Rank", "Genus");
+        await vi.waitFor(() => expect(page.find("[aria-label='Looking up the names']").exists()).toBe(true));
+        expect(page.find("table").exists()).toBe(false);
+        answer();
+        await vi.waitFor(() => expect(page.find("table").exists()).toBe(true));
+        expect(page.find("[aria-label='Looking up the names']").exists()).toBe(false);
     });
 
     it("tells more about the pathway or the microbe that the user chooses", async () => {

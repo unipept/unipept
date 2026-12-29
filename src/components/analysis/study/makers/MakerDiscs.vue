@@ -31,8 +31,8 @@ import type { RowPart } from "@/components/analysis/study/makers/ShownPathway";
 import useStudyStore from "@/store/StudyStore";
 
 /**
- * How much of a pathway one species or family makes: the area of the ring is the share in the first group, and the area
- * of the disc the share in the second. Only a clear change has a colour, and the rest is lighter, as it has no test.
+ * How much of a pathway one microbe makes: the area of the ring is the share in the first group, and the area of the
+ * disc the share in the second. Only a clear change has a colour, and the rest is lighter, as it has no test.
  */
 const props = defineProps<RowPart>();
 

@@ -73,7 +73,7 @@ export interface Study {
     otherRanks: Record<OtherRank, Map<NcbiId, Float64Array>>;
     /** The same, with the animals and plants. */
     otherRanksOfAll: RankAmounts;
-    /** The genus, order, class and phylum of every species. */
+    /** The higher taxa of every species. */
     higherTaxa: Map<NcbiId, HigherTaxa>;
     /** For every species the number of peptides that match no other species. */
     ownPeptides: Map<NcbiId, number>;
