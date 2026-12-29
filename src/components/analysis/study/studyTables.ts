@@ -3,6 +3,7 @@ import type { ComparedGroups } from "@/components/analysis/study/sampleNames";
 import type { ShownFamilyChanges } from "@/components/analysis/study/changed/ShownChange";
 import type { ShownFunction } from "@/components/analysis/study/changed/ShownFunction";
 import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import { familiesOf, stepsInOrder } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
@@ -111,27 +112,19 @@ export const makersTable = (pathways: ShownPathway[], nameOf: (id: NcbiId) => st
 
 export const stepsTable = (steps: ShownEnzyme[], nameOf: (enzyme: string) => string, names: ComparedGroups): Table => [
     ["EC number", "Name", "Peptides", ...shareTitles(names, "all microbes"), ...changeTitles("sample", `p-value of more than ${TESTED_TIMES} times`), ...sampleNames(names)],
-    ...steps.map(({ number, peptides, averages, change, first, second }) => [
+    ...stepsInOrder(steps).map(({ number, peptides, averages, change, first, second }) => [
         number, nameOf(number), `${peptides}`, ...averages.map(numberCell), ...changeCells(change),
         ...[...first, ...second].map(numberCell)
     ])
 ];
 
 /** Who makes one enzyme: the families, also as a part of their own protein, and then the species. */
-export function stepMakersTable(
-    { families, species, inFamilies }: ShownEnzyme, nameOf: (id: NcbiId) => string, names: ComparedGroups
-): Table {
-    const own = new Map(inFamilies.map(result => [result.family, result]));
-    return [
-        ["Name", "Rank", ...shareTitles(names, "all microbes"), ...shareTitles(names, "the family itself"), ...changeTitles("peptide")],
-        ...families.map(({ microbe, averages }) => {
-            const result = own.get(microbe);
-            return [
-                nameOf(microbe), "family", ...averages.map(numberCell), ...result?.averages.map(numberCell) ?? ["", ""],
-                ...changeCells(result)
-            ];
-        }),
-        ...species.map(({ microbe, averages }) =>
-            [nameOf(microbe), "species", ...averages.map(numberCell), "", "", ...changeCells()])
-    ];
-}
+export const stepMakersTable = (enzyme: ShownEnzyme, nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
+    ["Name", "Rank", ...shareTitles(names, "all microbes"), ...shareTitles(names, "the family itself"), ...changeTitles("peptide")],
+    ...familiesOf(enzyme).map(({ made: { microbe, averages }, own }) => [
+        nameOf(microbe), "family", ...averages.map(numberCell), ...own?.averages.map(numberCell) ?? ["", ""],
+        ...changeCells(own)
+    ]),
+    ...enzyme.species.map(({ microbe, averages }) =>
+        [nameOf(microbe), "species", ...averages.map(numberCell), "", "", ...changeCells()])
+];

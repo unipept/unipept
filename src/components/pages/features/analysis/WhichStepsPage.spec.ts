@@ -51,6 +51,8 @@ const stepAnswer = (page: Page) => text(chosen(page).get(".step-card__answer"));
 /** The families of the chosen step with their species: the name, the part of all microbes and the part of the family. */
 const makers = (page: Page) => chosen(page).findAll(".step-makers tbody tr").map(row => row.findAll("th, td").map(text));
 const footer = (page: Page) => text(page.get(".report-card__footer"));
+const chooseStep = (page: Page, number: string) =>
+    page.findAll(".step-button").find(step => step.text().startsWith(number))!.trigger("click");
 const choosePathway = async (page: Page, name: string) => {
     await page.get("[aria-haspopup=listbox]").trigger("click");
     await page.findAll("[role=option]").find(option => option.text() === name)!.trigger("click");
@@ -122,13 +124,15 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, study());
         const pressed = () => page.findAll(".step-button[aria-pressed=true]").map(step => step.text().slice(0, 7));
 
-        expect(step(page)).toMatch(/\b9\.9\.9\.2$/);
-        expect(pressed()).toEqual(["9.9.9.2"]);
+        // The other one is larger, but it changes less, because a family makes less of it
+        expect(step(page)).toMatch(/\b9\.9\.9\.1$/);
+        expect(pressed()).toEqual(["9.9.9.1"]);
+        await chooseStep(page, "9.9.9.2");
         expect(text(chosen(page))).toContain("Syrup ↔ Caramel");
         expect(text(chosen(page))).toMatch(/of the protein of all microbes: .* times more\. .*Measured with 11 peptides\. We test whether it changes more than 1\.2 times\. .* Here it is [<\d]/);
         expect(text(chosen(page))).not.toContain("The picture shows this enzyme once");
 
-        await page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.3"))!.trigger("click");
+        await chooseStep(page, "9.9.9.3");
         expect(pressed()).toEqual(["9.9.9.3"]);
         expect(step(page)).toBe("9.9.9.3");
         expect(chosen(page).findAll(".step-card__conversion").map(text)).toEqual(["Paste → Starch", "Water → Toffee"]);
@@ -160,6 +164,7 @@ describe("WhichStepsPage", () => {
     it("shows for every family how much it makes, and whether it makes more or less of it itself", async () => {
         const page = await openReport(WhichStepsPage, study());
 
+        await chooseStep(page, "9.9.9.2");
         expect(makers(page)).toEqual([
             ["OscillospiraceaeF. prausnitzii", expect.stringMatching(/^[\d.]+% → [\d.]+%$/),
                 expect.stringMatching(/^[\d.]+% → [\d.]+% ?.* times more, clear$/)],
@@ -187,7 +192,7 @@ describe("WhichStepsPage", () => {
         const page = await openReport(WhichStepsPage, study());
         await chosen(page).get("[aria-haspopup=listbox]").trigger("click");
         expect(page.findAll(".ui-menu__heading, [role=option]").map(text)).toEqual([
-            "Clearly changed", "caramel maker, 9.9.9.2", "syrup maker, 9.9.9.1", "No clear change", "9.9.9.3"
+            "Clearly changed", "syrup maker, 9.9.9.1", "caramel maker, 9.9.9.2", "No clear change", "9.9.9.3"
         ]);
 
         await page.findAll("[role=option]").at(-1)!.trigger("click");

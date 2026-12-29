@@ -6,6 +6,7 @@ import { ERROR_RATE, isLargeChange } from "@/logic/processors/comparison/GroupCo
 import type { EnzymeAmount } from "@/logic/processors/pathway/StepChoice";
 import { isOpposite } from "@/logic/processors/study/ChangeWords";
 import type { EnzymeShare } from "@/logic/processors/study/EnzymeShares";
+import { changesFirst } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 
 export type Direction = "more" | "less";
@@ -44,6 +45,20 @@ export function shownEnzyme(enzyme: EnzymeShare): ShownEnzyme {
         more: familiesOf("more"),
         less: familiesOf("less")
     };
+}
+
+/** The steps in the order of every list with changes. A change within a family comes after those of all microbes. */
+export const stepsInOrder = (steps: ShownEnzyme[]): ShownEnzyme[] => changesFirst(d3.sort(steps, ({ amount }) => -amount));
+
+/**
+ * The families that make an enzyme, with the part of their own protein when it is known. Those that make clearly more or
+ * less of it themselves come first.
+ */
+export function familiesOf({ families, inFamilies }: Pick<ShownEnzyme, "families" | "inFamilies">) {
+    const own = new Map(inFamilies.map(result => [result.family, result]));
+    const largestFirst = d3.sort(families, ({ averages }) => -Math.max(...averages))
+        .map(made => ({ made, own: own.get(made.microbe) }));
+    return changesFirst(largestFirst.map(row => ({ ...row, averages: row.own?.averages ?? row.made.averages, change: row.own })));
 }
 
 /**

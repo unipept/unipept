@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EnzymeShare } from "@/logic/processors/study/EnzymeShares";
-import { shownEnzyme, stepAnswer } from "./ShownEnzyme";
+import type { ShownEnzyme } from "./ShownEnzyme";
+import { familiesOf, shownEnzyme, stepAnswer, stepsInOrder } from "./ShownEnzyme";
 
 const result = (change: number, correctedPValue: number) => ({
     change, share: 0.1, pValue: correctedPValue / 2, correctedPValue, isClear: correctedPValue <= 0.05 && Math.abs(change) >= 0.6
@@ -19,6 +20,35 @@ describe("shownEnzyme", () => {
     it("does not say where an enzyme seems to go when the averages go the other way", () => {
         expect(withAverages(UNSURE, 0.2, 0.1).seems).toBe("less");
         expect(withAverages(UNSURE, 0.1, 0.2).seems).toBeUndefined();
+    });
+});
+
+describe("stepsInOrder", () => {
+    it("starts with the largest clear change of all microbes, then within a family, and then the largest step", () => {
+        const step = (number: string, averages: [number, number], ...changes: Parameters<typeof enzyme>) =>
+            ({ ...enzyme(...changes), number, averages, amount: Math.max(...averages) });
+
+        expect(stepsInOrder([
+            step("small", [0.1, 0.1], SAME), step("large", [0.6, 0.6], SAME), step("family", [0.2, 0.2], SAME, MORE),
+            step("clear", [0.3, 0.4], MORE), step("largest change", [0.1, 0.3], MORE)
+        ]).map(({ number }) => number)).toEqual(["largest change", "clear", "large", "family", "small"]);
+    });
+});
+
+describe("familiesOf", () => {
+    it("starts with the families that change clearly themselves, and then the largest ones", () => {
+        const made = (microbe: number, share: number) => ({ microbe, averages: [share, share] as [number, number] });
+        const own = (family: number, change: typeof MORE, ...averages: [number, number]) =>
+            ({ ...change, family, averages }) as unknown as ShownEnzyme["inFamilies"][number];
+
+        const rows = familiesOf({
+            families: [made(1, 0.1), made(2, 0.5), made(3, 0.2), made(4, 0.3)],
+            inFamilies: [own(1, MORE, 0.1, 0.4), own(3, MORE, 0.1, 0.8), own(4, UNSURE, 0.9, 0.1)]
+        });
+
+        expect(rows.map(({ made: { microbe }, own }) => [microbe, own?.averages])).toEqual([
+            [3, [0.1, 0.8]], [1, [0.1, 0.4]], [2, undefined], [4, [0.9, 0.1]]
+        ]);
     });
 });
 

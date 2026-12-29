@@ -117,7 +117,7 @@ const colorsOf = computed(() => ({ species: taxonColors(species.value), family: 
 
 /** The number of an enzyme. */
 const choice = ref<string>();
-/** The step that the user chose, or else the largest one that changes clearly. */
+/** The step that the user chose, or else the first one that changes clearly. */
 const chosen = computed(() => seen.value.find(({ number }) => number === choice.value)
     ?? seen.value.find(({ isClear }) => isClear)
     ?? seen.value[0]);
