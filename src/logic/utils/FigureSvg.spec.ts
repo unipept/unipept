@@ -122,17 +122,17 @@ describe("figureSvg", () => {
         layOut();
         const figure = figureOf(`<div class="wide" data-box="0 0 10 10"></div>`);
         const wide = figure.querySelector(".wide")!;
-        wide.scrollLeft = 40;
-        let scrolled: number | undefined;
+        wide.scrollTo(40, 30);
+        let scrolled: number[] | undefined;
         vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(() => {
-            scrolled = wide.scrollLeft;
+            scrolled = [wide.scrollLeft, wide.scrollTop];
             throw new Error("No layout");
         });
 
         expect(() => figureSvg(figure)).toThrow("No layout");
 
-        expect(scrolled).toBe(0);
-        expect(wide.scrollLeft).toBe(40);
+        expect(scrolled).toEqual([0, 0]);
+        expect([wide.scrollLeft, wide.scrollTop]).toEqual([40, 30]);
         expect(figure.className).toBe("");
     });
 });
