@@ -29,7 +29,7 @@
                             :more="change.change > 0"
                         />
                         <taxon-name
-                            :name="name"
+                            :text="name"
                             :is-species="isSpecies"
                         />
                     </span>

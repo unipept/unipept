@@ -163,6 +163,20 @@ describe("WhatChangedPage", () => {
             .toMatch(/^Not compared: Family 7 .*, Family 3 \(more than 10 times less\) and 2 other families\. /);
     });
 
+    it("finds a family, and says so when there is none with that name", async () => {
+        const page = await openReport(studyOf(...[1, 2, 3, 4, 5, 6, 7].flatMap(id => [
+            peptides(60, id, [], [100, 101, 99, 100, 99, 101]), peptides(5, id, [], [200, 210, 190, 20, 21, 19], `EC:9.9.8.${id}`)
+        ])));
+        const names = () => page.findAll(".family-balance tbody th").map(text);
+        expect(names()).toHaveLength(6);
+
+        await type(page, "Find a family", "family 7");
+        expect(names()).toEqual(["Family 7"]);
+        await type(page, "Find a family", "nothing");
+        expect(names()).toEqual([]);
+        expect(card(page, "per-family").get(".card-message").text()).toBe("No family matches “nothing”.");
+    });
+
     it("answers how many proteins change, and shows each on one line", async () => {
         const page = await openReport(studyOf(down(), up()));
 

@@ -47,9 +47,9 @@
             />
         </template>
 
-        <names-loading
+        <loading-bar
             v-if="isLoading"
-            bar
+            label="Looking up the names"
         />
         <template v-else>
             <div ref="figure">
@@ -105,7 +105,7 @@
                             <span>
                                 <taxon-name
                                     class="study-table__name"
-                                    :name="taxon.name"
+                                    :text="taxon.name"
                                     :is-species="isSpecies(taxon)"
                                 />
                                 <span
@@ -182,7 +182,7 @@ import ColorMark from "@/components/analysis/study/ColorMark.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import ListPager from "@/components/analysis/study/ListPager.vue";
-import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
+import LoadingBar from "@/components/analysis/study/LoadingBar.vue";
 import RankSelect from "@/components/analysis/study/RankSelect.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
