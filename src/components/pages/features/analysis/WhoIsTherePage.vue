@@ -77,7 +77,7 @@ import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import AllOrganismsCard from "@/components/analysis/study/who/AllOrganismsCard.vue";
 import AnimalsAndPlantsCard from "@/components/analysis/study/who/AnimalsAndPlantsCard.vue";
-import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import NamedPartsCard from "@/components/analysis/study/who/NamedPartsCard.vue";
 import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
@@ -90,6 +90,7 @@ import { gainText, shareText, shortName, TOO_SMALL_TEXT } from "@/logic/processo
 import { TREE_RANKS } from "@/logic/processors/study/OrganismTree";
 import { restOf } from "@/logic/processors/study/StudyParts";
 import type { SampleShares } from "@/logic/processors/study/StudyParts";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import { formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -123,13 +124,7 @@ const facts = computed((): StudyFact[] => !areNamesKnown.value ? [] : [
     ...unknownSpecies.value ? [{ title: "Species not known", value: sharesOf(unknownSpecies.value) }] : []
 ]);
 
-const chosenRank = ref<TaxonRank>();
-/** The species, or the families when no species is known, until the user chooses. */
-const rank = computed({
-    get: () => chosenRank.value ?? (species.value.length > 0 ? "species" : "family"),
-    set: value => chosenRank.value = value
-});
-const ofRank = useTaxaOfRank(() => rank.value, taxa);
+const { rank, ...ofRank } = useTaxaOfRank(taxa);
 
 /** What the user looks for in the table. */
 const search = ref("");
