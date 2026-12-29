@@ -89,7 +89,7 @@
                         >
                             mostly
                             <taxon-name
-                                :name="shortName(nameOf(mainOf(reason)!.species ?? mainOf(reason)!.family))"
+                                :text="shortName(nameOf(mainOf(reason)!.species ?? mainOf(reason)!.family))"
                                 :is-species="mainOf(reason)!.species !== undefined"
                             />
                         </span>

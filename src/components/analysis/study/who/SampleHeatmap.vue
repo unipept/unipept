@@ -18,7 +18,7 @@
             >
                 <taxon-name
                     :title="name"
-                    :name="name"
+                    :text="name"
                     :is-species="isSpecies"
                 />
             </div>

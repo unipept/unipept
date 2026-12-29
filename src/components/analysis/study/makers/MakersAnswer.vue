@@ -4,7 +4,7 @@
         :key="share"
     >
         <taxon-name
-            :name="name"
+            :text="name"
             :is-species="isSpecies"
         />
         {{ verb }} {{ share }}.{{ " " }}

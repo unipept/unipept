@@ -73,11 +73,9 @@
                 </p>
             </ui-callout>
         </div>
-        <v-progress-linear
+        <loading-bar
             v-else-if="!graph"
-            indeterminate
-            color="primary"
-            aria-label="Loading the steps"
+            label="Loading the steps"
         />
         <div
             v-else
@@ -108,12 +106,12 @@
                             />
                         </template>
                         <template v-else>
-                            <span class="steps-card__seen steps-card__seen--more" />
-                            <span class="steps-card__seen steps-card__seen--less" />
+                            <color-mark class="steps-card__seen steps-card__seen--more" />
+                            <color-mark class="steps-card__seen steps-card__seen--less" />
                         </template>
                         seems to change, but can be chance
                     </li>
-                    <li v-if="view === 'map'"><span class="steps-card__seen" /> no change to show</li>
+                    <li v-if="view === 'map'"><color-mark class="steps-card__seen" /> no change to show</li>
                 </legend-group>
                 <legend-group
                     v-if="view === 'drawing'"
@@ -190,7 +188,9 @@ import { computed, ref, useTemplateRef, watch } from "vue";
 import BarMark from "@/components/analysis/study/BarMark.vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
+import LoadingBar from "@/components/analysis/study/LoadingBar.vue";
 import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import KeggMap from "@/components/analysis/study/steps/KeggMap.vue";
@@ -329,9 +329,6 @@ const missingText = computed(() => {
 }
 
 .steps-card__seen {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
     background: var(--ui-border-strong);
     opacity: 0.5;
 }

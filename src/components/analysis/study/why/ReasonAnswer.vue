@@ -3,7 +3,7 @@
         <taxon-name
             v-for="({ text, isSpecies }, i) of sentence"
             :key="i"
-            :name="text"
+            :text="text"
             :is-species="isSpecies"
         />.
     </span>
