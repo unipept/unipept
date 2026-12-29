@@ -119,8 +119,9 @@ const redraw = () => {
     }
 
     visualizationObject.value = createSunburst(isFullscreen.value);
-    visualizationObject.value?.reroot(savedFilterId, false);
+    // A new sunburst starts at the root. The labels can depend on the slice that the user zoomed in to
     filterId.value = savedFilterId;
+    visualizationObject.value?.reroot(savedFilterId, false);
 };
 
 const reset = () => {

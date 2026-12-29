@@ -36,9 +36,8 @@ export interface StudyParts {
 export interface Unrecognised {
     /** The peptides without a match, as a share of all measured peptides. */
     match: SampleShares;
-    /** The microbes of which the species or the family is not known, as a share of all microbes. */
+    /** The microbes of which the species is not known, as a share of all microbes. */
     species: SampleShares;
-    family: SampleShares;
     /** The families with peptides that belong to none of its known species, as a share of all microbes, the largest first. */
     families: TaxonPart[];
 }
@@ -110,7 +109,6 @@ export function studyParts(study: Study, first: number[], second: number[]): Stu
         unrecognised: {
             match: shareWithout([study.totals], study.measured),
             species: shareWithout(microbesOf(study.species), study.microbes),
-            family: shareWithout(microbesOf(study.families), study.microbes),
             families: partsOf(d3.rollup(
                 study.peptides.filter(({ species, family }) => species.length === 0 && family !== 0),
                 peptides => addUp(study.totals.length, peptides.map(({ amounts }) => amounts)),
@@ -147,12 +145,13 @@ export const NAMED_PARTS = ["species", "family", "higher", "animalsAndPlants", "
  */
 export function namedParts({ unrecognised, microbes }: Pick<StudyParts, "unrecognised" | "microbes">) {
     const partsOf = (group: "first" | "second") => microbes[group].map((ofMicrobes, i) => {
-        const [match, species, family] = [unrecognised.match, unrecognised.species, unrecognised.family].map(part => part[group][i]);
+        const [match, unknown] = [unrecognised.match, unrecognised.species].map(part => part[group][i]);
+        const inFamily = d3.sum(unrecognised.families, part => part[group][i]);
         const matched = 1 - match;
         return {
-            species: matched * ofMicrobes * (1 - species),
-            family: matched * ofMicrobes * (species - family),
-            higher: matched * ofMicrobes * family,
+            species: matched * ofMicrobes * (1 - unknown),
+            family: matched * ofMicrobes * inFamily,
+            higher: matched * ofMicrobes * Math.max(0, unknown - inFamily),
             animalsAndPlants: matched * (1 - ofMicrobes),
             none: match
         };
