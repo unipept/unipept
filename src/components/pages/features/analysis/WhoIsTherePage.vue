@@ -55,11 +55,7 @@
                 :lineage-of="lineageOf"
                 :is-loading="ofRank.isLoading.value"
             />
-            <unrecognised-card
-                :unrecognised="study.parts!.unrecognised"
-                :has-microbes="species.length + families.length > 0"
-                :name-of="taxa.nameOf"
-            />
+            <named-parts-card :name-of="taxa.nameOf" />
             <animals-and-plants-card
                 v-if="animalsAndPlants.length > 0"
                 :animals-and-plants="animalsAndPlants"
@@ -82,8 +78,8 @@ import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import AllOrganismsCard from "@/components/analysis/study/who/AllOrganismsCard.vue";
 import AnimalsAndPlantsCard from "@/components/analysis/study/who/AnimalsAndPlantsCard.vue";
 import type { ShownTaxon, TaxonRank } from "@/components/analysis/study/who/ShownTaxon";
+import NamedPartsCard from "@/components/analysis/study/who/NamedPartsCard.vue";
 import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
-import UnrecognisedCard from "@/components/analysis/study/who/UnrecognisedCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useOrganismTree from "@/composables/study/useOrganismTree";
 import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";

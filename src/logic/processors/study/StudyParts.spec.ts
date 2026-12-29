@@ -1,7 +1,8 @@
+import * as d3 from "d3";
 import { describe, expect, it } from "vitest";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Study } from "./StudyAnalysis";
-import { largestClearChanges, restOf, studyParts } from "./StudyParts";
+import { changesFirst, largestClearChanges, NAMED_PARTS, namedParts, restOf, studyParts } from "./StudyParts";
 import { noOtherRanks } from "../../../../tests/unit/noOtherRanks";
 
 const row = (...amounts: number[]) => new Float64Array(amounts);
@@ -106,5 +107,24 @@ describe("largestClearChanges", () => {
 
     it("leaves out changes that are not clear or not tested", () => {
         expect(largestClearChanges([taxon(1, 0.1, 0.9, false), taxon(2, 0.9, 0.1)])).toEqual({});
+    });
+
+    it("divides all measured peptides by how well we know them", () => {
+        const { first, second } = namedParts(studyParts(study, [0, 1], [2]));
+
+        // Half of the peptides has no match, and 60% of the other half is of microbes: 2/3, 1/6 and 1/6 of these
+        expect(NAMED_PARTS.map(part => first[0][part])).toEqual([0.2, 0.05, 0.05, 0.2, 0.5].map(share => expect.closeTo(share, 10)));
+        [...first, ...second].forEach(sample => expect(d3.sum(NAMED_PARTS, part => sample[part])).toBeCloseTo(1, 10));
+    });
+});
+
+describe("changesFirst", () => {
+    it("starts with the clear changes, the largest one first, and keeps the order of the others", () => {
+        const row = (name: string, averages: [number, number], isClear?: boolean) =>
+            ({ name, averages, change: isClear === undefined ? undefined : { isClear } });
+        const rows = [
+            row("large", [0.4, 0.1], false), row("untested", [0.3, 0.3]), row("less", [0.2, 0.05], true), row("more", [0.01, 0.2], true)
+        ];
+        expect(changesFirst(rows).map(({ name }) => name)).toEqual(["more", "less", "large", "untested"]);
     });
 });

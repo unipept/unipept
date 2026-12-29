@@ -120,9 +120,16 @@
     /* A clear change between two groups: more or less in the second group. */
     --ui-more: #cf7420;
     --ui-less: #5878a3;
-    /* The same where a border or a mark cannot show that a change is not clear. */
+    /* Lighter: a change that is not clear, or a clear one that is only in a part of something. */
     --ui-more-unsure: #e6b17c;
     --ui-less-unsure: #a9bcd8;
+    --ui-more-and-less: #c3a6bd;
+
+    /* How much of a sample has a name: from the species to a higher group, then the animals and plants. */
+    --ui-named-species: #1f5f5b;
+    --ui-named-family: #6fa39f;
+    --ui-named-higher: #b5d0cd;
+    --ui-named-animals: #d8c08f;
 
     /*
      * The kinds of functional annotation are categories: GO terms, EC numbers and InterPro entries take the data
