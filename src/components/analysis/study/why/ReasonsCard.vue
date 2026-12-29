@@ -2,7 +2,7 @@
     <report-card
         id="reasons"
         title="Reasons"
-        result="Two bars for each pathway that changes clearly. Compare them within one pathway"
+        result="The largest change first. Compare the two bars within one pathway"
     >
         <template #actions="{ compact }">
             <control-segments
