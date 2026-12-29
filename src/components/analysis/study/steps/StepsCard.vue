@@ -27,7 +27,7 @@
                 v-if="view === 'drawing' && species.length > 0"
                 key="kind"
                 v-model="kind"
-                :items="KINDS"
+                :items="MICROBE_KINDS"
                 :collapsed="compact"
                 aria-label="Colours in the picture"
             />
@@ -191,7 +191,7 @@ import BarMark from "@/components/analysis/study/BarMark.vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
 import LegendGroup from "@/components/analysis/study/LegendGroup.vue";
-import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import KeggMap from "@/components/analysis/study/steps/KeggMap.vue";
 import PathwayPicture from "@/components/analysis/study/steps/PathwayPicture.vue";
@@ -199,7 +199,8 @@ import StepBadge from "@/components/analysis/study/steps/StepBadge.vue";
 import { barsOf } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
-import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
+import { MICROBE_KINDS } from "@/components/analysis/study/who/ShownTaxon";
+import type { MicrobeKind, ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { stepsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
@@ -271,9 +272,6 @@ const choices = computed((): ControlSelectItem<string>[] => {
     ];
 });
 
-const KINDS: { value: MicrobeKind, title: string }[] = [
-    { value: "species", title: "Species" }, { value: "family", title: "Families" }
-];
 const colors = computed(() => props.colorsOf[kind.value]);
 
 type View = "drawing" | "map";

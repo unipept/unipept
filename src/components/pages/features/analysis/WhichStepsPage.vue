@@ -61,7 +61,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, type ComponentPublicInstance } from "vue";
-import type { MicrobeKind } from "@/components/analysis/study/makers/ShownPathway";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import StepCard from "@/components/analysis/study/steps/StepCard.vue";
 import StepsCard from "@/components/analysis/study/steps/StepsCard.vue";
