@@ -1,25 +1,33 @@
 import * as d3 from "d3";
+import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, shortName, verdictText } from "@/logic/processors/study/ChangeWords";
 import type { MainMaker, PathwayMaker, PathwayShare } from "@/logic/processors/study/PathwayMakers";
+import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 
 export type MicrobeKind = "species" | "family";
 
-/** A pathway with its names, and with the part that every species and family makes. */
+/** A pathway with its names, and with the part that every microbe makes, per rank. */
 export interface ShownPathway extends PathwayShare {
     name: string;
     /** The names of other pathways that are largely the same proteins. */
     otherNames: string[];
-    makers: Record<MicrobeKind, Map<NcbiId, PathwayMaker>>;
+    makers: Record<TaxonRank, Map<NcbiId, PathwayMaker>>;
 }
 
-/** A cell of a row: what a species or family makes of the pathway. */
+/** The microbes that make a part of a pathway, with what each of them makes. They keep their order. */
+export const makersOf = (makers: ShownPathway["makers"], taxa: ShownTaxon[]) => taxa.flatMap(({ id, name, kind }) => {
+    const maker = makers[kind].get(id);
+    return maker ? [{ id, name, kind, averages: maker.averages, change: maker.change }] : [];
+});
+
+/** A cell of a row: what a microbe makes of the pathway. */
 export interface RowPart {
     averages: [number, number];
     change?: { change: number, isClear: boolean };
     /** The share with the largest disc of the row. */
     largest: number;
-    /** The rest: all other species and what is unknown, together. */
+    /** The rest: all other microbes and what is unknown, together. */
     isRest?: boolean;
 }
 
@@ -31,18 +39,18 @@ export interface RowPart {
 export const partText = ({ averages, change, isRest }: Omit<RowPart, "largest">, canTest: boolean): string =>
     [averages.map(shareText).join(" → "), ...canTest && !isRest ? [verdictText(change)] : []].join(", ");
 
-/** The parts of a pathway that these species or families make, and what is left of it. */
+/** The parts of a pathway that these microbes make, and what is left of it. */
 function rowParts(
-    { averages, makers }: ShownPathway, kind: MicrobeKind, microbes: { id: NcbiId }[], isPage: boolean
+    { averages, makers }: ShownPathway, rank: TaxonRank, microbes: { id: NcbiId }[], isPage: boolean
 ): { parts: RowPart[], rest: RowPart } {
-    const own = microbes.map(({ id }) => makers[kind].get(id) ?? { averages: [0, 0] as [number, number], change: undefined });
+    const own = microbes.map(({ id }) => makers[rank].get(id) ?? { averages: [0, 0] as [number, number], change: undefined });
     const restOf = (group: 0 | 1) => {
         const rest = averages[group] - own.reduce((sum, part) => sum + part.averages[group], 0);
         // What is left can only come from rounding
         return rest < 1e-9 ? 0 : rest;
     };
     const rest: [number, number] = [restOf(0), restOf(1)];
-    const drawn = isPage ? [...makers[kind].values()].flatMap(part => part.averages) : [...rest, ...own.flatMap(part => part.averages)];
+    const drawn = isPage ? [...makers[rank].values()].flatMap(part => part.averages) : [...rest, ...own.flatMap(part => part.averages)];
     const largest = Math.max(...drawn);
     return {
         parts: own.map(part => ({ averages: part.averages, change: part.change, largest })),
@@ -57,11 +65,11 @@ const isLargeRest = ({ averages }: ShownPathway, { averages: rest }: RowPart) =>
 /**
  * The cells of all rows, with the rest at the end of each when it is large in one of them.
  *
- * @param isPage whether these are some of many species or families. The discs then have the same scale on all pages, and
+ * @param isPage whether these are some of many microbes. The discs then have the same scale on all pages, and
  *     the rest is too large to draw.
  */
-export function makerRows(pathways: ShownPathway[], kind: MicrobeKind, microbes: { id: NcbiId }[], isPage = false) {
-    const rows = pathways.map(pathway => ({ pathway, ...rowParts(pathway, kind, microbes, isPage) }));
+export function makerRows(pathways: ShownPathway[], rank: TaxonRank, microbes: { id: NcbiId }[], isPage = false) {
+    const rows = pathways.map(pathway => ({ pathway, ...rowParts(pathway, rank, microbes, isPage) }));
     const hasRest = rows.some(({ pathway, rest }) => isLargeRest(pathway, rest));
     return {
         hasRest,
@@ -70,12 +78,12 @@ export function makerRows(pathways: ShownPathway[], kind: MicrobeKind, microbes:
 }
 
 /**
- * The species or families that make a part of these pathways, the one that makes most of them first. Every pathway counts
+ * The microbes that make a part of these pathways, the one that makes most of them first. Every pathway counts
  * as much, so a large one does not decide the order.
  */
-export function mainMakers<T extends { id: NcbiId }>(pathways: ShownPathway[], kind: MicrobeKind, microbes: T[]): T[] {
+export function mainMakers<T extends { id: NcbiId }>(pathways: ShownPathway[], rank: TaxonRank, microbes: T[]): T[] {
     const partOf = ({ id }: T) => d3.sum(pathways, ({ averages, makers }) =>
-        Math.max(0, ...makers[kind].get(id)?.averages ?? []) / Math.max(...averages));
+        Math.max(0, ...makers[rank].get(id)?.averages ?? []) / Math.max(...averages));
     return d3.sort(microbes.map(microbe => ({ microbe, part: partOf(microbe) })).filter(({ part }) => part > 0),
         ({ part }) => -part).map(({ microbe }) => microbe);
 }

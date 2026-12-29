@@ -10,7 +10,7 @@ export const noOtherRanks = (): RankAmounts =>
 /** A study in which nothing is found. */
 export const emptyStudy = (samples = 0): Study => ({
     peptides: [], nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(),
-    otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(), animalsAndPlants: new Set(),
+    otherRanksOfAll: noOtherRanks(), higherTaxa: new Map(), ownPeptides: new Map(), animalsAndPlants: new Set(),
     totals: new Float64Array(samples), measured: new Float64Array(samples), microbes: new Float64Array(samples)
 });
 /** Its changes. */

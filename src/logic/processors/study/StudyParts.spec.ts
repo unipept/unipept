@@ -20,7 +20,7 @@ const study: Study = {
     families: new Map([[815, row(20, 20, 0, 0)], [216572, row(30, 60, 100, 0)], [9604, row(50, 20, 0, 100)]]),
     otherRanks: { ...noOtherRanks(), genus: new Map([[816, row(20, 20, 0, 0)], [216851, row(30, 60, 100, 0)]]) },
     otherRanksOfAll: { ...noOtherRanks(), genus: new Map([[9605, row(50, 20, 0, 100)], [216851, row(30, 60, 100, 0)]]) },
-    ownPeptides: new Map(),
+    higherTaxa: new Map(), ownPeptides: new Map(),
     animalsAndPlants: new Set([9606, 9604]),
     totals: row(100, 100, 100, 100),
     measured: row(200, 100, 125, 100),

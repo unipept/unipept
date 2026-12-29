@@ -19,7 +19,7 @@ const enzymesOf = (all: StudyPeptide[]) => {
     const totals = all[0].amounts.map((_, i) => all.reduce((sum, { amounts }) => sum + amounts[i], 0));
     return new Map(compareStudy({
         study: {
-            peptides: all, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(),
+            peptides: all, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), higherTaxa: new Map(), ownPeptides: new Map(),
             animalsAndPlants: new Set([HOST]), totals, measured: totals, microbes: totals
         },
         first: [0, 1, 2], second: [3, 4, 5]
