@@ -9,7 +9,10 @@
                     scope="col"
                     :title="name"
                 >
-                    <component :is="kind === 'species' ? 'em' : 'span'">{{ shortName(name) }}</component>
+                    <taxon-name
+                        :name="shortName(name)"
+                        :is-species="kind === 'species'"
+                    />
                 </th>
                 <th
                     v-if="table.hasRest"
@@ -41,8 +44,9 @@
 import { computed } from "vue";
 import MakerDiscs from "@/components/analysis/study/makers/MakerDiscs.vue";
 import { mainMakers, makerRows, partText, REST } from "@/components/analysis/study/makers/ShownPathway";
-import type { MicrobeKind, ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
-import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
+import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
+import type { MicrobeKind, ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import { shortName } from "@/logic/processors/study/ChangeWords";
 import useStudyStore from "@/store/StudyStore";
 

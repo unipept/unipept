@@ -217,7 +217,7 @@ describe("WhoDoesWhatPage", () => {
 
         await chooseIn(page, "Rank", "Species");
         expect(page.find("table").exists()).toBe(false);
-        expect(text(page.get(".makers-card__none"))).toContain("Choose a higher rank.");
+        expect(text(page.get(".card-message"))).toContain("Choose a higher rank.");
     });
 
     it("also names a family of which the species are not known", async () => {

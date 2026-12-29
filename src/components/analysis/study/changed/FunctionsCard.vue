@@ -37,13 +37,7 @@
             />
         </template>
 
-        <p
-            v-if="names.isLoading.value"
-            class="functions-card__message"
-            role="status"
-        >
-            Looking up the names…
-        </p>
+        <card-message v-if="names.isLoading.value"><names-loading /></card-message>
         <template v-else>
             <card-legend
                 v-if="shown.length > 0"
@@ -130,12 +124,7 @@
                     </template>
                 </details-row>
             </study-table>
-            <p
-                v-else
-                class="functions-card__message"
-            >
-                {{ emptyText }}
-            </p>
+            <card-message v-else>{{ emptyText }}</card-message>
             <list-pager
                 v-model="page"
                 :total="found.length"
@@ -149,6 +138,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
 import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
 import { DIRECTIONS } from "@/components/analysis/study/changed/directions";
 import type { Direction } from "@/components/analysis/study/changed/directions";
@@ -157,6 +147,7 @@ import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import ListPager from "@/components/analysis/study/ListPager.vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
@@ -278,10 +269,5 @@ const openedFamilies = computed(() => {
 
 .functions-card__table tbody .share-strip {
     margin-top: 2px;
-}
-
-.functions-card__message {
-    margin: 0 16px 16px !important;
-    font-size: 15px;
 }
 </style>

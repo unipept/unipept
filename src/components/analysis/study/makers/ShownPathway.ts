@@ -1,11 +1,10 @@
 import * as d3 from "d3";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shareText, shortName, verdictText } from "@/logic/processors/study/ChangeWords";
 import type { MainMaker, PathwayMaker, PathwayShare } from "@/logic/processors/study/PathwayMakers";
 import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
-
-export type MicrobeKind = "species" | "family";
 
 /** A pathway with its names, and with the part that every microbe makes, per rank. */
 export interface ShownPathway extends PathwayShare {

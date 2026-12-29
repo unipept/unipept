@@ -93,7 +93,7 @@ describe("MakersCard", () => {
     it("has no table, pages or downloads at a rank without microbes", async () => {
         const { page } = await mount({ taxa: [] });
 
-        expect(page.get(".makers-card__none").text()).toContain("Choose a higher rank.");
+        expect(page.get(".card-message").text()).toContain("Choose a higher rank.");
         expect(page.find("table").exists()).toBe(false);
         expect(page.find(".control-pager").exists()).toBe(false);
         expect(page.find("[aria-label^='Download']").exists()).toBe(false);
@@ -146,7 +146,7 @@ describe("MakersCard", () => {
 
         await type(page, "Find a pathway or species", "nothing");
         expect(page.find("table").exists()).toBe(false);
-        expect(page.get(".makers-card__none").text()).toBe("No pathway or species matches “nothing”.");
+        expect(page.get(".card-message").text()).toBe("No pathway or species matches “nothing”.");
         expect(page.find(".report-card__footer").exists()).toBe(false);
     });
 

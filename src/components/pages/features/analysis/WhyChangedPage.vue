@@ -29,12 +29,7 @@
             <router-link :to="{ name: 'mpaStudyChanged', hash: '#functions' }">All functions</router-link>.
         </p>
         <template v-if="reasons.length > 0">
-            <p
-                v-if="taxa.isLoading.value || functions.isLoading.value"
-                role="status"
-            >
-                Looking up the names…
-            </p>
+            <names-loading v-if="taxa.isLoading.value || functions.isLoading.value" />
             <reasons-card
                 v-else
                 :reasons="shown"
@@ -57,12 +52,14 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed } from "vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import PathwaysMissing from "@/components/analysis/study/PathwaysMissing.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import { COLORS, OTHER_COLOR, taxonColor, UNKNOWN_COLOR } from "@/components/analysis/study/taxonColors";
 import ReasonsCard from "@/components/analysis/study/why/ReasonsCard.vue";
-import type { MicrobeKind, ReasonPart, ShownReason } from "@/components/analysis/study/why/ShownReason";
+import type { MicrobeKind } from "@/components/analysis/study/who/ShownTaxon";
+import type { ReasonPart, ShownReason } from "@/components/analysis/study/why/ShownReason";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
