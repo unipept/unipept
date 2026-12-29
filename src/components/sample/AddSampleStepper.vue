@@ -7,9 +7,9 @@
             <h2>Create sample</h2>
             <h3>Step {{ currentStep }}. {{ currentStepTitle }}</h3>
         </v-card-title>
-        <v-card-text
-            style="padding-top: 0 !important; overflow-y: auto;"
-            class="flex-grow-1"
+        <faded-scroll
+            style="padding-top: 0 !important;"
+            class="v-card-text flex-grow-1"
         >
             <v-window v-model="currentStep">
                 <!-- Step 1: Select input data source type -->
@@ -243,7 +243,7 @@
                     </div>
                 </v-window-item>
             </v-window>
-        </v-card-text>
+        </faded-scroll>
     </v-card>
 </template>
 
@@ -251,6 +251,7 @@
 import {SampleTableItem} from "@/components/sample/SampleTable.vue";
 import {computed, Ref, ref} from "vue";
 import {DEFAULT_ANALYSIS_CONFIG} from "@/store/AnalysisConfig";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import AddSampleCard from "@/components/sample/AddSampleCard.vue";
 import FileUpload from "@/components/filesystem/FileUpload.vue";
 import ColumnFileImport from "@/components/sample/upload/ColumnFileImport.vue";

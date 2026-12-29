@@ -29,7 +29,7 @@
                 :class="['pair-table', { 'pair-table--compact': isCompact }]"
                 :min-width="nameWidth + (isCompact ? 18 : 54) * samples.length"
             >
-                <thead>
+                <thead class="ui-sticky-head">
                     <tr>
                         <td
                             class="ui-sticky-cell"

@@ -33,7 +33,7 @@
 
             <div
                 v-if="hasSearch"
-                class="control-select__search"
+                class="control-select__search ui-sticky-head"
             >
                 <control-text-field
                     v-model="search"

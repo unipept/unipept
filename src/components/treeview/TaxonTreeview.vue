@@ -14,7 +14,7 @@
             <slot name="append-search" />
         </div>
 
-        <div class="treeview-container">
+        <faded-scroll class="treeview-container">
             <div v-if="loading" class="d-flex flex-column align-center justify-center" style="height: 100%;">
                 <v-progress-circular indeterminate color="primary" size="36" />
                 <span class="text-caption text-medium-emphasis mt-3">Loading taxa...</span>
@@ -37,12 +37,13 @@
             <div v-else class="d-flex align-center justify-center" style="height: 100%;">
                 <span class="text-caption text-medium-emphasis">No taxa found for this pathway.</span>
             </div>
-        </div>
+        </faded-scroll>
     </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
+import FadedScroll from '@/components/shared/FadedScroll.vue';
 import Treeview from '@/components/visualization/treeview/Treeview.vue';
 import type { TreeviewItem } from '@/types/TreeviewItem';
 import useTreeFilter from '@/composables/useTreeFilter';
@@ -129,7 +130,6 @@ watch(() => props.taxonIds, async (newIds, oldIds) => {
 <style scoped>
 .treeview-container {
     height: 250px;
-    overflow-y: auto;
     padding: 4px 0;
 }
 </style>

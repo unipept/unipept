@@ -1,0 +1,94 @@
+// @vitest-environment happy-dom
+import type { DOMWrapper } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, nextTick, ref } from "vue";
+import mountComponent from "../../../tests/unit/mountComponent";
+import FadedScroll from "./FadedScroll.vue";
+
+/** The sizes and the place of the box: 200 by 100 pixels, with content of 500 by 400. */
+const sizes = { clientWidth: 200, clientHeight: 100, scrollWidth: 500, scrollHeight: 400 };
+
+const layOut = (own: Partial<typeof sizes> = {}) => {
+    for (const [name, size] of Object.entries({ ...sizes, ...own })) {
+        vi.spyOn(HTMLElement.prototype, name as "clientWidth", "get").mockReturnValue(size);
+    }
+};
+
+const fades = (page: DOMWrapper<Element>) => page.get(".faded-scroll").classes()
+    .flatMap(name => name.startsWith("ui-scroll-fade--") ? [name.slice(16)] : []).sort();
+
+const scrollTo = async (page: DOMWrapper<Element>, left: number, top: number) => {
+    const box = page.get(".faded-scroll");
+    Object.assign(box.element, { scrollLeft: left, scrollTop: top });
+    await box.trigger("scroll");
+};
+
+const mountWith = (content: () => unknown, props = {}) =>
+    mountComponent(defineComponent(() => () => h(FadedScroll, props, { default: content })));
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("FadedScroll", () => {
+    it.each([
+        { left: 0, top: 0, faded: ["bottom", "right"] },
+        { left: 100, top: 50, faded: ["bottom", "left", "right", "top"] },
+        { left: 300, top: 300, faded: ["left", "top"] },
+        // Rounding of a size
+        { left: 1, top: 299.5, faded: ["right", "top"] }
+    ])("fades the edges with more content past them at $left, $top", async ({ left, top, faded }) => {
+        layOut();
+        const { page } = await mountWith(() => "Text");
+
+        await scrollTo(page, left, top);
+
+        expect(fades(page)).toEqual(faded);
+    });
+
+    it("has no fades when everything fits, until the content grows", async () => {
+        layOut({ scrollWidth: 200, scrollHeight: 100 });
+        const text = ref("Text");
+        const { page } = await mountWith(() => text.value);
+        expect(fades(page)).toEqual([]);
+
+        layOut({ scrollWidth: 200 });
+        text.value = "More text";
+        await nextTick();
+
+        expect(fades(page)).toEqual(["bottom"]);
+    });
+
+    it("starts the fades next to a head and a first column that stay in view", async () => {
+        layOut();
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+            return this.matches(".ui-sticky-head") ? new DOMRect(10, 20, 500, 30)
+                : this.matches(".ui-sticky-cell") ? new DOMRect(10, 50, 80, 20)
+                    : new DOMRect(10, 20, 200, 100);
+        });
+        const { page } = await mountWith(() => [
+            h("div", { class: "ui-sticky-head", style: "position: sticky" }), h("div", { class: "ui-sticky-cell" })
+        ]);
+
+        const { style } = page.get<HTMLElement>(".faded-scroll").element;
+        expect(style.getPropertyValue("--ui-fade-head")).toBe("30px");
+        expect(style.getPropertyValue("--ui-fade-side")).toBe("80px");
+    });
+
+    it.each([
+        { content: "a text", part: () => h("p", "Text"), tabindex: "0" },
+        { content: "a link", part: () => h("a", { href: "#more" }, "More"), tabindex: undefined }
+    ])("takes the focus itself only without something else to focus: $content", async ({ part, tabindex }) => {
+        layOut();
+        const { page } = await mountWith(part, { tag: "aside" });
+        await nextTick();
+
+        expect(page.get("aside.faded-scroll").attributes("tabindex")).toBe(tabindex);
+    });
+
+    it("does not take the focus when everything fits", async () => {
+        layOut({ scrollWidth: 200, scrollHeight: 100 });
+        const { page } = await mountWith(() => "Text");
+        await nextTick();
+
+        expect(page.get(".faded-scroll").attributes("tabindex")).toBeUndefined();
+    });
+});

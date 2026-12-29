@@ -103,7 +103,6 @@
 .vp-doc table {
     display: block;
     max-width: 100%;
-    overflow-x: auto;
     border-collapse: collapse;
     font-size: 14px;
 }
@@ -183,7 +182,6 @@
 .vp-doc div[class*="language-"] pre {
     margin: 0;
     padding: 14px 18px 16px;
-    overflow-x: auto;
     background: transparent !important;
     color: var(--ui-code-text);
     font-family: var(--ui-font-mono);

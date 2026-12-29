@@ -135,7 +135,7 @@
                     </li>
                 </legend-group>
             </card-legend>
-            <div
+            <faded-scroll
                 ref="room"
                 class="steps-card__picture"
             >
@@ -156,7 +156,7 @@
                     :pathway="pathway.key.replace('KEGG:', '')"
                     :enzymes="enzymes"
                 />
-            </div>
+            </faded-scroll>
         </div>
 
         <template
@@ -202,6 +202,7 @@ import { OTHER_COLOR } from "@/components/analysis/study/taxonColors";
 import type { ShownFamily, ShownSpecies } from "@/components/analysis/study/who/ShownTaxon";
 import { stepsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
@@ -358,7 +359,6 @@ const missingText = computed(() => {
 
 /* A pathway with many substances in one step can be wider than the card. */
 .steps-card__picture {
-    overflow-x: auto;
     margin: 4px 12px 16px;
     /* Room for the marks on the corners, and for the line around the chosen step. */
     padding: 15px 10px 6px 4px;

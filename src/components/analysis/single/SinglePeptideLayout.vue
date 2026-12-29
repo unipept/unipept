@@ -16,23 +16,23 @@
                 </div>
                 <slot />
             </div>
-            <aside
+            <faded-scroll
                 v-if="hasToc"
-                ref="toc"
-                :class="['ui-layout__toc', 'ui-sticky-column', tocFade]"
+                tag="aside"
+                class="ui-layout__toc ui-sticky-column"
             >
                 <page-toc :headers="headers!" />
-            </aside>
+            </faded-scroll>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed } from "vue";
 import type { MarkdownHeader } from "virtual:docs-pages";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import PageToc from "@/components/shared/PageToc.vue";
 import PageTocMenu from "@/components/shared/PageTocMenu.vue";
-import useScrollFade from "@/composables/useScrollFade";
 
 /**
  * The layout of a single peptide page, with the width, padding and "On this page" of the docs pages: the top slot, such
@@ -43,8 +43,6 @@ const props = defineProps<{
     headers?: MarkdownHeader[];
 }>();
 
-const toc = useTemplateRef<HTMLElement>("toc");
-const { classes: tocFade } = useScrollFade(toc);
 
 const hasToc = computed(() => (props.headers?.length ?? 0) > 0);
 </script>

@@ -86,7 +86,7 @@
                     </div>
                 </header>
 
-                <div
+                <faded-scroll
                     ref="body"
                     class="spa-go-chart__body"
                 >
@@ -141,7 +141,7 @@
                             </span>
                         </li>
                     </ul>
-                </div>
+                </faded-scroll>
 
                 <footer
                     ref="foot"
@@ -163,6 +163,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { useEventListener, useResizeObserver } from "@vueuse/core";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import ControlDownloadMenu from "@/components/shared/controls/ControlDownloadMenu.vue";
 import type { DownloadChoice } from "@/composables/useDownloadMenu";
 import useQuickGo from "@/composables/communication/quick-go/useQuickGo";
@@ -212,7 +213,7 @@ const codes = computed(() => top.value.map(term => term.code));
 
 const dialog = useTemplateRef<HTMLElement>("dialog");
 const head = useTemplateRef<HTMLElement>("head");
-const body = useTemplateRef<HTMLElement>("body");
+const body = useTemplateRef<{ $el: HTMLElement }>("body");
 const foot = useTemplateRef<HTMLElement>("foot");
 const image = useTemplateRef<HTMLImageElement>("image");
 
@@ -233,7 +234,7 @@ const fit = () => {
         return;
     }
     const borders = dialog.value.offsetHeight - dialog.value.clientHeight;
-    const content = head.value.offsetHeight + body.value.scrollHeight + foot.value.offsetHeight + borders;
+    const content = head.value.offsetHeight + body.value.$el.scrollHeight + foot.value.offsetHeight + borders;
     const others = content - image.value.offsetHeight;
     imageHeight.value = Math.max(MIN_CHART_HEIGHT, Math.floor(window.innerHeight - 2 * DIALOG_MARGIN - others));
 };
@@ -422,7 +423,6 @@ const download = async () => {
     gap: 16px;
     min-height: 0;
     padding: 20px;
-    overflow-y: auto;
 }
 
 /*

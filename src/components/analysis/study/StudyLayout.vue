@@ -13,23 +13,23 @@
             >
                 <slot />
             </div>
-            <aside
+            <faded-scroll
                 v-if="headings.length > 0"
-                ref="toc"
-                :class="['ui-layout__toc', 'study-layout__toc', 'ui-sticky-column', tocFade]"
+                tag="aside"
+                class="ui-layout__toc study-layout__toc ui-sticky-column"
             >
                 <page-toc :headers="headings" />
-            </aside>
+            </faded-scroll>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import PageToc from "@/components/shared/PageToc.vue";
 import PageTocMenu from "@/components/shared/PageTocMenu.vue";
 import usePageHeadings from "@/composables/usePageHeadings";
-import useScrollFade from "@/composables/useScrollFade";
 
 /**
  * The layout of a page that compares groups: the page itself, with "On this page" beside it when it has more than one
@@ -39,8 +39,6 @@ import useScrollFade from "@/composables/useScrollFade";
 const content = useTemplateRef<HTMLElement>("content");
 const headings = usePageHeadings(content);
 
-const toc = useTemplateRef<HTMLElement>("toc");
-const { classes: tocFade } = useScrollFade(toc);
 </script>
 
 <style scoped>

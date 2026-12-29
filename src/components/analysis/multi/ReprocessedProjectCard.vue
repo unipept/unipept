@@ -69,38 +69,40 @@
                 <v-progress-circular color="primary" indeterminate />
             </div>
 
-            <v-list
+            <faded-scroll
                 v-else
                 class="mt-2"
-                style="max-height: 300px; overflow-y: auto;"
-                density="compact"
+                style="max-height: 300px;"
             >
-                <v-list-item
-                    v-for="accession in filtered"
-                    :key="accession"
-                    :title="accession"
-                    rounded="lg"
-                    @click="emits('select', accession)"
-                >
-                    <template #prepend>
-                        <v-avatar color="primary">
-                            <v-icon icon="mdi-database" />
-                        </v-avatar>
-                    </template>
-                    <template #append>
-                        <v-icon icon="mdi-chevron-right" />
-                    </template>
-                </v-list-item>
+                <v-list density="compact">
+                    <v-list-item
+                        v-for="accession in filtered"
+                        :key="accession"
+                        :title="accession"
+                        rounded="lg"
+                        @click="emits('select', accession)"
+                    >
+                        <template #prepend>
+                            <v-avatar color="primary">
+                                <v-icon icon="mdi-database" />
+                            </v-avatar>
+                        </template>
+                        <template #append>
+                            <v-icon icon="mdi-chevron-right" />
+                        </template>
+                    </v-list-item>
 
-                <v-list-item v-if="filtered.length === 0">
-                    <span class="text-medium-emphasis">No datasets found.</span>
-                </v-list-item>
-            </v-list>
+                    <v-list-item v-if="filtered.length === 0">
+                        <span class="text-medium-emphasis">No datasets found.</span>
+                    </v-list-item>
+                </v-list>
+            </faded-scroll>
         </v-card-text>
     </v-unipept-card>
 </template>
 
 <script setup lang="ts">
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import {computed, ref} from "vue";
 
 const {accessions, loading = false, disabled = false} = defineProps<{

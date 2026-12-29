@@ -27,7 +27,7 @@
                 </button>
             </span>
         </div>
-        <div
+        <faded-scroll
             v-if="state === 'failed' || response !== undefined"
             :class="['api-response__body', { 'api-response__body--stale': state !== 'done' && state !== 'failed' }]"
         >
@@ -40,13 +40,14 @@
                 :value="response"
                 :mode="mode"
             />
-        </div>
+        </faded-scroll>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import ApiJsonView from "./ApiJsonView.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 
 /**
  * The response of a request. While a new response loads, or before the own input is sent, the previous response
@@ -171,7 +172,6 @@ const count = computed(() => {
     flex: 0 1 auto;
     min-height: 0;
     padding: 12px 16px;
-    overflow: auto;
     color: var(--ui-code-text);
     font-family: var(--ui-font-mono);
     font-size: 13px;

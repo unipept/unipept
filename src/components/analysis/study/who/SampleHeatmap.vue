@@ -5,9 +5,8 @@
             :highest="highest"
         />
     </card-legend>
-    <div
+    <faded-scroll
         :class="['sample-heatmap', { 'sample-heatmap--compact': isCompact }]"
-        tabindex="0"
         role="region"
         aria-label="Heatmap"
     >
@@ -51,7 +50,7 @@
             </tbody>
         </table>
         <hover-text :hovered="hovered" />
-    </div>
+    </faded-scroll>
 </template>
 
 <script setup lang="ts">
@@ -60,6 +59,7 @@ import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import HoverText from "@/components/analysis/study/HoverText.vue";
 import LegendScale from "@/components/analysis/study/LegendScale.vue";
 import SampleName from "@/components/analysis/study/SampleName.vue";
+import FadedScroll from "@/components/shared/FadedScroll.vue";
 import useComparedSamples, { MANY_SAMPLES } from "@/composables/study/useComparedSamples";
 import useHovered from "@/composables/study/useHovered";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
@@ -89,7 +89,6 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
     /* So that text for a screen reader scrolls along, and does not make the page wider. */
     position: relative;
     padding: 12px 16px;
-    overflow-x: auto;
 }
 
 .sample-heatmap table {

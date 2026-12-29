@@ -98,17 +98,24 @@ a.ui-submit {
 }
 
 /* A menu of choices, such as the sections of the docs. The current choice is in the soft accent. */
-.ui-menu {
+.ui-menu,
+.ui-menu__items {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 6px;
+}
+
+.ui-menu {
     border: 1px solid var(--ui-border);
     border-radius: 8px;
     background: var(--ui-surface);
     box-shadow: 0 8px 24px rgb(var(--ui-shadow) / 12%);
     font-size: 14px;
-    overflow-y: auto;
+}
+
+.ui-menu__items {
+    gap: 2px;
+    min-height: 0;
+    padding: 6px;
 }
 
 /* The choices of a select, which scroll when there are many. */
@@ -351,18 +358,38 @@ button.ui-link {
     }
 }
 
-/* An element that scrolls without a scrollbar; useScrollFade sets the edges that fade out. */
+/*
+ * A box that scrolls without a scrollbar. FadedScroll and useScrollFade set the edges that fade out, and the size of a
+ * head and a first column that stay in view: --ui-fade-head and --ui-fade-side.
+ */
 .ui-scroll-fade {
+    --ui-fade-size: 32px;
     --ui-fade-top: 0px;
+    --ui-fade-right: 0px;
     --ui-fade-bottom: 0px;
+    --ui-fade-left: 0px;
+    --ui-fade-from-top: 0px;
+    --ui-fade-from-left: 0px;
+    overflow: auto;
     scrollbar-width: none;
-    mask-image: linear-gradient(
-        to bottom,
-        transparent,
-        #000 var(--ui-fade-top),
-        #000 calc(100% - var(--ui-fade-bottom)),
-        transparent
-    );
+    mask-image:
+        linear-gradient(
+            to bottom,
+            #000 var(--ui-fade-from-top),
+            transparent var(--ui-fade-from-top),
+            #000 calc(var(--ui-fade-from-top) + var(--ui-fade-top)),
+            #000 calc(100% - var(--ui-fade-bottom)),
+            transparent
+        ),
+        linear-gradient(
+            to right,
+            #000 var(--ui-fade-from-left),
+            transparent var(--ui-fade-from-left),
+            #000 calc(var(--ui-fade-from-left) + var(--ui-fade-left)),
+            #000 calc(100% - var(--ui-fade-right)),
+            transparent
+        );
+    mask-composite: intersect;
 }
 
 .ui-scroll-fade::-webkit-scrollbar {
@@ -370,11 +397,21 @@ button.ui-link {
 }
 
 .ui-scroll-fade--top {
-    --ui-fade-top: 40px;
+    --ui-fade-top: var(--ui-fade-size);
+    --ui-fade-from-top: var(--ui-fade-head, 0px);
+}
+
+.ui-scroll-fade--right {
+    --ui-fade-right: var(--ui-fade-size);
 }
 
 .ui-scroll-fade--bottom {
-    --ui-fade-bottom: 40px;
+    --ui-fade-bottom: var(--ui-fade-size);
+}
+
+.ui-scroll-fade--left {
+    --ui-fade-left: var(--ui-fade-size);
+    --ui-fade-from-left: var(--ui-fade-side, 0px);
 }
 
 /*
@@ -405,7 +442,6 @@ button.ui-link {
     top: calc(var(--v-layout-top, 0px) + 16px);
     align-self: start;
     max-height: var(--ui-sticky-max-height);
-    overflow-y: auto;
 }
 
 /* The first cell of every row in a wide table, that stays in view when the table scrolls to the side. */
@@ -489,6 +525,9 @@ thead .ui-sticky-cell {
 .ui-layout__toc-menu {
     width: min(320px, calc(100vw - 32px));
     max-height: 60vh;
+}
+
+.ui-layout__toc-menu .ui-menu__items {
     gap: 0;
     padding: 12px 16px;
 }
