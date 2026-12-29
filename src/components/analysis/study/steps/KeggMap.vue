@@ -92,11 +92,15 @@ const areas = computed(() => map.rawAreas.value.map((area: Area) => {
     const clear = colorsOf(({ directions }) => directions);
     const unsure = colorsOf(({ seems }) => seems ? [seems] : [], "-unsure");
     const colors = clear.length > 0 ? clear : unsure;
-    return { ...area, colors: seen.length > 0 && colors.length === 0 ? ["var(--ui-border-strong)"] : colors };
+    return {
+        ...area,
+        colors: seen.length > 0 && colors.length === 0 ? ["var(--ui-border-strong)"] : colors,
+        isChosen: seen.some(({ number }) => number === chosen.value)
+    };
 }));
 
-const choose = (area?: Area) => {
-    const [enzyme] = area ? seenIn(area) : [];
+const choose = (area: Area) => {
+    const [enzyme] = seenIn(area);
     if (enzyme) {
         chosen.value = enzyme.number;
     }

@@ -4,7 +4,7 @@ import * as d3 from "d3";
 export interface GroupsTest {
     /** The part of all differences that is between the groups, from 0 to 1. */
     explained: number;
-    /** The chance that the groups explain at least this much when they do not matter. */
+    /** The chance that groups differ at least this much when they do not matter. */
     pValue: number;
     /** The number of ways to divide the samples in two groups of these sizes. */
     ways: number;
@@ -19,7 +19,8 @@ const MAX_TRIED = 9999;
 
 /**
  * The test of Anderson (PERMANOVA): it divides the samples in two groups in other ways, and counts how often these
- * explain at least as much. Groups of three samples have too few ways for that. For them, the p-value is calculated from
+ * differ at least as much. As in the t-test of Welch, each group has its own spread (Alekseyenko). Without that, a small
+ * group that varies more than the other one would often seem to differ. Groups of three samples have too few ways for that. For them, the p-value is calculated from
  * the distribution that it would have with many samples (Anderson and Robinson).
  *
  * @param distances how much every two samples differ. Those of the first group come first
@@ -36,18 +37,24 @@ export function groupsTest(distances: number[][], sizeOfFirst: number): GroupsTe
         return { explained: 0, pValue: 1, ways, tried: 0 };
     }
 
-    const within = (first: number[]) => {
+    const spreadsOf = (first: number[]): { sum: number, size: number }[] => {
         const isFirst = new Set(first);
-        return spread(squares, first) + spread(squares, all.filter(sample => !isFirst.has(sample)));
+        return [first, all.filter(sample => !isFirst.has(sample))]
+            .map(own => ({ sum: spread(squares, own), size: own.length }));
     };
-    const own = within(all.slice(0, sizeOfFirst));
-    const explained = Math.max(0, 1 - own / total);
+    const own = spreadsOf(all.slice(0, sizeOfFirst));
+    const within = d3.sum(own, ({ sum }) => sum);
+    const explained = Math.max(0, 1 - within / total);
     if (ways < MIN_WAYS) {
-        return { explained, pValue: calculatedPValue(squares, sizeOfFirst, own, total), ways, tried: 0 };
+        return { explained, pValue: calculatedPValue(squares, sizeOfFirst, within, total), ways, tried: 0 };
     }
 
+    /** What is between the groups, compared with how exactly their middles are known. */
+    const differenceOf = (groups: { sum: number, size: number }[]) => (total - d3.sum(groups, ({ sum }) => sum))
+        / d3.sum(groups, ({ sum, size }) => sum / size / (size - 1));
     // What is equal can differ a bit by rounding
-    const isAsGood = (first: number[]) => within(first) <= own + 1e-9 * total;
+    const enough = (1 - 1e-9) * differenceOf(own);
+    const isAsGood = (first: number[]) => differenceOf(spreadsOf(first)) >= enough;
     if (ways <= MAX_TRIED) {
         // With equal groups, every way comes twice
         const found = d3.sum(combinations(size, sizeOfFirst), first => Number(isAsGood(first)));

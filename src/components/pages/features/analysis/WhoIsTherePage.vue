@@ -5,7 +5,7 @@
     >
         <template #answer>
             <template v-if="!study.canTest">{{ TOO_SMALL_TEXT }}</template>
-            <template v-else-if="!taxa.isLoading.value && !growth && !loss">
+            <template v-else-if="areNamesKnown && samplesWithoutMicrobes.length === 0 && !growth && !loss">
                 No {{ species.length > 0 ? "species" : "family" }} changes clearly.
             </template>
         </template>
@@ -15,8 +15,8 @@
             type="warning"
         >
             <p>
-                {{ samplesWithoutMicrobes.map(({ name }) => name).join(", ") }}: no peptide comes from a microbe. Leave
-                these samples out to compare the microbes of the others.
+                {{ samplesWithoutMicrobes.join(", ") }}: no peptide comes from a microbe, so
+                nothing is tested. Leave these samples out to compare the microbes of the others.
             </p>
         </ui-callout>
         <p
@@ -25,6 +25,21 @@
         >
             Looking up the names…
         </p>
+        <ui-callout
+            v-else-if="!areNamesKnown"
+            type="warning"
+        >
+            <p>
+                The names of the organisms could not be looked up, so we cannot show which of them belong together.
+                <button
+                    type="button"
+                    class="ui-link"
+                    @click="retry"
+                >
+                    Try again
+                </button>
+            </p>
+        </ui-callout>
         <template v-else>
             <all-organisms-card
                 v-if="tree && tree.children.length > 0"
@@ -71,6 +86,7 @@ import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
 import UnrecognisedCard from "@/components/analysis/study/who/UnrecognisedCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useOrganismTree from "@/composables/study/useOrganismTree";
+import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
@@ -87,12 +103,18 @@ const study = useStudyStore();
 
 const taxa = useStudyTaxa();
 const { species, families, growth, loss } = taxa;
+const { tree, ...ofTree } = useOrganismTree();
+const areNamesKnown = computed(() => !taxa.isLoading.value && !taxa.hasFailed.value && !ofTree.hasFailed.value);
+const retry = () => {
+    taxa.retry();
+    ofTree.retry();
+};
 
 const sharesOf = ({ averages }: SampleShares) => averages.map(shareText).join(" → ");
 /** Not there when the species of all microbes are known. */
 const unknownSpecies = computed(() =>
     [study.parts?.unrecognised.species].find(part => part && d3.sum(part.averages) > 0));
-const facts = computed((): StudyFact[] => taxa.isLoading.value ? [] : [
+const facts = computed((): StudyFact[] => !areNamesKnown.value ? [] : [
     { title: "Species", value: formatNumber(species.value.length) },
     { title: "Families", value: formatNumber(families.value.length) },
     ...[growth.value, loss.value].flatMap(taxon => taxon ? [{
@@ -113,10 +135,9 @@ const rank = computed({
 });
 const ofRank = useTaxaOfRank(() => rank.value, taxa);
 
-const tree = useOrganismTree();
 /** What the user looks for in the table. */
 const search = ref("");
-const lineageOf = ({ id }: ShownTaxon) => [NcbiRank.Domain, ...TREE_RANKS]
+const lineageOf = ({ id }: ShownTaxon) => TREE_RANKS
     .map(rank => taxa.taxonAt(id, rank as NcbiRank))
     .filter(higher => higher !== 0 && higher !== id)
     .map(taxa.nameOf);
@@ -127,8 +148,8 @@ const showInTable = async (rankInTable: TaxonRank, name: string) => {
     document.getElementById("microbes")?.scrollIntoView();
 };
 
-/** An amount that the page shows as 0% has no row. */
-const MIN_REST = 0.0005;
+/** A smaller amount is written as <0.01%, and can be a rounding error. It has no row. */
+const MIN_REST = 0.0001;
 /**
  * The species, and the families of which no species is known. The largest one comes first. The last row is what comes
  * from animals and plants that are not known, so that the rows and the microbes are the whole sample together.
@@ -146,8 +167,5 @@ const animalsAndPlants = computed(() => {
         : known;
 });
 
-const samplesWithoutMicrobes = computed(() => {
-    const { first = [], second = [] } = study.parts?.microbes ?? {};
-    return [...study.firstSamples, ...study.secondSamples].filter((_, i) => [...first, ...second][i] === 0);
-});
+const samplesWithoutMicrobes = useSamplesWithoutMicrobes();
 </script>

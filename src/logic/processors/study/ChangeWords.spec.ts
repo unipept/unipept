@@ -89,7 +89,8 @@ describe("partText", () => {
 });
 
 describe("groupsText", () => {
-    const clear = { isClear: true }, unclear = { isClear: false };
+    const clear = { isClear: true, isChance: false }, unclear = { isClear: false, isChance: true };
+    const asMuch = { isClear: false, isChance: false };
 
     it.each([
         { pairs: { species: clear, pathways: clear },
@@ -100,6 +101,12 @@ describe("groupsText", () => {
             text: "The groups differ more than the samples within a group in pathways, but in species this can be chance." },
         { pairs: { species: unclear, pathways: unclear },
             text: "We cannot tell whether the groups differ: in species and in pathways this can be chance." },
+        { pairs: { species: asMuch, pathways: clear },
+            text: "The groups differ more than the samples within a group in pathways, but in species the samples within a "
+                + "group differ as much." },
+        { pairs: { species: unclear, pathways: asMuch },
+            text: "We cannot tell whether the groups differ: in species this can be chance, and in pathways the samples "
+                + "within a group differ as much." },
         { pairs: { pathways: clear }, text: "The groups differ more than the samples within a group in pathways." }
     ])("gives one answer for all that the samples are compared by: $text", ({ pairs, text }) => {
         expect(groupsText(pairs)).toBe(text);

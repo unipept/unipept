@@ -150,19 +150,38 @@ describe("HowAlikePage", () => {
 
         await toggleDetails(page, "the effect of the groups");
         expect(text(page.get(".detail-columns"))).toContain("Then we divide the samples in two groups in all 35 possible "
-            + "ways, and count how often these groups explain as much as the real ones.");
-        expect(text(page.get(".detail-columns"))).not.toContain("not equally large");
+            + "ways, and count how often these groups differ as much as the real ones.");
+        expect(text(page.get(".detail-columns"))).toContain("Groups that do not matter explain about 14% on average.");
+        expect(text(page.get(".detail-columns"))).not.toContain("smaller group");
         expect(text(page.get(".detail-columns"))).toContain("p-value0.029");
     });
 
-    it("warns when the groups are not equally large", async () => {
+    it("tries random ways when there are too many", async () => {
+        const page = await openReport(HowAlikePage, studyOf(
+            peptides(1, PRAUSNITZII, Array.from({ length: 20 }, (_, i) => 20 + i)),
+            peptides(1, HALLII, Array.from({ length: 20 }, (_, i) => 80 - i))
+        ), 10);
+
+        await toggleDetails(page, "the effect of the groups");
+        expect(text(page.get(".detail-columns"))).toMatch(/two groups in 9.999 random ways/);
+    });
+
+    it("has nothing to test when all samples are the same", async () => {
+        const page = await openReport(HowAlikePage, studyOf(peptides(5, HALLII, EQUAL)));
+
+        await toggleDetails(page, "the effect of the groups");
+        expect(text(page.get(".detail-columns"))).toContain("They are all the same, so there is nothing to test.");
+        expect(text(page.get(".detail-columns"))).not.toContain("With three samples");
+    });
+
+    it("tells about the form of the test when the groups are not equally large", async () => {
         const page = await openReport(HowAlikePage, studyOf(
             peptides(1, PRAUSNITZII, [35, 40, 45, 10, 15, 20, 25]), peptides(1, HALLII, [65, 60, 55, 90, 85, 80, 75])
         ), 3, 4);
 
         await toggleDetails(page, "the effect of the groups");
         expect(text(page.get(".detail-columns")))
-            .toContain("Your groups are not equally large. Then a group with more variation can also give a low p-value.");
+            .toContain("in a form that also holds when the smaller group varies more");
     });
 
     it("shows the pairs without a test when a group has fewer than three samples", async () => {

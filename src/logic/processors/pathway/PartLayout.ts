@@ -4,7 +4,7 @@ import type { StepBox } from "./StepChoice";
 import { substancesOf } from "./StepChoice";
 
 /** The size of a box, in pixels. */
-export const BOX = { width: 184, height: 96 };
+const BOX = { width: 184, height: 96 };
 /** The size of a step that was not seen. */
 const UNSEEN_BOX = { width: 132, height: 30 };
 const SUBSTANCE = { height: 30, lineHeight: 15, minWidth: 60, padding: 24, letterWidth: 7.1, letters: 24 };

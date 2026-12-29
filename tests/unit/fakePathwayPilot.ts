@@ -45,7 +45,7 @@ export function stepsOf(...lines: string[]): PathwayStepsData {
 /** The second enzyme of map2, and all but one of map3, have no place. */
 const pathwaySteps = new Map([
     ["map1", stepsOf(
-        "Sugar 9.9.9.1 -> Syrup", "Syrup 9.9.9.2 <-> Caramel", "Caramel 5.5.5.5 -> Paste", "Paste 9.9.9.3 -> Starch",
+        "Sugar 9.9.9.1 -> Syrup", "Syrup 9.9.9.2 <-> Caramel", "Caramel 5.5.5.5,5.5.5.6 -> Paste", "Paste 9.9.9.3 -> Starch",
         "Water 9.9.9.3 -> Toffee"
     )],
     ["map2", stepsOf("Fat 8.8.8.1 -> Acid", "Acid 8.8.8.3 -> Energy")],

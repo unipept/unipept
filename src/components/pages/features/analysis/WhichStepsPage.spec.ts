@@ -96,7 +96,9 @@ describe("WhichStepsPage", () => {
         expect(["9.9.9.1", "9.9.9.2", "9.9.9.3"].map(marks)).toEqual([["more", "more"], ["more", "less", "more", "less"], []]);
         expect(page.findAll(".pathway-picture__substance").map(text).sort())
             .toEqual(["Caramel", "Paste", "Starch", "Sugar", "Syrup"]);
-        expect(page.get(".pathway-picture__unseen").text()).toBe("5.5.5.5");
+        expect(page.get(".pathway-picture__unseen").text()).toBe("5.5.5.5, …");
+        expect(page.get(".pathway-picture__unseen").attributes("title"))
+            .toBe("5.5.5.5 or 5.5.5.6 is needed to go from here to there, but we did not see it.");
         expect(text(page.get(".card-legend"))).toContain("not in the samples");
         expect(footer(page)).toBe("These are all 3 steps that we saw.");
     });
@@ -123,7 +125,7 @@ describe("WhichStepsPage", () => {
         expect(step(page)).toMatch(/\b9\.9\.9\.2$/);
         expect(pressed()).toEqual(["9.9.9.2"]);
         expect(text(chosen(page))).toContain("Syrup ↔ Caramel");
-        expect(text(chosen(page))).toMatch(/of the protein of all microbes: .* times more\. .*Measured with 11 peptides\. We test whether it changes more than 1\.2 times, .* It is [<\d]/);
+        expect(text(chosen(page))).toMatch(/of the protein of all microbes: .* times more\. .*Measured with 11 peptides\. We test whether it changes more than 1\.2 times\. .* Here it is [<\d]/);
         expect(text(chosen(page))).not.toContain("The picture shows this enzyme once");
 
         await page.findAll(".step-button").find(step => step.text().startsWith("9.9.9.3"))!.trigger("click");
@@ -147,8 +149,12 @@ describe("WhichStepsPage", () => {
         expect(step(page)).toMatch(/\b9\.9\.9\.3$/);
         await click(page, "KEGG map");
         await loadMap(page);
+        const outlined = () => page.findAll(".kegg-map svg g.cursor-events")
+            .map(box => box.findAll("rect").at(-1)!.attributes("stroke") === "black");
+        expect(outlined()).toEqual([false, false, false, true]);
         await page.findAll(".kegg-map svg g.cursor-events")[3].trigger("click");
         expect(step(page)).toMatch(/\b9\.9\.9\.1$/);
+        expect(outlined()).toEqual([false, false, false, true]);
     });
 
     it("shows for every family how much it makes, and whether it makes more or less of it itself", async () => {
@@ -247,12 +253,11 @@ describe("WhichStepsPage", () => {
 
         await click(page, "Drawn");
         await choosePathway(page, "Vitamins");
-        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Vitamins: /), "Steps that change: 0 of 1"]);
+        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Vitamins: /), "Steps that change: 0 of 3"]);
         expect(page.find(".study-facts .change-mark").exists()).toBe(false);
         expect(page.find(".pathway-picture").exists()).toBe(false);
         expect(footer(page)).toBe("Scroll to zoom, and drag to move the map. KEGG gives too few of these enzymes a place "
-            + "between two substances, so this is its own map. Not in the picture, because KEGG gives them no place: "
-            + "7.7.7.2 (7.7.7.2) and 7.7.7.3 (7.7.7.3).");
+            + "between two substances, so this is its own map.");
         expect(segments(page).map(([title]) => title)).not.toContain("Drawn");
     });
 
@@ -266,6 +271,7 @@ describe("WhichStepsPage", () => {
             .toEqual(["var(--ui-border-strong)", "var(--ui-border-strong)", "transparent", "var(--ui-more)"]);
         await boxes[1].trigger("click");
         expect(step(page)).toMatch(/\b7\.7\.7\.2$/);
+        expect(text(chosen(page))).toContain("KEGG gives this enzyme no place between two substances in this pathway.");
         // Nothing is known about an enzyme that was not seen
         await boxes[2].trigger("click");
         expect(step(page)).toMatch(/\b7\.7\.7\.2$/);
@@ -279,7 +285,8 @@ describe("WhichStepsPage", () => {
         expect(page.get(".card-legend li").text()).toBe("A. hallii");
         expect(page.findAll(".card-legend li").map(text)).not.toContain("F. prausnitzii");
         expect(step(page)).toContain("8.8.8.");
-        expect(footer(page)).toContain("Not in the picture, because KEGG gives it no place: acid burner (8.8.8.2).");
+        expect(footer(page)).toContain("These are all 2 steps that we saw and that have a place in the picture. Not in the "
+            + "picture, because KEGG gives it no place between two substances: acid burner (8.8.8.2).");
     });
 
     it("starts with a pathway of the metabolism in which most steps change", async () => {
@@ -295,7 +302,7 @@ describe("WhichStepsPage", () => {
             peptides(5, PRAUSNITZII, MORE, ENERGY[0]), peptides(5, PRAUSNITZII, EQUAL, ENERGY[1]),
             peptides(5, PRAUSNITZII, MORE, ENERGY[2])
         ));
-        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Energy from food: /), "Steps that change: 2 of 2"]);
+        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Energy from food: /), "Steps that change: 2 of 3"]);
 
         await choosePathway(page, "Sugar for later, more");
         expect(facts(page)[1]).toBe("Steps that change: 1 of 3");
@@ -331,6 +338,31 @@ describe("WhichStepsPage", () => {
         open();
         await flushPromises();
         expect(page.find("[aria-labelledby=step]").exists()).toBe(true);
+    });
+
+    it("also counts a clear step without a place in the picture", async () => {
+        const page = await openReport(WhichStepsPage, studyOf(
+            peptides(60, PRAUSNITZII, EQUAL), peptides(60, HALLII, EQUAL),
+            peptides(12, HALLII, MORE, ENERGY[1]), ...[0, 2].map(i => peptides(25, HALLII, EQUAL, ENERGY[i]))
+        ));
+
+        expect(facts(page).slice(0, 2)).toEqual([expect.stringMatching(/^Energy from food: /), "Steps that change: 1 of 3"]);
+        expect(answer(page)).toBe("");
+        expect(step(page)).toMatch(/\b8\.8\.8\.2$/);
+    });
+
+    it("keeps the steps of the last chosen pathway when those of another one arrive later", async () => {
+        const page = await openReport(WhichStepsPage, study());
+        const mapping = usePathwayPilotMappingStore();
+        const late = await mapping.getSteps("map2");
+        let arrive = () => {};
+        vi.spyOn(mapping, "getSteps").mockReturnValueOnce(new Promise(resolve => arrive = () => resolve(late)));
+        await choosePathway(page, "Energy from food");
+        await choosePathway(page, "Sugar for later, more");
+        arrive();
+        await flushPromises();
+
+        expect(steps(page).map(step => step.slice(0, 7))).toEqual(["9.9.9.1", "9.9.9.2", "9.9.9.3"]);
     });
 
     it("lists the pathways that change clearly first", async () => {
@@ -371,6 +403,7 @@ describe("WhichStepsPage", () => {
         expect(facts(small)).toEqual(["Sugar for later: 11% → 14%"]);
         expect(small.find(".study-page__sure").exists()).toBe(false);
         expect(small.text()).toContain("The groups are too small to test");
+        expect(makers(small)[0].at(-1)).toBe("the groups are too small to test");
     });
 
     it("says so when there are too few enzymes", async () => {

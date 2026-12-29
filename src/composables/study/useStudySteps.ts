@@ -63,8 +63,8 @@ export default function useStudySteps(choice: () => string | undefined = () => u
 
     /** The enzymes with a place on the map. */
     const steps = computed((): ShownEnzyme[] => {
-        const seen = graph.value ? seenSteps(graph.value, enzymes.value) : [];
-        return [...new Set(seen.map(({ enzyme }) => enzymes.value.get(enzyme!)!))];
+        const boxes = graph.value ? seenSteps(graph.value, enzymes.value) : [];
+        return [...new Set(boxes.map(({ enzyme }) => enzymes.value.get(enzyme!)!))];
     });
     /** The enzymes without a place, and whether the others are enough for a drawing. */
     const places = computed(() => {
@@ -76,17 +76,22 @@ export default function useStudySteps(choice: () => string | undefined = () => u
         );
         return { missing: missing.map(number => enzymes.value.get(number)!), isEnough };
     });
+    /** All enzymes of the pathway, the largest one first. */
+    const seen = computed(() => d3.sort([...steps.value, ...places.value.missing], ({ amount }) => -amount));
+    const clearCount = computed(() => countClear(seen.value));
 
     /** For example "5 of its 21 steps change clearly." */
     const stepsText = computed(() => {
-        const clear = countClear(steps.value);
-        return `${clear || "None"} of its ${steps.value.length} steps ${clear < 2 ? "changes" : "change"} clearly.`;
+        if (seen.value.length === 1) {
+            return `Its only step ${clearCount.value ? "changes" : "does not change"} clearly.`;
+        }
+        return `${clearCount.value || "None"} of its ${seen.value.length} steps ${clearCount.value < 2 ? "changes" : "change"} clearly.`;
     });
     /**
      * The amount of a whole pathway has less chance in it than that of one step, so a pathway can change clearly when
      * none of its steps does. This says so, when it is the case.
      */
-    const togetherText = computed(() => pathway.value?.change?.isClear && countClear(steps.value) === 0
+    const togetherText = computed(() => pathway.value?.change?.isClear && clearCount.value === 0
         ? "No step changes clearly on its own, but together they do."
         : undefined);
 
@@ -97,11 +102,14 @@ export default function useStudySteps(choice: () => string | undefined = () => u
             return undefined;
         }
         const partOf = ({ averages: [first, second] }: ShownEnzyme) => Math.sign(change.change) * (second - first);
-        const largest = d3.greatest([...steps.value, ...places.value.missing], partOf);
+        const largest = d3.greatest(seen.value, partOf);
         return largest && partOf(largest) > 0 ? largest : undefined;
     });
 
-    return { pathways, kind, pathway, enzymes, graph, hasFailed, load, steps, places, stepsText, togetherText, mainStep };
+    return {
+        pathways, kind, pathway, enzymes, graph, hasFailed, load, steps, places, seen, clearCount, stepsText, togetherText,
+        mainStep
+    };
 }
 
 const countClear = (enzymes: ShownEnzyme[]) => enzymes.filter(({ isClear }) => isClear).length;

@@ -72,14 +72,20 @@ export function changesText(changes: { isMore: boolean }[]): string {
 }
 
 /** Whether the samples of different groups differ more than those of the same group, in all that they are compared by. */
-export function groupsText(pairs: Partial<Record<"species" | "pathways", { isClear: boolean }>>): string {
-    const inThose = (isClear: boolean) => (["species", "pathways"] as const)
-        .filter(by => pairs[by]?.isClear === isClear).map(by => `in ${by}`).join(" and ");
-    const clear = inThose(true), unclear = inThose(false);
+export function groupsText(
+    pairs: Partial<Record<"species" | "pathways", { isClear: boolean, isChance: boolean }>>
+): string {
+    const inThose = (isOne: (pairs: { isClear: boolean, isChance: boolean }) => boolean) => (["species", "pathways"] as const)
+        .filter(by => pairs[by] && isOne(pairs[by])).map(by => `in ${by}`).join(" and ");
+    const clear = inThose(({ isClear }) => isClear);
+    const doubts = [
+        [inThose(({ isChance }) => isChance), "this can be chance"],
+        [inThose(({ isClear, isChance }) => !isClear && !isChance), "the samples within a group differ as much"]
+    ].filter(([where]) => where).map(([where, why]) => `${where} ${why}`).join(", and ");
     if (!clear) {
-        return `We cannot tell whether the groups differ: ${unclear} this can be chance.`;
+        return `We cannot tell whether the groups differ: ${doubts}.`;
     }
-    return `The groups differ more than the samples within a group ${clear}${unclear && `, but ${unclear} this can be chance`}.`;
+    return `The groups differ more than the samples within a group ${clear}${doubts && `, but ${doubts}`}.`;
 }
 
 /** What happens to the species or family with the largest gain or loss, for example "almost disappears". */
@@ -110,8 +116,8 @@ export const otherPathwaysText = (count: number): string => `and ${plural(count,
  * Whether a change is clear.
  *
  * @param result there is none when there is too little to test
- * @param averages those of both groups, when they are beside this text. They can go the other way than the typical one
- * @param compared what the typical one is of
+ * @param averages those of both groups, when they are beside this text. They can go the other way than the test
+ * @param compared what the test compares
  */
 export function verdictText(
     result?: { change: number, isClear: boolean }, averages?: [number, number], compared: "samples" | "peptides" = "samples"

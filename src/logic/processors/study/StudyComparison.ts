@@ -21,7 +21,7 @@ import type { StudyDifferences } from "./SampleDifferences";
 import type { Study, StudyPeptide } from "./StudyAnalysis";
 import { mapRanks, organismRows } from "./StudyParts";
 
-/** The annotations of a family that changes more times than this are not compared. */
+/** The annotations of a family or a species that changes more times than this are not compared. */
 const MAX_FAMILY_CHANGE = 5;
 
 export interface StudyComparisonInput {
@@ -78,6 +78,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         .filter(({ key }) => (sizes.get(key) ?? 0) >= MIN_FAMILY_PEPTIDES)
         .map(({ key, change }) => ({ family: key, change }));
     const leftOut = new Set(familiesLeftOut.map(({ family }) => family));
+    const speciesLeftOut = ofMicrobes?.changesOfMoreThan(MAX_FAMILY_CHANGE, species) ?? [];
     const comparedPeptides = peptides.filter(({ family }) => !leftOut.has(family));
     const beyondFamily = (kind: AnnotationKind) => comparison.beyondFamily(comparedPeptides.map(peptide => ({
         ...peptide,
@@ -100,7 +101,9 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         annotations,
         familiesLeftOut,
         proteins: proteinChanges({ peptides, changes: annotations, first, second, pathways, amountsPerSpecies }),
-        pathways: community ? pathwayReasons(community, first, second, leftOut) : { tested: 0, reasons: [] },
+        pathways: community
+            ? pathwayReasons(community, first, second, new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)]))
+            : { tested: 0, reasons: [] },
         makers: community ? pathwayMakers(community) : { pathways: [], species: [], families: [] },
         enzymes: community ? enzymeShares({ community, changes: annotations.EC, peptides, first, second }) : [],
         differences: community ? studyDifferences(community, first, second) : {}

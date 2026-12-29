@@ -13,6 +13,10 @@
                     Here, no pathway changes clearly. That does not mean that nothing changes. With few samples, or
                     samples that differ a lot, most changes stay hidden.
                 </template>
+                <template v-else-if="samplesWithoutMicrobes.length > 0">
+                    Here, nothing is compared, because no peptide of {{ samplesWithoutMicrobes.join(", ") }} comes from a
+                    microbe.
+                </template>
                 <template v-else-if="reasons.length === 0 && !study.lacksPathways">
                     Here, there are too few enzymes to tell anything about a pathway.
                 </template>
@@ -61,6 +65,7 @@ import ReasonsCard from "@/components/analysis/study/why/ReasonsCard.vue";
 import type { MicrobeKind, ReasonPart, ShownReason } from "@/components/analysis/study/why/ShownReason";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
+import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionName } from "@/logic/processors/study/FunctionNames";
@@ -76,6 +81,7 @@ const study = useStudyStore();
 
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
 const reasons = computed(() => study.comparison?.pathways.reasons ?? []);
+const samplesWithoutMicrobes = useSamplesWithoutMicrobes();
 const facts = computed((): StudyFact[] => reasons.value.length === 0 ? [] : [
     { title: "Pathways that change", value: formatNumber(reasons.value.length) },
     ...reasonCounts(reasons.value)
@@ -94,8 +100,19 @@ const colored = computed((): Record<MicrobeKind, NcbiId[]> => ({
     species: study.parts!.species.slice(0, COLORS).map(({ id }) => id),
     family: study.parts!.families.slice(0, COLORS).map(({ id }) => id)
 }));
+/** Their short names. When two of them would look the same, both are written in full. */
+const coloredNames = computed(() => {
+    const names = colored.value.species.map(taxa.nameOf);
+    const short = names.map(shortName);
+    return {
+        species: short.map((name, i) => short.indexOf(name) === short.lastIndexOf(name) ? name : names[i]),
+        family: colored.value.family.map(taxa.nameOf)
+    };
+});
 const OTHERS: Record<MicrobeKind, string> = { species: "Other species", family: "Other families" };
 const NOT_KNOWN: Record<MicrobeKind, string> = { species: "Species unknown", family: "Family unknown" };
+/** The same without a reason, because the microbes can also be too rare. */
+const NO_REASON: Record<MicrobeKind, string> = { species: "Species unknown or too rare", family: "Family unknown or too rare" };
 
 /** The parts of the bars: the microbes with a colour, then the others together, then those of which the kind is unknown. */
 const partsOf = ({ contributions, unknown }: PathwayReason, kind: MicrobeKind): ReasonPart[] => {
@@ -108,12 +125,12 @@ const partsOf = ({ contributions, unknown }: PathwayReason, kind: MicrobeKind): 
     }), placeOf).map(([place, sums]): ReasonPart => ({
         ...sums,
         place,
-        name: place < COLORS ? shortName(taxa.nameOf(colored.value[kind][place])) : (place === COLORS ? OTHERS : NOT_KNOWN)[kind],
+        name: place < COLORS ? coloredNames.value[kind][place] : (place === COLORS ? OTHERS : NOT_KNOWN)[kind],
         color: taxonColor(place) ?? (place === COLORS ? OTHER_COLOR : UNKNOWN_COLOR),
         isSpecies: kind === "species" && place < COLORS
     }));
     const withoutReason = {
-        number: unknown, making: 0, place: COLORS + 2, name: NOT_KNOWN[kind], color: UNKNOWN_COLOR, isSpecies: false,
+        number: unknown, making: 0, place: COLORS + 2, name: NO_REASON[kind], color: UNKNOWN_COLOR, isSpecies: false,
         isUnknown: true
     };
     return [...parts.sort((a, b) => a.place - b.place), ...unknown === 0 ? [] : [withoutReason]];

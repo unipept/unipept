@@ -12,7 +12,7 @@ const ALPHA = 11, BETA = 12, GAMMA = 21, HOST = 91, FAMILY = 10, OTHER_FAMILY = 
 
 const ENZYMES = ["9.9.9.1", "9.9.9.2", "9.9.9.3"];
 const pathways = new Map(ENZYMES.map((enzyme, i) => [enzyme, i < 2 ? ["map1"] : ["map1", "map2"]]));
-pathways.set("8.8.8.1", ["map2"]).set("8.8.8.2", ["map2"]);
+pathways.set("7.7.7.1", ["map3"]).set("8.8.8.1", ["map2"]).set("8.8.8.2", ["map2"]);
 
 const peptide = (species: NcbiId[], family: NcbiId, first: number, second: number, enzyme?: string): StudyPeptide => ({
     sequence: "PEPTIDE", species, family, isAnimalOrPlant: false, annotations: enzyme ? [`EC:${enzyme}`] : [],
@@ -22,8 +22,8 @@ const peptide = (species: NcbiId[], family: NcbiId, first: number, second: numbe
 const makersOf = (peptides: StudyPeptide[]) => pathwayMakers(microbePathways({
     study: {
         peptides, nearMisses: new Map(), species: new Map(), families: new Map(), otherRanks: noOtherRanks(), otherRanksOfAll: noOtherRanks(), ownPeptides: new Map(),
-        animalsAndPlants: new Set([HOST]), totals: new Float64Array(6), measured: new Float64Array(6),
-        microbes: new Float64Array(6)
+        animalsAndPlants: new Set([HOST]), totals: new Float64Array(peptides[0].amounts.length),
+        measured: new Float64Array(6), microbes: new Float64Array(6)
     },
     pathways, first: [0, 1, 2], second: [3, 4, 5], amountsPerSpecies: divisionOverSpecies(peptides)
 })!);
@@ -78,6 +78,21 @@ describe("pathwayMakers", () => {
         expect(best.correctedPValue).toBeCloseTo(5 * best.pValue, 10);
         const bestFamily = makers.families.find(({ microbe }) => microbe === OTHER_FAMILY)!.change!;
         expect(bestFamily.correctedPValue).toBeCloseTo(3 * bestFamily.pValue, 10);
+    });
+
+    it("leaves out what is only in samples that are not compared", () => {
+        const inOthers = (own: StudyPeptide, amount: number): StudyPeptide =>
+            ({ ...own, amounts: new Float64Array([...own.amounts, amount]) });
+        const { pathways: shares, species } = makersOf([
+            ...peptides.map(own => inOthers(own, 100)),
+            inOthers(peptide([31], 30, 0, 0, "7.7.7.1"), 100),
+            // Alpha has peptides of its own in every compared sample, so nothing of this one is for the other species
+            inOthers(peptide([ALPHA, 32], FAMILY, 100, 100, "9.9.9.1"), 100),
+            inOthers(peptide([32], FAMILY, 0, 0), 100)
+        ]);
+
+        expect(shares.map(({ key }) => key)).toEqual(["KEGG:map1", "KEGG:map2"]);
+        expect(new Set(species.map(({ microbe }) => microbe))).toEqual(new Set([ALPHA, BETA, GAMMA]));
     });
 
     it("does not test what is rare in both groups", () => {

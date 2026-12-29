@@ -1,5 +1,4 @@
 import * as d3 from "d3";
-import type { OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { Study } from "./StudyAnalysis";
 
 /**
@@ -16,9 +15,9 @@ export function combineSamples(study: Study, sets: number[][]): Study {
     };
     const combinedRows = <K>(rows: Map<K, Float64Array>) =>
         new Map([...rows].map(([key, amounts]) => [key, combined(amounts)]));
-    const combinedRanks = (ranks: Study["otherRanks"]) => Object.fromEntries(
-        Object.entries(ranks).map(([rank, rows]) => [rank, combinedRows(rows)])
-    ) as Record<OtherRank, Map<number, Float64Array>>;
+    const combinedRanks = <R extends string>(ranks: Record<R, Map<number, Float64Array>>) => Object.fromEntries(
+        Object.entries<Map<number, Float64Array>>(ranks).map(([rank, rows]) => [rank, combinedRows(rows)])
+    ) as Record<R, Map<number, Float64Array>>;
     return {
         ...study,
         peptides: study.peptides.map(peptide => ({ ...peptide, amounts: combined(peptide.amounts) })),

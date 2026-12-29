@@ -108,7 +108,7 @@ describe("MakersCard", () => {
 
         await type(page, "Find a pathway or species", "nothing");
         expect(page.find("table").exists()).toBe(false);
-        expect(page.get(".makers-card__none").text()).toBe("No pathway, species or family matches “nothing”.");
+        expect(page.get(".makers-card__none").text()).toBe("No pathway or species matches “nothing”.");
         expect(page.find(".report-card__footer").exists()).toBe(false);
     });
 
@@ -143,6 +143,11 @@ describe("MakersCard", () => {
         expect(tooltip()).toEqual([["Other or unknown", "Clear 1", "10% → 17%"]]);
         await cells.at(-1)!.trigger("mouseleave");
         expect(tooltip()).toEqual([]);
+
+        // The cell goes away below the mouse
+        await cells[0].trigger("mouseenter");
+        await page.get("[aria-label='Next pathways']").trigger("click");
+        expect(tooltip()).toEqual([]);
     });
 
     it("gives no verdict when the groups are too small", async () => {
@@ -151,6 +156,7 @@ describe("MakersCard", () => {
         const { page } = await mount({ species: microbes("Species", 6) });
 
         expect(page.get("tbody .maker-discs").attributes("aria-label")).toBe("0% → 1.0%");
+        expect(page.findAll(".makers-card__legend").map(text)).toEqual(["Healthy", "Ill"]);
     });
 
     it("has no such remarks when everything is there", async () => {

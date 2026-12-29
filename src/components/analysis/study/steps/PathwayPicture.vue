@@ -19,7 +19,7 @@
             >{{ line }}</span>
         </span>
         <template
-            v-for="{ step: { enzyme, isSeen }, ...place } of drawing.steps"
+            v-for="{ step: { enzyme, others = [], isSeen }, ...place } of drawing.steps"
             :key="`${enzyme} ${place.x} ${place.y}`"
         >
             <step-button
@@ -37,10 +37,8 @@
                 v-else
                 :class="['pathway-picture__unseen', { 'pathway-picture__unseen--unknown': !enzyme }]"
                 :style="styleOf(place)"
-                :title="enzyme
-                    ? `${enzyme} is needed to go from here to there, but we did not see it.`
-                    : 'KEGG has no full EC number for this step, so we cannot see it.'"
-            >{{ enzyme }}</span>
+                :title="unseenText(enzyme, others)"
+            >{{ others.length > 0 ? `${enzyme}, …` : enzyme }}</span>
         </template>
     </div>
 </template>
@@ -76,6 +74,10 @@ const seen = computed(() =>
 const largest = computed(() => d3.max(seen.value, ({ amount }) => amount)!);
 const bars = computed(() =>
     new Map(seen.value.map(enzyme => [enzyme.number, barsOf(enzyme, props.kind, props.colors)])));
+
+const unseenText = (enzyme?: string, others: string[] = []) => enzyme
+    ? `${[enzyme, ...others].join(" or ")} is needed to go from here to there, but we did not see it.`
+    : "KEGG has no full EC number for this step, so we cannot see it.";
 
 const styleOf = ({ x, y, width, height }: { x: number, y: number, width: number, height: number }) =>
     ({ left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });

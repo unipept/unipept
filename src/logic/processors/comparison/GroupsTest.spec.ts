@@ -45,6 +45,17 @@ describe("groupsTest", () => {
         expect(groupsTest(onLine(0, 1, 2, 10, 11, 12, 13, 14), 3)).toMatchObject({ pValue: 1 / 56, ways: 56 });
     });
 
+    it("seldom finds a difference by chance, also when the smaller group varies more", () => {
+        const normal = d3.randomNormal.source(d3.randomLcg(0.3))();
+        const samples = (count: number, spread: number) =>
+            d3.range(count).map((): [number, number] => [spread * normal(), spread * normal()]);
+        const found = d3.range(300)
+            .filter(() => groupsTest(onMap([...samples(4, 3), ...samples(8, 1)]), 4).pValue <= 0.05);
+
+        // It would be about 90 with one spread for all samples
+        expect(found.length).toBeLessThan(40);
+    });
+
     it("tries random ways when there are too many, with the same result every time", () => {
         const apart = onLine(...d3.range(12), ...d3.range(20, 32));
         expect(groupsTest(apart, 12)).toMatchObject({ pValue: 1 / 10000, ways: 1352078, tried: 9999 });
