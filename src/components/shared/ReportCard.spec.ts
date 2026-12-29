@@ -70,17 +70,18 @@ describe("ReportCard", () => {
             return {
                 stacked: wrapper.find(".report-card__actions--stacked").exists(),
                 lead: wrapper.find(".report-card__actions--lead").exists(),
+                split: wrapper.find(".report-card__actions--split").exists(),
                 first: wrapper.get(`.${first}`).text()
             };
         };
 
         // The controls need 300 + 220 + 36 px and two gaps of 12 px, with 16 px beside the title of 240 px
         it("puts them beside the title when they fit", async () => {
-            expect(await layout(836, "control-segments-box")).toEqual({ stacked: false, lead: false, first: "wide" });
+            expect(await layout(836, "control-segments-box")).toEqual({ stacked: false, lead: false, split: false, first: "wide" });
         });
 
         it("puts them on a row of their own when they do not fit", async () => {
-            expect(await layout(835, "control-segments-box")).toEqual({ stacked: true, lead: false, first: "wide" });
+            expect(await layout(835, "control-segments-box")).toEqual({ stacked: true, lead: false, split: false, first: "wide" });
         });
 
         it("needs less room beside the smaller title of level 3", async () => {
@@ -90,8 +91,8 @@ describe("ReportCard", () => {
 
         // In a row of their own the filter needs 120 px: 300 + 120 + 36 px and two gaps
         it("asks segments that do not fit on that row to be compact, on a row of its own", async () => {
-            expect(await layout(480, "control-segments-box")).toEqual({ stacked: true, lead: false, first: "wide" });
-            expect(await layout(479, "control-segments-box")).toEqual({ stacked: true, lead: true, first: "compact" });
+            expect(await layout(480, "control-segments-box")).toEqual({ stacked: true, lead: false, split: false, first: "wide" });
+            expect(await layout(479, "control-segments-box")).toEqual({ stacked: true, lead: true, split: false, first: "compact" });
         });
 
         it("chooses again when another view has other controls", async () => {
@@ -110,16 +111,17 @@ describe("ReportCard", () => {
             expect(wrapper.find(".report-card__actions--stacked").exists()).toBe(true);
         });
 
-        it("keeps the width of a select in a wide card, also when the other controls do not fit beside it", async () => {
-            width = 700;
-            const { wrapper } = await mountComponent(ReportCard, { id: "x", title: "X" }, { actions: controls("control-select-box", 600) });
-            await flushPromises();
-            expect(wrapper.find(".report-card__actions--stacked").exists()).toBe(true);
-            expect(wrapper.find(".report-card__actions--lead").exists()).toBe(false);
+        // Beside a select of at least 200 px
+        it("makes a select narrower to keep all controls on one row", async () => {
+            expect(await layout(479, "control-select-box")).toEqual({ stacked: true, lead: false, split: false, first: "wide" });
+            expect(await layout(380, "control-select-box")).toEqual({ stacked: true, lead: false, split: false, first: "wide" });
         });
 
-        it("gives a select that does not fit on that row a row of its own", async () => {
-            expect(await layout(479, "control-select-box")).toEqual({ stacked: true, lead: true, first: "wide" });
+        it("keeps a select with the icon buttons on one row when the others do not fit there", async () => {
+            expect(await layout(379, "control-select-box")).toEqual({ stacked: true, lead: false, split: true, first: "wide" });
+            // A select that is smaller by itself does not need 200 px
+            expect(await layout(300, "control-select-box", 120)).toMatchObject({ split: false });
+            expect(await layout(299, "control-select-box", 120)).toMatchObject({ split: true });
         });
     });
 });
