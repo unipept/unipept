@@ -9,9 +9,9 @@
         <span
             v-for="({ name: substance, lines, ...place }, i) of drawing.substances"
             :key="`substance ${i}`"
-            :class="['pathway-picture__substance', { 'pathway-picture__substance--long': lines.length > 1 }]"
+            :class="['pathway-picture__substance', { 'pathway-picture__substance--unnamed': lines.length === 0 }]"
             :style="styleOf(place)"
-            :title="substance"
+            :title="substance || 'KEGG gives this substance no name'"
         >
             <span
                 v-for="line of lines"
@@ -105,6 +105,10 @@ const styleOf = ({ x, y, width, height }: { x: number, y: number, width: number,
     line-height: 15px;
     white-space: nowrap;
     color: var(--ui-text-strong);
+}
+
+.pathway-picture__substance--unnamed {
+    background: var(--ui-text-muted);
 }
 
 .pathway-picture__unseen {

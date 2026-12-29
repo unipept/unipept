@@ -50,14 +50,17 @@
                             >{{ isReversible ? " ↔ " : " → " }}</span>
                             <template
                                 v-for="(substance, j) of side"
-                                :key="substance"
+                                :key="j"
                             >
                                 <template v-if="j > 0">{{ " + " }}</template>
                                 <span class="step-card__substance">{{ substance }}</span>
                             </template>
                         </template>
                     </p>
-                    <p v-if="conversions.length === 0">KEGG gives this enzyme no place between two substances in this pathway.</p>
+                    <p v-if="conversions.length === 0 && isOnMap">
+                        KEGG shows its place in this pathway, but gives the substances around it no name.
+                    </p>
+                    <p v-else-if="conversions.length === 0">KEGG gives this enzyme no place between two substances in this pathway.</p>
                     <p
                         v-if="conversions.length > 1"
                         class="step-card__note"
@@ -195,12 +198,17 @@ const choices = computed(() => {
 
 /** The number of places on the map that are named. */
 const NAMED = 3;
+const places = computed(() => props.graph.steps.filter(({ enzymes }) => enzymes.includes(props.enzyme.number)));
+const isOnMap = computed(() => places.value.length > 0);
+/** From which substances to which others, for the places where at least one of them has a name. */
 const conversions = computed(() => {
-    const namesOf = (ids: number[]) => ids.map(id => props.graph.substances.get(id)!.name);
-    const all = props.graph.steps
-        .filter(({ enzymes }) => enzymes.includes(props.enzyme.number))
-        .map(({ substrates, products, isReversible }) =>
-            ({ substrates: namesOf(substrates), products: namesOf(products), isReversible }));
+    const nameOf = (id: number) => props.graph.substances.get(id)!.name;
+    const all = places.value
+        .filter(({ substrates, products }) => [...substrates, ...products].some(nameOf))
+        .map(({ substrates, products, isReversible }) => {
+            const [from, to] = [substrates, products].map(ids => ids.map(id => nameOf(id) || "unnamed substance"));
+            return { substrates: from, products: to, isReversible };
+        });
     return [...new Map(all.map(one => [JSON.stringify(one), one])).values()];
 });
 

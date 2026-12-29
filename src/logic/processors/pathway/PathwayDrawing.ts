@@ -21,7 +21,7 @@ export interface DrawnSubstance extends Rectangle {
     /** The number of the substance on the map. KEGG can have the same substance at several places. */
     id: number;
     name: string;
-    /** The name in one or two lines. */
+    /** The name in one or two lines. Empty when KEGG gives no name. */
     lines: string[];
 }
 
