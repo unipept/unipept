@@ -100,9 +100,6 @@ const study = useStudyStore();
 
 const ICONS = { success: "mdi-check-circle-outline", info: "mdi-information-outline", warning: "mdi-alert-outline" };
 const advice = computed((): { type: keyof typeof ICONS, text: string } => {
-    if (study.firstGroup?.id === study.secondGroup?.id) {
-        return { type: "warning", text: "Choose two different groups." };
-    }
     if (study.samplesWithoutMatch.length > 0) {
         const names = study.samplesWithoutMatch.map(({ name }) => name).join(", ");
         return { type: "warning", text: `Leave out ${names}: none of their peptides has a match.` };
