@@ -25,7 +25,7 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await organisms.getByRole('button', {name: /^Show its \d+ famil(y|ies) in the table$/}).click();
     await expect(page.getByRole('heading', {name: 'Microbes', exact: true})).toBeInViewport();
     await organisms.getByRole('button', {name: 'Sunburst', exact: true}).click();
-    await expect(organisms.locator('.sunburst').getByText('Bacteroidota')).toBeVisible();
+    await expect(organisms.locator('.sunburst').getByText('Bacteria', {exact: true})).toBeVisible();
     const microbes = page.getByRole('region', {name: 'Microbes', exact: true}).getByRole('table').first();
     // No species of this phylum is known
     await expect(microbes.getByRole('columnheader', {name: 'Family', exact: true})).toBeVisible();
