@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import mountComponent, { focused, names } from "../../../../tests/unit/mountComponent";
+import mountComponent, { focused, names, type } from "../../../../tests/unit/mountComponent";
 import ControlSelect from "./ControlSelect.vue";
 
 const items = [
@@ -74,6 +74,79 @@ describe("ControlSelect", () => {
             expect(focused()).toBe("Request, Your own input…");
         }
     );
+
+    describe("with a search field", () => {
+        const long = [
+            { type: "subheader" as const, title: "Fruit" },
+            ...Array.from({ length: 8 }, (_, i) => ({ title: `Apple ${i + 1}`, value: i + 1 })),
+            { type: "subheader" as const, title: "Trees" },
+            ...Array.from({ length: 4 }, (_, i) => ({ title: `Oak ${i + 1}`, value: i + 11, disabled: i === 0 }))
+        ];
+        const search = async (mounted: Awaited<ReturnType<typeof mountSelect>>, text: string) => {
+            await open(mounted);
+            await type(mounted.page, "Search: Request", text);
+            return mounted.page.get("[role=listbox]");
+        };
+
+        it("starts with the focus in the field, and shows what matches with its heading", async () => {
+            const mounted = await mountSelect({ items: long, searchable: true });
+            await open(mounted);
+            expect(focused()).toBe("Search: Request");
+            expect(mounted.page.get("[role=dialog]").find("[role=listbox]").exists()).toBe(true);
+
+            await type(mounted.page, "Search: Request", "OAK");
+
+            const list = mounted.page.get("[role=listbox]");
+            expect(names(list, "[role=presentation], [role=option]")).toEqual(["Trees", "Oak 1", "Oak 2", "Oak 3", "Oak 4"]);
+        });
+
+        it("takes the first possible choice with Enter, and starts empty the next time", async () => {
+            const mounted = await mountSelect({ items: long, searchable: true });
+            await search(mounted, "oak");
+
+            await mounted.page.get("input").trigger("keydown", { key: "Enter" });
+            expect(mounted.props.modelValue).toBe(12);
+            expect(mounted.page.get("button").attributes("aria-expanded")).toBe("false");
+
+            // Vuetify does not open a menu again within 50 ms after it closed
+            await new Promise(resolve => setTimeout(resolve, 60));
+            await open(mounted);
+            expect(mounted.page.findAll("[role=option]")).toHaveLength(12);
+        });
+
+        it("also finds a choice by its keywords, and tells which one matches", async () => {
+            const keywords = ["Syrup of apples (S1)", "Apple pie (S2)"];
+            const mounted = await mountSelect({
+                items: long.map(item => "value" in item && item.value > 11 ? { ...item, keywords } : item),
+                searchable: true, searchPlaceholder: "Name or product"
+            });
+            const list = await search(mounted, "syrup");
+            expect(mounted.page.get("input").attributes("placeholder")).toBe("Name or product");
+            expect(names(list, "[role=option]").map(name => name.replace(/\s+/g, " ")))
+                .toEqual(["Oak 2", "Oak 3", "Oak 4"].map(name => `${name} Syrup of apples (S1)`));
+
+            // The title says enough when it matches itself
+            await type(mounted.page, "Search: Request", "oak 2");
+            expect(names(list, "[role=option]")).toEqual(["Oak 2"]);
+        });
+
+        it("says that nothing matches", async () => {
+            const mounted = await mountSelect({ items: long, searchable: true });
+
+            const list = await search(mounted, "pear");
+
+            expect(list.text()).toBe("Nothing matches “pear”.");
+            await mounted.page.get("input").trigger("keydown", { key: "Enter" });
+            expect(mounted.props.modelValue).toBe(1);
+        });
+
+        it("has no field for a short list", async () => {
+            const { page } = await mountSelect({ searchable: true });
+            await page.get("button").trigger("click");
+            await flushPromises();
+            expect(page.find("input").exists()).toBe(false);
+        });
+    });
 
     it("does nothing on a click on a disabled choice", async () => {
         const mounted = await mountSelect();

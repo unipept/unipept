@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
+import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import type { StudyStore } from "@/store/StudyStore";
 import {
     familyChangesTable, functionsTable, makersTable, namedPartsTable, numberCell, organismsTable, reasonsTable,
-    taxaTable
+    stepMakersTable, stepsTable, taxaTable
 } from "./studyTables";
 import type { Table } from "./studyTables";
 
 const names = {
     firstGroup: { name: "Healthy" }, secondGroup: { name: "Ill" }, firstSamples: [{ name: "A" }], secondSamples: [{ name: "A" }]
 } as StudyStore;
-const nameOf = (id: number) => `Name of ${id}`;
+const nameOf = (id: number | string) => `Name of ${id}`;
 const averages: [number, number] = [0.25, 0.5], shares = { averages, first: [0.25], second: [0.5] };
 const change = { key: 1, share: 0.5, change: 1, pValue: 0.01, correctedPValue: 0.02, isClear: true };
 
@@ -24,6 +25,8 @@ const records = ([titles, ...rows]: Table) => rows.map(row => {
 });
 const TESTED = { "Change of the typical sample (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
 const UNTESTED = { "Change of the typical sample (log2)": "", "p-value": "", "Corrected p-value": "" };
+const TESTED_IN_FAMILY = { "Change of the typical peptide (log2)": "1", "p-value": "0.01", "Corrected p-value": "0.02" };
+const UNTESTED_IN_FAMILY = { "Change of the typical peptide (log2)": "", "p-value": "", "Corrected p-value": "" };
 const OF_MICROBES = { "Part of all microbes in Healthy": "0.25", "Part of all microbes in Ill": "0.5" };
 const PER_SAMPLE = { "A (Healthy)": "0.25", "A (Ill)": "0.5" };
 
@@ -109,6 +112,26 @@ describe("the tables of a study", () => {
         expect(records(makersTable([pathway], [taxon(7), taxon(9)], names))).toEqual([
             { ...common, "Made by": "All microbes", Rank: "", ...TESTED },
             { ...common, "Made by": "Name of 7", Rank: "species", ...UNTESTED }
+        ]);
+    });
+
+    it("has the steps of a pathway, and who makes one of them", () => {
+        const enzyme = {
+            number: "1.1.1.1", peptides: 12, ...shares, change,
+            families: [{ microbe: 8, averages }, { microbe: 9, averages }], species: [{ microbe: 7, averages }],
+            inFamilies: [{ family: 8, averages: [0.1, 0.2], ...change }]
+        } as unknown as ShownEnzyme;
+
+        expect(records(stepsTable([enzyme], nameOf, names))).toEqual([{
+            "EC number": "1.1.1.1", Name: "Name of 1.1.1.1", Peptides: "12", ...OF_MICROBES, ...PER_SAMPLE,
+            "Change of the typical sample (log2)": "1", "p-value of more than 1.2 times": "0.01", "Corrected p-value": "0.02"
+        }]);
+        const own = (first: string, second: string) =>
+            ({ "Part of the family itself in Healthy": first, "Part of the family itself in Ill": second });
+        expect(records(stepMakersTable(enzyme, nameOf, names))).toEqual([
+            { Name: "Name of 8", Rank: "family", ...OF_MICROBES, ...own("0.1", "0.2"), ...TESTED_IN_FAMILY },
+            { Name: "Name of 9", Rank: "family", ...OF_MICROBES, ...own("", ""), ...UNTESTED_IN_FAMILY },
+            { Name: "Name of 7", Rank: "species", ...OF_MICROBES, ...own("", ""), ...UNTESTED_IN_FAMILY }
         ]);
     });
 });

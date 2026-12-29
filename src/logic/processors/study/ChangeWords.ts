@@ -101,9 +101,13 @@ export function verdictText(
     if (result.isClear) {
         return "clear";
     }
-    return averages && isOpposite(result.change, Math.log2(averages[1] / averages[0]))
-        ? `not clear: the ${compared} do not agree`
-        : "not clear";
+    return averages && isOpposite(result.change, averages) ? `not clear: the ${compared} do not agree` : "not clear";
+}
+
+/** Whether a change goes up and the averages down, or the other way, when neither of them stays "about the same". */
+export function isOpposite(change: number, [first, second]: [number, number]): boolean {
+    const ofAverages = Math.log2(second / first);
+    return change * ofAverages < 0 && Math.min(Math.abs(change), Math.abs(ofAverages)) >= SMALLEST_CHANGE;
 }
 
 /**
@@ -145,10 +149,6 @@ export function changedFunctionsText(
 interface ChangedFunction {
     change?: { isClear: boolean };
 }
-
-/** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */
-const isOpposite = (one: number, other: number): boolean =>
-    one * other < 0 && Math.min(Math.abs(one), Math.abs(other)) >= SMALLEST_CHANGE;
 
 /** A part of a change of the share, for example "+1.8 of every 100 proteins". */
 export const partText = (part: number): string => `${partNumber(part)} of every 100 proteins`;
@@ -195,7 +195,7 @@ function studiesText(pValue: number): string {
 }
 
 /** With more digits when the value is so close to the limit of 0.05 that it would look the same. */
-function pValueText(pValue: number): string {
+export function pValueText(pValue: number): string {
     if (pValue < SMALLEST_P_VALUE) {
         return `<\u00a0${SMALLEST_P_VALUE}`;
     }

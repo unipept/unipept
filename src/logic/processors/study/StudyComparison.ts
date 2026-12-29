@@ -7,6 +7,8 @@ import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnota
 import { divisionOverSpecies } from "@/logic/processors/taxonomic/SpeciesAmounts";
 import { OTHER_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { AmountRank, OtherRank } from "@/logic/processors/taxonomic/RankAmounts";
+import { enzymeShares } from "./EnzymeShares";
+import type { EnzymeShare } from "./EnzymeShares";
 import { microbePathways } from "./MicrobePathways";
 import { pathwayMakers } from "./PathwayMakers";
 import type { PathwayMakers } from "./PathwayMakers";
@@ -49,6 +51,8 @@ export interface StudyComparison {
     pathways: PathwayReasons;
     /** Who makes the pathways. Not there when a sample has no microbes. */
     makers?: PathwayMakers;
+    /** The enzymes of all microbes together. */
+    enzymes: EnzymeShare[];
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -96,6 +100,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
         pathways: community
             ? pathwayReasons(community, first, second, new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)]))
             : { tested: 0, reasons: [] },
-        makers: community && pathwayMakers(community, study.higherTaxa)
+        makers: community && pathwayMakers(community, study.higherTaxa),
+        enzymes: community ? enzymeShares({ community, changes: annotations.EC, peptides, first, second }) : []
     };
 }

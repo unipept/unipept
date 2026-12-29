@@ -117,7 +117,7 @@ describe("verdictText", () => {
         // About the same is no direction
         { change: 0.05, averages: [0.2, 0.1], text: "not clear" },
         { change: 1, averages: [0.2, 0.195], text: "not clear" }
-    ])("tells when the typical sample changes by $change and the averages go the other way: $averages", ({ change, averages, text }) => {
+    ])("tells when the typical one changes by $change and the averages go the other way: $averages", ({ change, averages, text }) => {
         expect(verdictText({ change, isClear: false }, averages as [number, number])).toBe(text);
         expect(verdictText({ change, isClear: false }, averages as [number, number], "peptides"))
             .toBe(text.replace("samples", "peptides"));

@@ -1,8 +1,10 @@
 import {test, expect} from './fixtures';
+import {download, saveAsDownload} from './download';
 import {openProject} from './openProject';
 
 test('Metaproteomics Analysis / Compare groups makes a report of two groups', async ({page}) => {
     test.setTimeout(300000);
+    await saveAsDownload(page);
     await openProject(page, 'two_groups');
 
     await page.getByRole('link', {name: 'Compare groups'}).click();
@@ -67,6 +69,33 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('button', {name: /^Rank/}).click();
     await page.getByRole('option', {name: 'Phylum', exact: true}).click();
     await expect(page.getByRole('columnheader', {name: 'Bacteroidota'})).toBeVisible();
+
+    await page.getByRole('link', {name: 'Which steps change?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/steps/);
+    await expect(result('Steps that change')).toHaveText(/^\d+ of \d+$/);
+    const step = page.getByRole('button', {name: /^\d+\.\d+\.\d+\.\d+/, pressed: false}).first();
+    const enzyme = (await step.innerText()).split('\n')[0];
+    await step.click();
+    const chosenStep = page.getByRole('region', {name: 'Chosen step'});
+    await expect(chosenStep.getByText(enzyme, {exact: true})).toBeVisible();
+    await expect(chosenStep.getByRole('heading', {name: 'Who makes it'})).toBeVisible();
+    // The file has shapes and texts that can be edited, and no part of the page itself
+    const figure = page.getByRole('button', {name: 'Download the figure'});
+    await figure.click();
+    const drawing = await download(page, /^SVG/);
+    expect(drawing.name).toMatch(/^unipept_map\d+_steps\.svg$/);
+    expect(drawing.content.toString()).toContain(`>${enzyme}</text>`);
+    expect(drawing.content.toString()).not.toContain('foreignObject');
+    await chosenStep.getByRole('button', {name: 'Download the table'}).click();
+    const table = await download(page, /^Tab separated/);
+    expect(table.name).toBe(`unipept_${enzyme}_makers.tsv`);
+    expect(table.content.toString().split('\n')[1].split('\t')[1]).toBe('family');
+    await page.getByRole('button', {name: 'KEGG map', exact: true}).click();
+    await expect(page.locator('.kegg-map svg')).toBeVisible();
+    await figure.click();
+    const map = await download(page, /^PNG, \d/);
+    // The width of an image is in the header of the file
+    expect(map.content.readUInt32BE(16)).toBeGreaterThan(500);
 
     await page.getByRole('link', {name: 'Who is there?'}).click();
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);

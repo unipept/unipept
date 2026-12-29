@@ -26,7 +26,8 @@
                 name="report-card-control"
                 :class="['report-card__actions', {
                     'report-card__actions--stacked': layout.stacked,
-                    'report-card__actions--lead': layout.lead
+                    'report-card__actions--lead': layout.compact,
+                    'report-card__actions--split': layout.split
                 }]"
                 @before-leave="pinInPlace"
             >
@@ -66,7 +67,8 @@ import ViewTransition from "@/components/shared/ViewTransition.vue";
  * The controls are on the right of the title while they fit there. Otherwise they take a row of their own below the
  * title, where a filter grows and the icon buttons are at the right end. Segments that do not fit in that row
  * beside the other controls become a dropdown on a row of its own: the actions slot gets `compact` for it, and the
- * first control, the segments or a select, then takes the full width.
+ * first control then takes the full width. A select as first control becomes narrower instead. When that is not enough,
+ * it shares its row with the icon buttons, and the other controls are below it.
  */
 const props = withDefaults(defineProps<{
     /** The id of the heading, which "On this page" links to. */
@@ -93,8 +95,10 @@ const TITLE_GAP = 16;
 /** The smallest width of the title block beside the controls, as in the CSS below: of level 2, and of level 3. */
 const TITLE_MIN_WIDTH = 240;
 const PART_TITLE_MIN_WIDTH = 180;
+/** A select stays at least this wide beside all other controls. */
+const SELECT_MIN_WIDTH = 200;
 
-const layout = ref({ stacked: false, lead: false, compact: false });
+const layout = ref({ stacked: false, compact: false, split: false });
 /** Whether the last change of the layout came from a change of the width, which the controls follow without a move. */
 let resized = false;
 
@@ -121,10 +125,11 @@ const measure = () => {
     const stacked = sum(controls.map(widthOf)) + TITLE_GAP + titleWidth > width;
     const [first, ...rest] = controls;
     const besideRest = rest.length > 0 ? CONTROL_GAP + sum(rest.map(minWidthOf)) : 0;
-    const compact = stacked && first.matches(".control-segments-box") && widthOf(first) + besideRest > width;
-    const lead = stacked && rest.length > 0 && (compact || first.matches(".control-select-box") && widthOf(first) + besideRest > width);
+    const isTooWide = (firstWidth: number) => stacked && firstWidth + besideRest > width;
+    const compact = first.matches(".control-segments-box") && isTooWide(widthOf(first));
+    const split = first.matches(".control-select-box") && isTooWide(Math.min(widthOf(first), SELECT_MIN_WIDTH));
 
-    const next = { stacked, lead, compact };
+    const next = { stacked, compact, split };
     if (JSON.stringify(next) !== JSON.stringify(layout.value)) {
         resized = true;
         layout.value = next;
@@ -214,7 +219,7 @@ const pinInPlace = (element: Element) => {
 
 /* The controls in a row of their own: the first on the left, a filter that grows, and the icon buttons on the right. */
 .report-card__head--stacked {
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: stretch;
 }
 
@@ -233,6 +238,34 @@ const pinInPlace = (element: Element) => {
 
 .report-card__actions--lead > :deep(:first-child) {
     flex: 1 0 100%;
+}
+
+/* A select as first control has its own width, or less when the others need the room. */
+.report-card__actions--stacked > :deep(.control-select-box:first-child) {
+    flex: 1 1 140px;
+    width: auto;
+    max-width: var(--control-width, none);
+}
+
+/* The select with the icon buttons, then an empty row without a height that starts a new one, and then the others. */
+.report-card__actions--split::after {
+    content: "";
+    flex: 0 0 100%;
+    order: 2;
+}
+
+/* The empty row has a gap on both sides, and this takes one of them away. */
+.report-card__actions--split > :deep(:first-child),
+.report-card__actions--split > :deep(.control-icon-button) {
+    margin-bottom: -8px;
+}
+
+.report-card__actions--split > :deep(.control-icon-button) {
+    order: 1;
+}
+
+.report-card__actions--split > :deep(:not(:first-child, .control-icon-button)) {
+    order: 3;
 }
 
 .report-card__heading {

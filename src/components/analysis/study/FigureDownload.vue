@@ -21,9 +21,9 @@ const props = defineProps<{
 
 const { saveImage } = useReportCharts();
 
-/** There is no image while a part of the figure is loading. */
+/** There is no image while a part of the figure is loading, or when that failed. */
 const image = () => {
     const figure = props.figure();
-    return figure && !figure.querySelector("[role=progressbar]") ? figureSvg(figure) : undefined;
+    return figure && !figure.querySelector("[role=progressbar], [role=alert]") ? figureSvg(figure) : undefined;
 };
 </script>

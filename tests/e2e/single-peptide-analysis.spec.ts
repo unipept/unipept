@@ -1,5 +1,6 @@
 import {test, expect} from './fixtures';
-import type {Download, Locator, Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
+import {download, saveAsDownload} from './download';
 
 /** The card of the report with the given id in its heading. */
 const card = (page: Page, id: string) => page.locator('section', {has: page.locator(`#${id}:is(h2, h3)`)});
@@ -10,21 +11,6 @@ const fills = (card: Locator) => card.locator('.spa-report__chart').evaluate(box
     const outer = box.getBoundingClientRect();
     return !!svg && Math.abs(svg.width - outer.width) < 1 && Math.abs(svg.height - outer.height) < 1;
 });
-
-/** Takes the file system access API away, so that an export is a download that the test can read. */
-const saveAsDownload = (page: Page) => page.addInitScript(() => delete (window as {showSaveFilePicker?: unknown}).showSaveFilePicker);
-
-/** The download that starts with a click on a choice of the open menu, with its content. */
-async function download(page: Page, choice: string | RegExp): Promise<{name: string, content: Buffer}> {
-    const downloading: Promise<Download> = page.waitForEvent('download');
-    await page.getByRole('menuitem', {name: choice}).click();
-    const file = await downloading;
-    const chunks: Buffer[] = [];
-    for await (const chunk of await file.createReadStream()) {
-        chunks.push(chunk as Buffer);
-    }
-    return {name: file.suggestedFilename(), content: Buffer.concat(chunks)};
-}
 
 /** Holds the requests to an address until the test calls the function that it gives. */
 async function hold(page: Page, url: string): Promise<() => void> {

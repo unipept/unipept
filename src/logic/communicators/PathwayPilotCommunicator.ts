@@ -21,6 +21,33 @@ export interface PathwayVisualizationData {
     nodes: any[];
 }
 
+/** Something that is drawn on the map: a rectangle, a circle or a line of points, in the coordinates of the image. */
+export interface PathwayNode {
+    x?: number;
+    y?: number;
+    x1?: number;
+    y1?: number;
+    x2?: number;
+    y2?: number;
+    points?: string;
+    info: {
+        ecNumbers: { id: string }[];
+        compounds: { id: string, name: string }[];
+    };
+}
+
+/** The numbers are places in the list of nodes. */
+export interface PathwayStepsData {
+    nodes: PathwayNode[];
+    steps: {
+        /** What does the step. */
+        nodes: number[];
+        substrates: number[];
+        products: number[];
+        direction: string;
+    }[];
+}
+
 export default class PathwayPilotCommunicator {
     constructor(
         private readonly apiBaseUrl: string = DEFAULT_PATHWAY_PILOT_BASE_URL
@@ -40,6 +67,10 @@ export default class PathwayPilotCommunicator {
 
     public async fetchPathwayVisualization(id: string): Promise<PathwayVisualizationData> {
         return this.fetchJSON(`${this.apiBaseUrl}/pathway/${id}`);
+    }
+
+    public async fetchPathwaySteps(id: string): Promise<PathwayStepsData> {
+        return this.fetchJSON(`${this.apiBaseUrl}/pathway/${id}/steps`);
     }
 
     private async fetchJSON(url: string): Promise<any> {
