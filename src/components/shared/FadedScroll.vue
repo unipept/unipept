@@ -3,6 +3,7 @@
         :is="tag"
         ref="box"
         class="faded-scroll"
+        data-fade=""
         :tabindex="needsFocus ? 0 : undefined"
     >
         <slot />
