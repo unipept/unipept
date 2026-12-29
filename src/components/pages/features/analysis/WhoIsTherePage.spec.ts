@@ -245,7 +245,7 @@ describe("WhoIsTherePage", () => {
         expect([cells[0], cells[39]].map(cell => parseInt((cell.element as HTMLElement).style.getPropertyValue("--part"))))
             .toEqual([100, 51]);
 
-        const tooltips = () => page.findAll(".v-tooltip .v-overlay__content").map(text);
+        const tooltips = () => page.findAll(".v-tooltip .v-overlay__content").filter(tooltip => tooltip.isVisible()).map(text);
         await cells[39].trigger("mouseenter");
         expect(tooltips()).toEqual(["Homo sapiens in Ill 20: 3.2%"]);
         await cells[39].trigger("mouseleave");
