@@ -27,8 +27,8 @@
             v-if="largest"
             #footer
         >
-            Most protein without a species is of {{ nameOf(largest.id) }}. The real species may be missing in UniProtKB, or
-            the peptides are the same in more than one species.
+            Of the families with an unknown species, {{ nameOf(largest.id) }} has the most protein. The real species may be
+            missing in UniProtKB, or the peptides are the same in more than one species.
         </template>
     </report-card>
 </template>

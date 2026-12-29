@@ -265,7 +265,7 @@ describe("WhoIsTherePage", () => {
             "Ill 1: The species 20%, Only the family 60%, Nothing: no match in UniProtKB 20%"
         ]);
         expect(facts(page)).toContain("Species not known: 50% → 75%");
-        expect(text(card(page, "known").get(".report-card__footer"))).toContain("Most protein without a species is of Lachnospiraceae.");
+        expect(text(card(page, "known").get(".report-card__footer"))).toContain("Of the families with an unknown species, Lachnospiraceae has the most protein.");
     });
 
     it("has no card for animals and plants when there are none", async () => {

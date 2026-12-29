@@ -200,7 +200,7 @@ watch([view, () => fullscreen.value?.isFullscreen], ([view, isFullscreen]) => {
 
 const hint = computed(() => view.value === "icicle"
     ? "Click a cell to zoom in. Click the first column or right-click to zoom out."
-    : "Click a part to zoom in, and the middle to zoom out. The rings are domain, phylum, family and species.");
+    : "Click a part to zoom in, and the middle to zoom out. The rings go from domain to phylum, family and species.");
 
 /** The taxon that fills the picture. */
 const focus = ref<NcbiId | undefined>(ROOT);
@@ -333,9 +333,11 @@ const sunburstTree = computed(() => onlyRanks(props.tree, SUNBURST_RANKS));
 
 /** The number of rings that a taxon needs with all that is in it. */
 const ringsOf = ({ children }: OrganismNode): number => 1 + Math.max(0, ...children.map(ringsOf));
+/** The number of rings in the picture, which are wider when the user zooms in. */
+const rings = computed(() => ringsOf(findNode(sunburstTree.value, focus.value ?? ROOT) ?? sunburstTree.value));
 /** The width of a letter in a sunburst, of which the labels have one size. */
 const LETTER_WIDTH = 5.2;
-/** As much of a name as fits in a ring. The rings are wider when the user zooms in. */
+/** As much of a name as fits in a ring. */
 const labelOf = ({ name, extra }: { name: string, extra?: OrganismNode["extra"] }, ringWidth: number) => {
     if (extra?.rank === "root") {
         return "All";
@@ -355,9 +357,8 @@ const configureSunburst = computed(() => {
         settings.useFixedColors = true;
         settings.fixedColorPalette = palette;
         settings.fixedColorHash = ({ id }) => places.get(id) ?? 0;
-        settings.getLabel = node => node.name === "empty"
-            ? ""
-            : labelOf(node as OrganismNode, settings.radius / ringsOf(findNode(sunburstTree.value, focus.value ?? ROOT) ?? sunburstTree.value));
+        settings.getLabel = node =>
+            node.name === "empty" ? "" : labelOf(node as OrganismNode, settings.radius / rings.value);
         settings.getTooltipText = tooltipText;
         settings.getTitleText = ({ name, extra }) => `${name}: ${sharesOf(extra)}`;
     };
@@ -380,14 +381,10 @@ const configureSunburst = computed(() => {
     min-height: 0;
 }
 
-/* The parts of a sunburst are apart, and those of deeper levels wait until the user zooms in. */
+/* The parts of a sunburst are apart. */
 .all-organisms__chart :deep(.arc) {
     stroke: var(--ui-surface);
     stroke-width: 1;
-}
-
-.all-organisms__chart :deep(.arc.toHide) {
-    opacity: 0;
 }
 
 .all-organisms__chart :deep(.arc ~ text) {
