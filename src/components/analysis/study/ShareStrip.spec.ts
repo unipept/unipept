@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import mountComponent from "../../../../tests/unit/mountComponent";
 import ShareStrip from "./ShareStrip.vue";
+
+vi.mock("lru-cache-idb", () => import("../../../../tests/unit/lruCacheIdbMock"));
 
 it.each([
     { samples: 6, isDense: false }, { samples: 7, isDense: true }

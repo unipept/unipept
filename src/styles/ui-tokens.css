@@ -72,14 +72,15 @@
     --ui-json-number: #fdba74;
     --ui-json-literal: #f9a8d4;
 
+    /* A longer figure scrolls. */
+    --ui-figure-max-height: min(480px, 70vh);
+
     /*
      * Data graphics, such as the bars of a ranking: the blue of the strongest cells of the taxonomy icicle, a little
      * darker so that a thin bar stands out from its track, and the lightest blue of the icicle. Text on the soft blue
      * is dark blue, and text on the strong blue is dark.
      */
     --ui-data: #5f8dc0;
-    /* A longer figure scrolls. */
-    --ui-figure-max-height: min(480px, 70vh);
     --ui-data-soft: #e1e9f4;
     --ui-data-text: #24507f;
     --ui-on-data: #111827;
