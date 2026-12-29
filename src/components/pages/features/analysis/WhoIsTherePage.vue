@@ -15,7 +15,7 @@
             type="warning"
         >
             <p>
-                {{ samplesWithoutMicrobes.map(({ name }) => name).join(", ") }}: no peptide comes from a microbe, so
+                {{ samplesWithoutMicrobes.join(", ") }}: no peptide comes from a microbe, so
                 nothing is tested. Leave these samples out to compare the microbes of the others.
             </p>
         </ui-callout>
@@ -86,6 +86,7 @@ import TaxaCard from "@/components/analysis/study/who/TaxaCard.vue";
 import UnrecognisedCard from "@/components/analysis/study/who/UnrecognisedCard.vue";
 import UiCallout from "@/components/shared/UiCallout.vue";
 import useOrganismTree from "@/composables/study/useOrganismTree";
+import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import useTaxaOfRank from "@/composables/study/useTaxaOfRank";
 import { NcbiRank } from "@/logic/ontology/taxonomic/Ncbi";
@@ -166,8 +167,5 @@ const animalsAndPlants = computed(() => {
         : known;
 });
 
-const samplesWithoutMicrobes = computed(() => {
-    const { first = [], second = [] } = study.parts?.microbes ?? {};
-    return [...study.firstSamples, ...study.secondSamples].filter((_, i) => [...first, ...second][i] === 0);
-});
+const samplesWithoutMicrobes = useSamplesWithoutMicrobes();
 </script>
