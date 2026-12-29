@@ -16,12 +16,7 @@
                 page="mpaStudyWho"
             >
                 <template #answer>
-                    <span
-                        v-if="taxa.isLoading.value"
-                        role="status"
-                    >
-                        Looking up the names…
-                    </span>
+                    <names-loading v-if="taxa.isLoading.value" />
                     <template v-else-if="study.canTest && samplesWithoutMicrobes.length > 0">{{ NO_MICROBES }}</template>
                     <template v-else>
                         <template v-if="growth"><taxon-gain :taxon="growth" />{{ loss ? ", " : "." }}</template>
@@ -100,6 +95,7 @@ import * as d3 from "d3";
 import { computed } from "vue";
 import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
 import MakersAnswer from "@/components/analysis/study/makers/MakersAnswer.vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
 import GroupSpecies from "@/components/analysis/study/overview/GroupSpecies.vue";
 import OverviewCard from "@/components/analysis/study/overview/OverviewCard.vue";
 import PathwayMakers from "@/components/analysis/study/overview/PathwayMakers.vue";

@@ -1,7 +1,6 @@
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
-import { TAXON_RANKS } from "@/logic/processors/taxonomic/RankAmounts";
 import type { TaxonRank } from "@/logic/processors/taxonomic/RankAmounts";
 import { plural } from "@/logic/utils/Formatting";
 
@@ -16,8 +15,12 @@ export const RANK_NAMES: Record<TaxonRank, { one: string, many: string }> = {
 };
 /** The name of a rank with a capital. */
 export const rankTitle = (rank: TaxonRank): string => RANK_NAMES[rank].one.replace(/^./, first => first.toUpperCase());
-/** The choices of a control for the rank. */
-export const RANK_ITEMS = TAXON_RANKS.map(value => ({ value, title: rankTitle(value) }));
+
+/** The ranks on a page that has only two of them, and the choices of its control. */
+export type MicrobeKind = "species" | "family";
+export const MICROBE_KINDS: { value: MicrobeKind, title: string }[] = [
+    { value: "species", title: "Species" }, { value: "family", title: "Families" }
+];
 
 /** The text for a rank at which no microbe is known. */
 export const noTaxaText = (rank: TaxonRank): string => rank === "species"

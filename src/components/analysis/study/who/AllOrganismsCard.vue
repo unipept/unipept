@@ -102,12 +102,11 @@
             role="status"
         >
             <p>
-                <component
-                    :is="chosen.extra.rank === 'species' ? 'em' : 'span'"
+                <taxon-name
                     class="study-table__name"
-                >
-                    {{ chosen.name }}
-                </component>
+                    :name="chosen.name"
+                    :is-species="chosen.extra.rank === 'species'"
+                />
                 <span class="all-organisms__rank">{{ chosen.extra.rank }}, part of the whole sample</span>
             </p>
             <share-change
@@ -143,6 +142,7 @@ import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import { organismsTable } from "@/components/analysis/study/studyTables";
 import TableDownload from "@/components/analysis/study/TableDownload.vue";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
 import Icicle from "@/components/results/taxonomic/Icicle.vue";
 import Sunburst from "@/components/results/taxonomic/Sunburst.vue";
