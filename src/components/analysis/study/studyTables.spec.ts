@@ -68,7 +68,7 @@ describe("the tables of a study", () => {
     });
 
     it("has the test of a function in all microbes", () => {
-        const change = { change: 1, pValue: 0.01, correctedPValue: 0.02, isClear: true, share: 0.5 };
+        const change = { change: 1, pValue: 0.01, correctedPValue: 0.02, isClear: true, isConfirmed: true, share: 0.5 };
         const pathway = {
             annotation: "KEGG:map1", name: "One", code: "KEGG map1", verdict: "", peptides: [], change, changes: [], ...shares
         };
