@@ -129,6 +129,8 @@
 import { computed, ref, useTemplateRef } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import ChangeDetails from "@/components/analysis/study/changed/ChangeDetails.vue";
+import { DIRECTIONS } from "@/components/analysis/study/changed/directions";
+import type { Direction } from "@/components/analysis/study/changed/directions";
 import type { ShownChange } from "@/components/analysis/study/changed/ShownChange";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
@@ -159,10 +161,6 @@ const props = defineProps<{
     table: () => Table;
 }>();
 
-type Direction = "all" | "more" | "less";
-const DIRECTIONS: { value: Direction, title: string }[] = [
-    { value: "all", title: "All" }, { value: "more", title: "More" }, { value: "less", title: "Less" }
-];
 const direction = ref<Direction>("all");
 const ofDirection = computed(() => props.changes.filter(({ isMore }) =>
     direction.value === "all" || isMore === (direction.value === "more")));

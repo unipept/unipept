@@ -6,6 +6,7 @@ import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
+import { TESTED_TIMES } from "@/logic/processors/study/FunctionShares";
 import { mainMicrobes, reasonText } from "@/logic/processors/study/ReasonWords";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 
@@ -18,7 +19,8 @@ export const numberCell = (value: number): string => `${Number(value.toPrecision
 const shareTitles = ({ firstGroup, secondGroup }: ComparedGroups, whole: string) =>
     [firstGroup, secondGroup].map(group => `Part of ${whole} in ${group!.name}`);
 
-const CHANGE_TITLES = ["Change of the typical sample (log2)", "p-value", "Corrected p-value"];
+const changeTitles = (compared: "sample" | "peptide", pValue = "p-value") =>
+    [`Change of the typical ${compared} (log2)`, pValue, "Corrected p-value"];
 /** Without a result there was too little to test. */
 const changeCells = (change?: Pick<AmountChange<unknown>, "change" | "pValue" | "correctedPValue">) =>
     change ? [change.change, change.pValue, change.correctedPValue].map(numberCell) : ["", "", ""];
@@ -31,7 +33,7 @@ export const taxaTable = (
     whole: string,
     names: ComparedGroups
 ): Table => [
-    ["Name", "Taxon ID", "Family", ...shareTitles(names, whole), ...CHANGE_TITLES, ...sampleNames(names)],
+    ["Name", "Taxon ID", "Family", ...shareTitles(names, whole), ...changeTitles("sample"), ...sampleNames(names)],
     ...taxa.map(({ name, id, familyName = "", averages, change, first, second }) => [
         name, id === 0 ? "" : `${id}`, familyName, ...averages.map(numberCell), ...changeCells(change), ...[...first, ...second].map(numberCell)
     ])
@@ -52,13 +54,17 @@ export function organismsTable(tree: OrganismNode, names: ComparedGroups): Table
 /** Functions of one kind, with their share of every group and of every sample. */
 export function functionsTable(functions: ShownFunction[], names: ComparedGroups): Table {
     const isTested = functions.some(({ verdict }) => verdict !== undefined);
+    const arePathways = functions[0]?.annotation.startsWith("KEGG:");
+    const pValue = arePathways ? undefined : `p-value of more than ${TESTED_TIMES} times`;
     return [
         [
-            "Name", "Code", "Peptides", ...shareTitles(names, "all microbes"), ...isTested ? ["Inside the families"] : [],
+            "Name", "Code", "Peptides", ...shareTitles(names, "all microbes"),
+            ...isTested ? [...changeTitles("sample", pValue), "Inside the families"] : [],
             ...sampleNames(names)
         ],
-        ...functions.map(({ name, code, peptides, averages, verdict, first, second }) => [
-            name, code, `${peptides.length}`, ...averages.map(numberCell), ...isTested ? [verdict ?? ""] : [],
+        ...functions.map(({ name, code, peptides, averages, change, verdict, first, second }) => [
+            name, code, `${peptides.length}`, ...averages.map(numberCell),
+            ...isTested ? [...changeCells(change), verdict ?? ""] : [],
             ...[...first, ...second].map(numberCell)
         ])
     ];
@@ -71,7 +77,7 @@ export const familyChangesTable = (families: ShownFamilyChanges[]): Table => [
 
 export const reasonsTable = (reasons: ShownReason[], nameOf: (id: NcbiId) => string, names: ComparedGroups): Table => [
     [
-        "Pathway", "Code", "Pathways with the same proteins", ...shareTitles(names, "all microbes"), ...CHANGE_TITLES, "Reason",
+        "Pathway", "Code", "Pathways with the same proteins", ...shareTitles(names, "all microbes"), ...changeTitles("sample"), "Reason",
         "Adds most by its number", "Adds most by what it makes"
     ],
     ...reasons.map(reason => {

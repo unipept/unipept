@@ -11,19 +11,27 @@ export interface TestResult {
 /**
  * Welch's t-test, in which each group has its own variance. Both groups need at least two values, of an ordinary size,
  * such as logarithms.
+ *
+ * @param margin a real difference that is not larger does not count. The p-value is then the chance of a result that is at
+ * least as large when the real difference is the margin (McCarthy and Smyth)
  */
-export function welchTest(first: number[], second: number[]): TestResult {
+export function welchTest(first: number[], second: number[], margin = 0): TestResult {
     const change = d3.mean(second)! - d3.mean(first)!;
     // The variance of the average of each group
     const [a, b] = [first, second].map(values => d3.variance(values)! / values.length);
     const variance = a + b;
     if (variance < 1e-12) {
         // The values in a group are all the same, apart from rounding
-        return { change, pValue: Math.abs(change) < 1e-9 ? 1 : 0 };
+        return { change, pValue: Math.abs(change) < margin + 1e-9 ? 1 : 0 };
     }
     const degreesOfFreedom = variance ** 2 / (a ** 2 / (first.length - 1) + b ** 2 / (second.length - 1));
-    const x = degreesOfFreedom / (degreesOfFreedom + change ** 2 / variance);
-    return { change, pValue: incompleteBeta(degreesOfFreedom / 2, 0.5, x) };
+    /** The chance that the difference is this much higher than the real one. */
+    const above = (distance: number) => {
+        const x = degreesOfFreedom / (degreesOfFreedom + distance ** 2 / variance);
+        const chance = incompleteBeta(degreesOfFreedom / 2, 0.5, x) / 2;
+        return distance < 0 ? 1 - chance : chance;
+    };
+    return { change, pValue: above(Math.abs(change) - margin) + above(Math.abs(change) + margin) };
 }
 
 /**

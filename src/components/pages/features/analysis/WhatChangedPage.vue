@@ -8,9 +8,15 @@
                 {{ TOO_SMALL_TEXT }}
             </template>
             <template v-else-if="proteins.length === 0">
-                <strong>No clear changes.</strong> That does not mean that nothing changes. With few samples, or samples
-                that differ a lot, most changes stay hidden.
-                <template v-if="hasFunctions">Below is everything that we found.</template>
+                <strong>No clear changes inside the families.</strong>
+                <template v-if="changedFunctions">
+                    But all microbes together have clearly more or less of {{ changedFunctions }}: see “All functions”.
+                </template>
+                <template v-else>
+                    That does not mean that nothing changes. With few samples, or samples that differ a lot, most changes
+                    stay hidden.
+                    <template v-if="hasFunctions">Below is everything that we found.</template>
+                </template>
             </template>
         </template>
 
@@ -18,7 +24,9 @@
         <left-out-families
             v-if="!isLoading"
             :families="leftOut"
-        />
+        >
+            <template v-if="hasFunctions">What that does to all microbes together is in “All functions”.</template>
+        </left-out-families>
         <template v-if="proteins.length > 0">
             <p
                 v-if="isLoading"
@@ -67,7 +75,7 @@ import StudyPage from "@/components/analysis/study/StudyPage.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useTaxonNames from "@/composables/ontology/useTaxonNames";
 import useStudyFunctions from "@/composables/study/useStudyFunctions";
-import { TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changedFunctionsText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { functionCode, functionName, mainFunction } from "@/logic/processors/study/FunctionNames";
 import { changeSize } from "@/logic/processors/study/StudyParts";
 import { ANNOTATION_KINDS, changesPerFamily } from "@/logic/processors/study/ProteinChanges";
@@ -148,6 +156,8 @@ const leftOut = computed(() => study.comparison?.familiesLeftOut.map(({ family, 
 const allFunctions = useStudyFunctions();
 const hasFunctions = computed(() =>
     Object.values(allFunctions.value?.perKind ?? {}).some(functions => functions.length > 0));
+
+const changedFunctions = computed(() => allFunctions.value && changedFunctionsText(allFunctions.value.perKind));
 
 const tests = computed(() => Object.fromEntries(
     ANNOTATION_KINDS.map(kind => [kind, study.comparison!.annotations[kind].length])

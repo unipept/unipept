@@ -103,11 +103,12 @@ export default class GroupComparison {
      * decide. The average share must confirm a clear change: it changes in the same direction, and at least half as much.
      *
      * @param rows for everything to compare its amount in each sample
+     * @param margin a change that is not larger does not count. It is a logarithm
      * @returns the changes, the most certain one first
      */
-    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>): AmountChange<K>[] {
+    public changes<K>(rows: Iterable<[K, ArrayLike<number>]>, margin = 0): AmountChange<K>[] {
         return judge(this.levels(rows).map(({ levels, averages, ...row }) => {
-            const result = this.test(levels);
+            const result = this.test(levels, margin);
             return { ...row, ...result, isConfirmed: isConfirmedBy(averages, result.change) };
         }));
     }
@@ -238,8 +239,8 @@ export default class GroupComparison {
         return result;
     }
 
-    private test(values: number[]): TestResult {
-        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length));
+    private test(values: number[], margin = 0): TestResult {
+        return welchTest(values.slice(0, this.first.length), values.slice(this.first.length), margin);
     }
 
     /** The average of each group. Samples without a value do not count. */

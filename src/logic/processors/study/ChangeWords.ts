@@ -120,6 +120,16 @@ export function insideFamiliesText(
     return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
 }
 
+/** Which functions change in all microbes together, for example "12 enzymes and 1 pathway". Not there when none does. */
+export function changedFunctionsText(
+    { EC: enzymes, KEGG: pathways }: Record<"EC" | "KEGG", { change?: { isClear: boolean } }[]>
+): string | undefined {
+    const counts = ([[enzymes, "enzyme", "enzymes"], [pathways, "pathway", "pathways"]] as const)
+        .map(([functions, one, many]) => ({ count: functions.filter(({ change }) => change?.isClear).length, one, many }))
+        .filter(({ count }) => count > 0);
+    return counts.length > 0 ? counts.map(({ count, one, many }) => plural(count, one, many)).join(" and ") : undefined;
+}
+
 /** Whether one change goes up and the other one down, when neither is so small that it is "about the same". */
 const isOpposite = (one: number, other: number): boolean =>
     one * other < 0 && Math.min(Math.abs(one), Math.abs(other)) >= SMALLEST_CHANGE;
