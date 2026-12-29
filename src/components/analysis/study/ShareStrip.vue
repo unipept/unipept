@@ -1,7 +1,7 @@
 <template>
     <svg
         ref="strip"
-        class="share-strip"
+        :class="['share-strip', { 'share-strip--dense': isDense }]"
         :viewBox="`0 ${PLACES[part].top} ${width} ${PLACES[part].height}`"
         :style="{ height: `${PLACES[part].height}px` }"
         :role="part === 'scale' ? undefined : 'img'"
@@ -50,6 +50,7 @@
 <script setup lang="ts">
 import { useElementSize } from "@vueuse/core";
 import { computed, useTemplateRef } from "vue";
+import { MANY_SAMPLES } from "@/composables/study/useComparedSamples";
 import { shareText } from "@/logic/processors/study/ChangeWords";
 
 /**
@@ -66,6 +67,9 @@ const props = withDefaults(defineProps<{
     second: () => [],
     part: "whole"
 });
+
+/** Many samples cover each other. Then they are see-through: the darker a place, the more samples it has. */
+const isDense = computed(() => props.first.length + props.second.length > MANY_SAMPLES);
 
 const PLACES = { whole: { top: 0, height: 52 }, samples: { top: 0, height: 34 }, scale: { top: 38, height: 14 } };
 
@@ -117,5 +121,15 @@ const label = computed(() => [props.first, props.second]
 .share-strip__disc {
     fill: var(--ui-text-muted);
     stroke: var(--ui-surface);
+}
+
+.share-strip--dense .share-strip__ring {
+    fill: none;
+    stroke-opacity: 0.45;
+}
+
+.share-strip--dense .share-strip__disc {
+    fill-opacity: 0.35;
+    stroke: none;
 }
 </style>
