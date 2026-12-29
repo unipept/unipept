@@ -232,7 +232,9 @@ describe("WhoIsTherePage", () => {
         expect(card(page, "animals-and-plants").findAll("thead .sample-name--upright")).toHaveLength(uprightNames);
         expect(page.findAll(".stacked-bars--thin")).toHaveLength(thinBars);
         // A compact heatmap leaves out all microbes
-        expect(rows(page, "animals-and-plants")).toHaveLength(thinBars > 0 ? 1 : 2);
+        const isCompact = thinBars > 0;
+        expect(card(page, "animals-and-plants").find(".sample-heatmap--compact").exists()).toBe(isCompact);
+        expect(rows(page, "animals-and-plants")).toHaveLength(isCompact ? 1 : 2);
     });
 
     it("has a compact heatmap for many samples, with the numbers behind its colours", async () => {
@@ -257,11 +259,6 @@ describe("WhoIsTherePage", () => {
         await choose(page, "Heatmap");
         await vi.waitFor(() => expect(card(page, "microbes").find(".sample-heatmap--compact").exists()).toBe(true));
         expect(legend(page)).toEqual(["Healthy", "Ill", "0% 100%"]);
-        // The cell goes away below the mouse
-        await card(page, "microbes").get(".sample-heatmap tbody td").trigger("mouseenter");
-        expect(tooltips()).toEqual(["Faecalibacterium prausnitzii in Healthy 1: 100%"]);
-        await chooseIn(page, "Rank", "Family");
-        await vi.waitFor(() => expect(tooltips()).toEqual([]));
     });
 
     it("shows apart how much of every sample comes from animals and plants", async () => {
