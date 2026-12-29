@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { createPinia, setActivePinia } from "pinia";
 import { calls, resetFakes } from "../../tests/unit/analysisFakes";
 import FakeWorker from "../../tests/unit/FakeWorker";
@@ -199,7 +200,27 @@ describe("StudyStore", () => {
             project.removeGroup(project.groups[1].id);
 
             expect(store.firstGroup?.id).toBe(project.groups[0].id);
+            expect(store.secondGroup).toBeUndefined();
             expect(store.canCompare).toBe(false);
+
+            const recovered = project.addGroup("Recovered");
+            project.addAnalysis(recovered, "Recovered 1", "AALTER", config);
+            expect([store.firstGroup?.name, store.secondGroup?.name]).toEqual(["Healthy", "Recovered"]);
+        });
+
+        it("forgets what was chosen for samples that are gone", async () => {
+            const project = openProject();
+            const store = useStudyStore();
+            const [healthy, ill] = project.groups;
+            const [gone, stays] = [healthy.analyses[0].id, ill.analyses[0].id];
+            store.leftOut = [gone, stays];
+            store.sources = { [gone]: 1, [stays]: 2 };
+
+            project.removeGroup(healthy.id);
+            await nextTick();
+
+            expect(store.leftOut).toEqual([stays]);
+            expect(store.sources).toEqual({ [stays]: 2 });
         });
 
         it("analyses the study, but does not compare groups with fewer than three samples", async () => {

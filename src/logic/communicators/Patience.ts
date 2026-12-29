@@ -1,5 +1,11 @@
 import { RequestError } from "@/logic/communicators/NetworkUtils";
 
+/** How a request is sent, by a function that sends it once. */
+export type Sending = <T>(request: (signal?: AbortSignal) => Promise<T>) => Promise<T>;
+
+/** Sends a request once, and waits for as long as it takes. */
+export const once: Sending = request => request();
+
 /** An ordinary answer takes less than a few seconds. */
 export const TIME_LIMIT = 60_000;
 /** How long to wait before every new try. */

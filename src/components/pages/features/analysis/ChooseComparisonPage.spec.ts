@@ -88,7 +88,7 @@ describe("ChooseComparisonPage", () => {
 
     it("says that it waits for the server when there is no answer for a while", async () => {
         const { page } = await openPage({ Healthy: 3, Ill: 3 });
-        const text = "The server is slow";
+        const text = "No answer from the server yet";
         await click(page, "Make the report");
         vi.useFakeTimers();
         const progressOf = (done: number) =>
