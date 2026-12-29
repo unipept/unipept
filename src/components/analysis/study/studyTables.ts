@@ -8,7 +8,7 @@ import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import type { AmountChange } from "@/logic/processors/comparison/GroupComparison";
-import { TESTED_TIMES } from "@/logic/processors/study/EnzymeShares";
+import { TESTED_TIMES } from "@/logic/processors/study/FunctionShares";
 import { mainMicrobes, reasonText } from "@/logic/processors/study/ReasonWords";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 
@@ -56,13 +56,17 @@ export function organismsTable(tree: OrganismNode, names: ComparedGroups): Table
 /** Functions of one kind, with their share of every group and of every sample. */
 export function functionsTable(functions: ShownFunction[], names: ComparedGroups): Table {
     const isTested = functions.some(({ verdict }) => verdict !== undefined);
+    const arePathways = functions[0]?.annotation.startsWith("KEGG:");
+    const pValue = arePathways ? undefined : `p-value of more than ${TESTED_TIMES} times`;
     return [
         [
-            "Name", "Code", "Peptides", ...shareTitles(names, "all microbes"), ...isTested ? ["Inside the families"] : [],
+            "Name", "Code", "Peptides", ...shareTitles(names, "all microbes"),
+            ...isTested ? [...changeTitles("sample", pValue), "Inside the families"] : [],
             ...sampleNames(names)
         ],
-        ...functions.map(({ name, code, peptides, averages, verdict, first, second }) => [
-            name, code, `${peptides.length}`, ...averages.map(numberCell), ...isTested ? [verdict ?? ""] : [],
+        ...functions.map(({ name, code, peptides, averages, change, verdict, first, second }) => [
+            name, code, `${peptides.length}`, ...averages.map(numberCell),
+            ...isTested ? [...changeCells(change), verdict ?? ""] : [],
             ...[...first, ...second].map(numberCell)
         ])
     ];

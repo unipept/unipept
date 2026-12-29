@@ -159,6 +159,16 @@ export function insideFamiliesText(
     return `${clear.length > 0 ? "Clear" : "Not clear"} in ${where}`;
 }
 
+/** Which functions change in all microbes together, for example "12 enzymes and 1 pathway". Not there when none does. */
+export function changedFunctionsText(
+    { EC: enzymes, KEGG: pathways }: Record<"EC" | "KEGG", { change?: { isClear: boolean } }[]>
+): string | undefined {
+    const counts = ([[enzymes, "enzyme", "enzymes"], [pathways, "pathway", "pathways"]] as const)
+        .map(([functions, one, many]) => ({ count: functions.filter(({ change }) => change?.isClear).length, one, many }))
+        .filter(({ count }) => count > 0);
+    return counts.length > 0 ? counts.map(({ count, one, many }) => plural(count, one, many)).join(" and ") : undefined;
+}
+
 /** A part of a change of the share, for example "+1.8 of every 100 proteins". */
 export const partText = (part: number): string => `${partNumber(part)} of every 100 proteins`;
 

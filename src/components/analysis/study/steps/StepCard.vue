@@ -148,7 +148,7 @@ import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import type { PathwayGraph } from "@/logic/processors/pathway/PathwayGraph";
 import { pValueText, shareText, timesText } from "@/logic/processors/study/ChangeWords";
-import { TESTED_TIMES } from "@/logic/processors/study/EnzymeShares";
+import { TESTED_TIMES } from "@/logic/processors/study/FunctionShares";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 

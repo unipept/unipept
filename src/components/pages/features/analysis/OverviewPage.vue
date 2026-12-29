@@ -44,7 +44,7 @@
                 page="mpaStudyChanged"
             >
                 <template #answer>
-                    {{ !study.canTest ? SMALL_GROUPS : proteins.length > 0 ? changesText(proteins) : "No clear changes." }}
+                    {{ proteinsText }}
                 </template>
                 <family-bars
                     v-if="changedFamilies.length > 0"
@@ -152,11 +152,12 @@ import { taxonColors } from "@/components/analysis/study/taxonColors";
 import TaxonGain from "@/components/analysis/study/who/TaxonGain.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
 import useSamplesWithoutMicrobes from "@/composables/study/useSamplesWithoutMicrobes";
+import useStudyFunctions from "@/composables/study/useStudyFunctions";
 import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
-import { changesText, groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changedFunctionsText, changesText, groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
 import { pairsOfStudy } from "@/logic/processors/study/SampleDifferences";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
@@ -188,6 +189,19 @@ const stepsDrawing = computed(() => steps.graph.value && steps.places.value.isEn
     : undefined);
 
 const proteins = computed(() => study.comparison?.proteins ?? []);
+const allFunctions = useStudyFunctions();
+const proteinsText = computed(() => {
+    if (!study.canTest) {
+        return SMALL_GROUPS;
+    }
+    if (proteins.value.length > 0) {
+        return changesText(proteins.value);
+    }
+    const changed = allFunctions.value && changedFunctionsText(allFunctions.value.perKind);
+    return changed
+        ? `No clear changes inside the families. All microbes together have clearly more or less of ${changed}.`
+        : "No clear changes.";
+});
 const changedFamilies = computed(() => taxa.isLoading.value ? [] : changesPerFamily(proteins.value)
     .slice(0, FAMILIES)
     .map(changes => ({ ...changes, name: taxa.nameOf(changes.id) })));
@@ -225,7 +239,7 @@ const facts = computed((): StudyFact[] => {
         ...canTest && tested.value > 0
             ? [{ title: "Pathways that change", value: formatNumber(reasons.value.length) }]
             : [],
-        ...canTest ? [{ title: "Clear changes", value: formatNumber(proteins.value.length) }] : [],
+        ...canTest ? [{ title: "Changes in families", value: formatNumber(proteins.value.length) }] : [],
         { title: "Protein from microbes", value: parts.microbes.averages.map(shareText).join(" → ") },
         { title: "Peptides with a match", value: shareText(matched) }
     ];
