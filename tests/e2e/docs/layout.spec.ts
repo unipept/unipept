@@ -101,8 +101,8 @@ test.describe('Documentation layout', () => {
         await expect(code).toHaveAttribute('data-fade', 'left');
 
         await page.getByRole('button', {name: 'Menu'}).click();
-        await page.getByRole('link', {name: 'umgap translate'}).click();
-        await expect(page).toHaveURL(/translate$/);
-        await expect(page.locator('.vp-doc pre').first()).toHaveAttribute('data-fade', /right/);
+        await page.getByRole('link', {name: 'umgap prot2tryp', exact: true}).click();
+        await expect(page).toHaveURL(/prot2tryp$/);
+        await expect(page.locator('.vp-doc pre').first()).toHaveAttribute('data-fade', 'right');
     });
 });
