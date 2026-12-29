@@ -8,6 +8,8 @@ const BOX = { width: 184, height: 96 };
 /** The size of a step that was not seen. */
 const UNSEEN_BOX = { width: 132, height: 30 };
 const SUBSTANCE = { height: 30, lineHeight: 15, minWidth: 60, padding: 24, letterWidth: 7.1, letters: 24 };
+/** The size of a substance without a name. */
+const DOT = 12;
 /** The room next to a box and between two rows. */
 const GAP = { x: 18, y: 26 };
 /** The room for an arrow that passes a row. */
@@ -16,7 +18,7 @@ const BEND_WIDTH = 10;
 /** A box, a substance, or the place where an arrow passes a row. */
 interface Node {
     substance?: PathwaySubstance;
-    /** The name in one or two lines. */
+    /** The name in one or two lines. Empty when KEGG gives no name. */
     lines?: string[];
     step?: StepBox;
     width: number;
@@ -100,14 +102,16 @@ export function layoutPart(
 const emptyNode = { row: 0, order: 0, x: 0, y: 0, top: 0, bottom: 0 };
 
 function substanceNode(substance: PathwaySubstance): Node {
-    const lines = nameLines(substance.name, SUBSTANCE.letters);
-    const textWidth = Math.ceil(d3.max(lines, line => line.length)! * SUBSTANCE.letterWidth);
+    const lines = substance.name ? nameLines(substance.name, SUBSTANCE.letters) : [];
+    const textWidth = Math.ceil((d3.max(lines, line => line.length) ?? 0) * SUBSTANCE.letterWidth);
     return {
         ...emptyNode,
         substance,
         lines,
-        width: Math.min(BOX.width, Math.max(SUBSTANCE.minWidth, textWidth + SUBSTANCE.padding)),
-        height: SUBSTANCE.height + (lines.length - 1) * SUBSTANCE.lineHeight,
+        width: lines.length === 0
+            ? DOT
+            : Math.min(BOX.width, Math.max(SUBSTANCE.minWidth, textWidth + SUBSTANCE.padding)),
+        height: lines.length === 0 ? DOT : SUBSTANCE.height + (lines.length - 1) * SUBSTANCE.lineHeight,
         mapX: substance.x,
         mapY: substance.y,
         above: [],

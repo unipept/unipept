@@ -24,14 +24,20 @@ export const pathways = new Map([
     ["map9", pathway("An illness", "Human Diseases", "Illnesses")]
 ]);
 
-/** A pathway from top to bottom. Every step is "a substance, the enzymes, an arrow, a substance". */
+/**
+ * A pathway from top to bottom. Every step is "a substance, the enzymes, an arrow, a substance". A substance such as "?1"
+ * has no name.
+ */
 export function stepsOf(...lines: string[]): PathwayStepsData {
     const nodes: PathwayNode[] = [];
     const add = (x: number, y: number, info: Partial<PathwayNode["info"]>) =>
         nodes.push({ x, y, info: { ecNumbers: [], compounds: [], ...info } }) - 1;
+    const places = new Map<string, number>();
     const substance = (name: string) => {
-        const place = nodes.findIndex(({ info }) => info.compounds[0]?.name === name);
-        return place >= 0 ? place : add(200, 200 * nodes.length, { compounds: [{ id: "", name }] });
+        const compounds = name.startsWith("?") ? [] : [{ id: "", name }];
+        const place = places.get(name) ?? add(200, 200 * nodes.length, { compounds });
+        places.set(name, place);
+        return place;
     };
     const steps = lines.map(line => {
         const [, from, enzymes, arrow, to] = /^(.*) (\S+) (->|<->) (.*)$/.exec(line)!;

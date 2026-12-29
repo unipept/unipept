@@ -8,11 +8,11 @@
         <!-- White border overlay to cover the image border edge -->
         <rect style="outline: white solid 10px; outline-offset: -5px;" width="100%" height="100%" fill="none" />
 
-        <!-- All selectable rectangles -->
+        <!-- All selectable rectangles and lines -->
         <!-- All rectangles with a match get split into color bands based on the number of groups that match there -->
         <!-- Other rectangles stay transparent so they can remain hoverable -->
         <g
-            v-for="(area, i) in selectableRects"
+            v-for="(area, i) in selectableBoxes"
             :key="`rect${i}`"
             :transform="`scale(${scale})`"
             class="cursor-events"
@@ -21,9 +21,31 @@
             @mouseenter="hoveredKey = `rect${i}`"
             @mouseleave="hoveredKey = undefined"
         >
+            <template v-if="area.shape === 'poly'">
+                <!-- The line itself is too thin to see its color, or to click on it -->
+                <line
+                    v-if="isOutlined(area, `rect${i}`)"
+                    v-bind="endsOf(area)"
+                    stroke="black"
+                    :stroke-width="LINE_WIDTH + 10"
+                />
+                <line
+                    v-for="({ color, ...ends }, j) in splitLine(area)"
+                    :key="j"
+                    v-bind="ends"
+                    :stroke="color"
+                    :stroke-width="LINE_WIDTH"
+                />
+                <line
+                    v-bind="endsOf(area)"
+                    stroke="transparent"
+                    :stroke-width="LINE_WIDTH + 10"
+                />
+            </template>
+
             <!-- Draw all the color bands for rectangles with a match -->
             <rect
-                v-for="(r, j) in splitRectangle(area)"
+                v-for="(r, j) in area.shape === 'rect' ? splitRectangle(area) : []"
                 :key="j"
                 :x="r.x1"
                 :y="r.y1"
@@ -36,6 +58,7 @@
             <!-- Transparent overlay to make all rectangles interactable  -->
             <!-- Stroke only when selected, otherwise no stroke to allow hover on adjacent areas -->
             <rect
+                v-if="area.shape === 'rect'"
                 :x="area.x1 - 1"
                 :y="area.y1 - 1"
                 :width="area.x2 - area.x1"
@@ -124,7 +147,17 @@ const selectedKey = ref<string | undefined>(undefined);
 const selectedArea = ref<any>(undefined);
 const hoveredKey = ref<string | undefined>(undefined);
 
-const selectableRects = computed(() => props.areas.filter(a => a.shape === 'rect' && isSelectable(a)));
+/** On some maps an enzyme is a thin line between two sugars, given by its four corners. */
+const LINE_WIDTH = 14;
+const lineOf = (area: any) => {
+    const [ax, ay, bx, by, cx, cy, dx, dy] = area.points.split(',').map(Number);
+    return { ...area, x1: (ax + dx) / 2, y1: (ay + dy) / 2, x2: (bx + cx) / 2, y2: (by + cy) / 2 };
+};
+const endsOf = ({ x1, y1, x2, y2 }: any) => ({ x1, y1, x2, y2 });
+
+const selectableBoxes = computed(() => props.areas
+    .filter(a => (a.shape === 'rect' || a.shape === 'poly') && isSelectable(a))
+    .map(a => a.shape === 'poly' ? lineOf(a) : a));
 const selectableCircles = computed(() => props.areas.filter(a => a.shape === 'circle'));
 
 const splitRectangle = (area: any): { x1: number; y1: number; x2: number; y2: number; color: string }[] => {
@@ -141,7 +174,17 @@ const splitRectangle = (area: any): { x1: number; y1: number; x2: number; y2: nu
     }));
 };
 
-const { rectTooltips, circleTooltips } = useCalculateAreaTooltip(selectableRects, selectableCircles);
+/** A piece of the line for every color. */
+const splitLine = (area: any): { x1: number; y1: number; x2: number; y2: number; color: string }[] => {
+    const colors: string[] = area.colors ?? [];
+    const at = (part: number) => [area.x1 + part * (area.x2 - area.x1), area.y1 + part * (area.y2 - area.y1)];
+    return colors.map((color, i) => {
+        const [[x1, y1], [x2, y2]] = [at(i / colors.length), at((i + 1) / colors.length)];
+        return { x1, y1, x2, y2, color };
+    });
+};
+
+const { rectTooltips, circleTooltips } = useCalculateAreaTooltip(selectableBoxes, selectableCircles);
 
 const onClick = (area: any, key: string) => {
     const isSame = selectedKey.value === key;
