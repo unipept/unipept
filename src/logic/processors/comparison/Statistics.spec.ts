@@ -27,9 +27,19 @@ describe("welchTest", () => {
         expect(swapped.pValue).toBeCloseTo(result.pValue, 12);
     });
 
+    // Also from the area under the curve
+    it.each([
+        { second: [4, 6, 5.5], pValue: 0.03383295 }, { second: [2.2, 2.6, 3], pValue: 0.76118346 }
+    ])("asks whether the difference with $second is more than 1", ({ second, pValue }) => {
+        expect(welchTest([1, 2, 3], second, 1).pValue).toBeCloseTo(pValue, 7);
+        expect(welchTest(second, [1, 2, 3], 1).pValue).toBeCloseTo(pValue, 7);
+    });
+
     it("is certain about groups in which all values are the same", () => {
         expect(welchTest([2, 2], [2, 2])).toEqual({ change: 0, pValue: 1 });
         expect(welchTest([2, 2], [3, 3])).toEqual({ change: 1, pValue: 0 });
+        expect(welchTest([2, 2], [3, 3], 1).pValue).toBe(1);
+        expect(welchTest([2, 2], [3, 3], 0.9).pValue).toBe(0);
     });
 });
 

@@ -65,6 +65,30 @@ describe("studyFunctions", () => {
         expect(familiesOf(EC[1])).toEqual([]);
     });
 
+    it("tests whether an enzyme changes more than 1.2 times in all microbes together, and a pathway at all", () => {
+        const row = (amounts: number[], ...annotations: string[]) => peptide(FAMILY, amounts, annotations);
+        const { perKind: { EC, KEGG } } = studyFunctions({
+            peptides: [
+                row([10, 11, 9, 100, 101, 99], "EC:1.1.1.1"), row([100, 101, 99, 115, 114, 116], "EC:2.2.2.2", "KEGG:map1"),
+                row([1, 1, 1, 1, 1, 1], "EC:3.3.3.3"), row([890, 887, 893, 785, 785, 785])
+            ],
+            first: [0, 1, 2], second: [3, 4, 5], changes: none
+        });
+
+        expect(EC.map(({ annotation, change }) => [annotation, change?.isClear])).toEqual([
+            ["EC:2.2.2.2", false], ["EC:1.1.1.1", true], ["EC:3.3.3.3", undefined]
+        ]);
+        expect(EC[0].change!.pValue).toBeGreaterThan(0.9);
+        expect(KEGG[0].change!.pValue).toBeLessThan(0.01);
+    });
+
+    it("tests nothing when a sample has no microbes", () => {
+        const { perKind: { EC } } = studyFunctions({
+            peptides: [peptide(FAMILY, [0, 9, 9, 90, 90, 90], ["EC:1.1.1.1"])], first: [0, 1, 2], second: [3, 4, 5], changes: none
+        });
+        expect(EC[0].change).toBeUndefined();
+    });
+
     it("leaves a sample without the family out of its averages", () => {
         // The second sample has nothing of the first family
         const { perKind: { GO }, familiesOf } = studyFunctions({ peptides, first: [0, 1], second, changes: none });

@@ -2,7 +2,7 @@
     <report-card
         id="functions"
         title="All functions"
-        result="Everything that we found in the microbes, also what does not change. The largest one first"
+        :result="result"
         :view="kind"
         aria-labelledby="functions"
     >
@@ -13,6 +13,14 @@
                 :items="kinds"
                 :collapsed="compact"
                 aria-label="Kind of function"
+            />
+            <control-segments
+                v-if="hasClear"
+                key="direction"
+                v-model="direction"
+                :items="DIRECTIONS"
+                :collapsed="compact"
+                aria-label="Direction in all microbes"
             />
             <control-filter-field
                 v-if="canSearch"
@@ -40,6 +48,7 @@
             <card-legend
                 v-if="shown.length > 0"
                 groups
+                :changes="hasClear"
             />
             <study-table
                 v-if="shown.length > 0"
@@ -83,15 +92,29 @@
                         />
                     </td>
                     <td>
-                        <span class="functions-card__shares">{{ row.averages.map(shareText).join(" → ") }}</span>
-                        <span class="study-table__note">{{ timesText(...row.averages, groups) }}</span>
+                        <share-change
+                            :averages="row.averages"
+                            :change="row.change"
+                        />
                     </td>
                     <td v-if="study.canTest">{{ row.verdict }}</td>
                     <template #details>
                         <detail-columns>
-                            <sample-details :shares="row">
+                            <sample-details
+                                :shares="row"
+                                :change="row.change"
+                            >
                                 Part of all microbes, with {{ plural(row.peptides.length, "peptide", "peptides") }}.
                             </sample-details>
+                            <chance-details
+                                v-if="study.canTest"
+                                :change="row.change"
+                                :tests="tests"
+                            >
+                                <template v-if="kind !== 'KEGG'">
+                                    We test whether it changes more than {{ TESTED_TIMES }} times.
+                                </template>
+                            </chance-details>
                             <detail-block title="How much of its protein does a family use for it?">
                                 <share-list
                                     v-if="openedFamilies.length > 0"
@@ -102,7 +125,8 @@
                                     v-if="study.canTest"
                                     #note
                                 >
-                                    We test inside a family, because more of a family is more of all its functions.
+                                    More of a family is more of all its functions. So a change inside a family tells that
+                                    the family itself makes more or less of it.
                                 </template>
                             </detail-block>
                         </detail-columns>
@@ -113,7 +137,9 @@
                 v-else
                 class="functions-card__message"
             >
-                No {{ KINDS[kind].one }} in the microbes of these samples matches “{{ search }}”.
+                {{ rows.length > 0
+                    ? `No ${KINDS[kind].one} in the microbes of these samples matches “${search}”.`
+                    : `No ${KINDS[kind].one} goes ${direction === "more" ? "up" : "down"} clearly.` }}
             </p>
             <list-pager
                 v-model="page"
@@ -126,14 +152,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import * as d3 from "d3";
+import { computed, ref, watch } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
+import ChanceDetails from "@/components/analysis/study/ChanceDetails.vue";
+import { DIRECTIONS } from "@/components/analysis/study/changed/directions";
+import type { Direction } from "@/components/analysis/study/changed/directions";
 import type { ShownFunction } from "@/components/analysis/study/changed/ShownFunction";
 import DetailBlock from "@/components/analysis/study/DetailBlock.vue";
 import DetailColumns from "@/components/analysis/study/DetailColumns.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import ListPager from "@/components/analysis/study/ListPager.vue";
 import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
+import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
 import ShareStrip from "@/components/analysis/study/ShareStrip.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
@@ -145,11 +176,13 @@ import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import useFunctionNames from "@/composables/ontology/useFunctionNames";
 import useShownRows from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { insideFamiliesText, shareText, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
+import { insideFamiliesText, verdictText } from "@/logic/processors/study/ChangeWords";
 import { functionCode, functionName } from "@/logic/processors/study/FunctionNames";
+import { TESTED_TIMES } from "@/logic/processors/study/FunctionShares";
 import type { FunctionShare, StudyFunctions } from "@/logic/processors/study/FunctionShares";
 import { ANNOTATION_KINDS } from "@/logic/processors/study/ProteinChanges";
 import type { AnnotationKind } from "@/logic/processors/study/ProteinChanges";
+import { changeSize } from "@/logic/processors/study/StudyParts";
 import { plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
@@ -161,7 +194,6 @@ const props = defineProps<{
 }>();
 
 const study = useStudyStore();
-const groups = computed((): [string, string] => [study.firstGroup!.name, study.secondGroup!.name]);
 
 const KINDS: Record<AnnotationKind, { title: string, one: string, many: string, find: string }> = {
     EC: { title: "Enzymes", one: "enzyme", many: "enzymes", find: "an enzyme" },
@@ -182,8 +214,26 @@ const insideText = ({ changes, peptides }: FunctionShare) => {
         : insideFamiliesText(changes, props.nameOf);
 };
 
-const names = useFunctionNames(() => props.functions.perKind[kind.value].map(({ annotation }) => annotation));
-const rows = computed(() => props.functions.perKind[kind.value].map((share): ShownFunction => ({
+const ofKind = computed(() => props.functions.perKind[kind.value]);
+const clear = computed(() => ofKind.value.filter(({ change }) => change?.isClear));
+const hasClear = computed(() => clear.value.length > 0);
+const direction = ref<Direction>("all");
+watch(hasClear, hasClear => direction.value = hasClear ? direction.value : "all");
+/** The clear changes start with the one that changes most. */
+const ofDirection = computed(() => direction.value === "all" ? ofKind.value : d3.sort(
+    clear.value.filter(({ change }) => change!.change > 0 === (direction.value === "more")), share => -changeSize(share)
+));
+const result = computed(() => {
+    const { one, many } = KINDS[kind.value];
+    return hasClear.value
+        ? `In all microbes together, ${plural(clear.value.length, `${one} changes`, `${many} change`)} clearly`
+        : "Everything that we found in the microbes, also what does not change. The largest one first";
+});
+const tests = computed(() =>
+    plural(ofKind.value.filter(({ change }) => change).length, KINDS[kind.value].one, KINDS[kind.value].many));
+
+const names = useFunctionNames(() => ofKind.value.map(({ annotation }) => annotation));
+const rows = computed(() => ofDirection.value.map((share): ShownFunction => ({
     ...share,
     name: functionName(share.annotation, names.definitionOf(share.annotation)?.name),
     code: functionCode({ kind: kind.value, annotation: share.annotation }),
@@ -223,12 +273,6 @@ const openedFamilies = computed(() => {
 
 .functions-card__table tbody .share-strip {
     margin-top: 2px;
-}
-
-.functions-card__shares {
-    font-weight: 500;
-    white-space: nowrap;
-    color: var(--ui-text-strong);
 }
 
 .functions-card__message {
