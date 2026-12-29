@@ -69,7 +69,7 @@
                 v-if="isEmpty"
                 class="makers-card__none"
             >
-                No pathway, species or family matches “{{ search }}”.
+                No pathway or {{ kind }} matches “{{ search }}”.
             </p>
             <study-table
                 v-if="!isEmpty"
@@ -235,7 +235,7 @@
 
 <script setup lang="ts">
 import { useElementSize } from "@vueuse/core";
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import DetailsToggle from "@/components/analysis/study/DetailsToggle.vue";
@@ -343,22 +343,25 @@ const openedMicrobe = computed(() => columns.value.find(({ id }) => id === opene
 
 /** The cell that the mouse is on. Its disc has no numbers of its own. */
 const pointed = ref<{ cell: HTMLElement, part: RowPart, pathway: string, microbe: string }>();
+// Without its cell, the mouse never leaves it
+watch(table, () => pointed.value = undefined);
 
 interface LegendItem {
     text: string;
     averages: [number, number];
     change?: { change: number, isClear: boolean };
 }
+const CHANGES: LegendItem[] = [
+    { text: "clearly more", averages: [0.2, 1], change: { change: 1, isClear: true } },
+    { text: "clearly less", averages: [1, 0.15], change: { change: -1, isClear: true } },
+    { text: "not clear", averages: [0.8, 0.7] }
+];
 const legend = computed((): { title: string, items: LegendItem[] }[] => [
     { title: "Groups", items: [
         { text: study.firstGroup!.name, averages: [0.45, 0] },
         { text: study.secondGroup!.name, averages: [0, 0.55] }
     ] },
-    { title: "Change", items: [
-        { text: "clearly more", averages: [0.2, 1], change: { change: 1, isClear: true } },
-        { text: "clearly less", averages: [1, 0.15], change: { change: -1, isClear: true } },
-        { text: "not clear", averages: [0.8, 0.7] }
-    ] }
+    ...study.canTest ? [{ title: "Change", items: CHANGES }] : []
 ]);
 </script>
 

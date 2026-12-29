@@ -45,10 +45,13 @@ export function pathwayMakers(
             all => addUp(all[0].amounts.length, all.map(({ amounts }) => amounts)),
             ({ [kind]: id }) => id!,
             ({ pathway }) => pathway
-        );
-        const tested = changesPerKey(comparison.changes(makers.map(([, , amounts], place) => [place, amounts])));
-        return makers.map(([microbe, pathway, amounts], place) =>
-            ({ microbe, pathway, averages: sharesOf(amounts).averages, change: tested.get(place) }));
+        )
+            .map(([microbe, pathway, amounts]) => ({ microbe, pathway, amounts, averages: sharesOf(amounts).averages }))
+            // A species can also share a peptide with others while none of its own are in the compared samples
+            .filter(({ averages }) => averages.some(share => share > 0));
+        const tested = changesPerKey(comparison.changes(makers.map(({ amounts }, place) => [place, amounts])));
+        return makers.map(({ microbe, pathway, averages }, place) =>
+            ({ microbe, pathway, averages, change: tested.get(place) }));
     };
     const changeOf = changesPerKey(changes);
     return {
