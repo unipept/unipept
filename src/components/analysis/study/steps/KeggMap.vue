@@ -1,9 +1,7 @@
 <template>
-    <v-progress-linear
+    <loading-bar
         v-if="map.loading.value"
-        indeterminate
-        color="primary"
-        aria-label="Loading the map"
+        label="Loading the map"
     />
     <ui-callout
         v-else-if="map.error.value"
@@ -51,6 +49,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from "vue";
+import LoadingBar from "@/components/analysis/study/LoadingBar.vue";
 import type { Direction, ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import PathwayImageOverlay from "@/components/pathway/PathwayImageOverlay.vue";
 import PathwayInteractiveImage from "@/components/pathway/PathwayInteractiveImage.vue";
