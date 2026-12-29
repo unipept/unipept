@@ -99,9 +99,30 @@ export function withUnnamed(node: OrganismNode): PictureNode {
     };
 }
 
+/** The same tree with only these ranks. What is in a taxon of another rank goes to the taxon above it. */
+export function onlyRanks(node: OrganismNode, ranks: AmountRank[]): OrganismNode {
+    const all = node.children.map(child => onlyRanks(child, ranks));
+    const isKept = ({ extra }: OrganismNode) => ranks.some(rank => rank === extra.rank);
+    return {
+        ...node,
+        selfCount: node.selfCount + d3.sum(all.filter(child => !isKept(child)), ({ selfCount }) => selfCount),
+        children: all.flatMap(child => isKept(child) ? [child] : child.children)
+    };
+}
+
 /** The taxa of a rank that are in a taxon, on all levels below it. */
 export const membersAt = ({ children }: OrganismNode, rank: AmountRank): OrganismNode[] =>
     children.flatMap(child => [...child.extra.rank === rank ? [child] : [], ...membersAt(child, rank)]);
+
+/** Which clear changes there are below a taxon, on all levels. */
+export function changesInside({ children }: OrganismNode): { more: boolean, less: boolean } {
+    const all = children.map(child => {
+        const { more, less } = changesInside(child);
+        const own = child.extra.change?.isClear ? child.extra.change.change : 0;
+        return { more: more || own > 0, less: less || own < 0 };
+    });
+    return { more: all.some(({ more }) => more), less: all.some(({ less }) => less) };
+}
 
 /** The taxon with this id in the tree. */
 export function findNode(node: OrganismNode, id: NcbiId): OrganismNode | undefined {

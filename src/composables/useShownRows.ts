@@ -9,12 +9,14 @@ import { matchesFilter } from "@/logic/utils/SinglePeptideReport";
  * @param size the number of rows on a page
  * @param textsOf what the user can search for in a row
  * @param search the text that the user looks for
+ * @param total the length of the whole list, when the card can leave out rows itself. The search then stays.
  */
 export default function useShownRows<T>(
-    rows: () => T[], size: number, textsOf: (row: T) => string[], search: Ref<string> = ref("")
+    rows: () => T[], size: number, textsOf: (row: T) => string[], search: Ref<string> = ref(""),
+    total: () => number = () => rows().length
 ) {
     /** A list that is short enough to see at once has no search. */
-    const canSearch = computed(() => rows().length > size);
+    const canSearch = computed(() => total() > size);
     const found = computed(() => canSearch.value ? rows().filter(row => matchesFilter(textsOf(row), search.value)) : rows());
     return { search, canSearch, found, ...usePage(found, () => size) };
 }
