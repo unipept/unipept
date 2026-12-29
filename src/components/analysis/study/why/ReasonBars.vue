@@ -18,21 +18,12 @@
                             v-for="{ text, color, width } of side"
                             :key="text"
                             :style="{ width: `${width}%`, background: color }"
-                            @mouseenter="hovered = { element: $event.currentTarget as HTMLElement, text }"
-                            @mouseleave="hovered = undefined"
+                            v-on="pointing(text)"
                         />
                     </div>
                 </div>
             </template>
-            <v-tooltip
-                v-if="hovered"
-                :key="hovered.text"
-                :model-value="true"
-                :target="hovered.element"
-                :text="hovered.text"
-                :open-on-hover="false"
-                location="top"
-            />
+            <hover-text :hovered="hovered" />
         </template>
         <div
             v-else
@@ -45,9 +36,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
+import HoverText from "@/components/analysis/study/HoverText.vue";
 import { isDrawn, LANES, widthScale } from "@/components/analysis/study/why/reasonLanes";
 import type { ReasonPart } from "@/components/analysis/study/why/ShownReason";
+import useHovered from "@/composables/study/useHovered";
 import { partText } from "@/logic/processors/study/ChangeWords";
 import type { Reason } from "@/logic/processors/study/PathwayReasons";
 
@@ -80,7 +73,7 @@ function textOf({ name, isUnknown, ...part }: ReasonPart, reason: Reason): strin
     return `${name}: ${partText(part[reason])}${isUnknown ? "" : `, because ${why}`}`;
 }
 
-const hovered = ref<{ element: HTMLElement, text: string }>();
+const { hovered, pointing } = useHovered();
 </script>
 
 <style scoped>
