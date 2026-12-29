@@ -88,7 +88,7 @@
                         v-else
                         ref="chart"
                         v-model="focus"
-                        :ncbi-root="tree"
+                        :ncbi-root="sunburstTree"
                         :configure="configureSunburst"
                         external-controls
                     />
@@ -153,8 +153,9 @@ import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
 import useDataColors from "@/composables/useDataColors";
 import type { ChartActions, FullscreenActions } from "@/composables/useReportCharts";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
-import { shareText, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
-import { findNode, membersAt, ROOT, UNNAMED, withUnnamed } from "@/logic/processors/study/OrganismTree";
+import { shareText, shortName, timesText, verdictText } from "@/logic/processors/study/ChangeWords";
+import { changesInside, findNode, membersAt, onlyRanks, ROOT, UNNAMED, withUnnamed } from "@/logic/processors/study/OrganismTree";
+import type { AmountRank } from "@/logic/processors/taxonomic/RankAmounts";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import { escapeHtml, formatNumber } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
@@ -199,7 +200,7 @@ watch([view, () => fullscreen.value?.isFullscreen], ([view, isFullscreen]) => {
 
 const hint = computed(() => view.value === "icicle"
     ? "Click a cell to zoom in. Click the first column or right-click to zoom out."
-    : "Click a part to zoom in, and the middle to zoom out.");
+    : "Click a part to zoom in, and the middle to zoom out. The rings are domain, phylum, family and species.");
 
 /** The taxon that fills the picture. */
 const focus = ref<NcbiId | undefined>(ROOT);
@@ -234,35 +235,54 @@ const toShow = computed(() => {
 });
 
 const styles = getComputedStyle(document.documentElement);
+const tokenColor = (token: string) => styles.getPropertyValue(token).trim();
+/** A higher rank adds up what changes and what does not, so its own change is often not clear. Then it is lighter. */
 const changeColors = {
-    more: styles.getPropertyValue("--ui-more").trim(),
-    less: styles.getPropertyValue("--ui-less").trim(),
-    none: styles.getPropertyValue("--ui-taxon-other").trim()
+    more: tokenColor("--ui-more"),
+    less: tokenColor("--ui-less"),
+    moreInside: tokenColor("--ui-more-unsure"),
+    lessInside: tokenColor("--ui-less-unsure"),
+    bothInside: tokenColor("--ui-more-and-less"),
+    none: tokenColor("--ui-taxon-other")
 };
 const branchColors = useDataColors();
 const legend = computed(() => [
     ...colors.value === "changes"
         ? [
             { name: "clearly more", color: changeColors.more }, { name: "clearly less", color: changeColors.less },
-            { name: "not clear", color: changeColors.none }
+            { name: "only inside it: more", color: changeColors.moreInside },
+            { name: "only inside it: less", color: changeColors.lessInside },
+            { name: "only inside it: more and less", color: changeColors.bothInside },
+            { name: "nothing clear", color: changeColors.none }
         ]
         : [],
     { name: "no known name at that rank" }
 ]);
 
-const changeOf = ({ extra }: { extra?: Partial<OrganismNode["extra"]> }): keyof typeof changeColors => {
-    if (!extra?.change?.isClear) {
-        return "none";
+const changeOf = (node: OrganismNode): keyof typeof changeColors => {
+    const { change } = node.extra;
+    if (change?.isClear) {
+        return change.change > 0 ? "more" : "less";
     }
-    return extra.change.change > 0 ? "more" : "less";
+    const { more, less } = changesInside(node);
+    if (more && less) {
+        return "bothInside";
+    }
+    return more ? "moreInside" : less ? "lessInside" : "none";
+};
+const INSIDE_TEXTS: Partial<Record<keyof typeof changeColors, string>> = {
+    moreInside: "Something inside it is clearly more",
+    lessInside: "Something inside it is clearly less",
+    bothInside: "Something inside it is clearly more, and something is clearly less"
 };
 const sharesOf = ({ averages }: OrganismNode["extra"]) => averages.map(shareText).join(" → ");
 /** The text of a tooltip, which is HTML. */
-const tooltipText = ({ extra }: { extra?: OrganismNode["extra"] }) => {
+const tooltipText = ({ id, extra }: { id?: NcbiId, extra?: OrganismNode["extra"] }) => {
     const groups: [string, string] = [escapeHtml(study.firstGroup!.name), escapeHtml(study.secondGroup!.name)];
+    const inside = INSIDE_TEXTS[changeOf(findNode(props.tree, id!)!)];
     const verdict = extra!.rank === "root" ? "" : `, ${verdictText(extra!.change, extra!.averages)}`;
     return `${extra!.rank === "root" ? "" : `${extra!.rank}, `}${sharesOf(extra!)} of the whole sample<br/>`
-        + timesText(...extra!.averages, groups) + verdict;
+        + timesText(...extra!.averages, groups) + verdict + (inside ? `<br/>${inside}` : "");
 };
 
 /** The colours of every node, by its id: its change, or its branch, lighter for a lower rank. */
@@ -307,14 +327,37 @@ const configureIcicle = computed(() => {
     };
 });
 
+/** The rings of more ranks would leave no room for the names. */
+const SUNBURST_RANKS: AmountRank[] = ["domain", "phylum", "family", "species"];
+const sunburstTree = computed(() => onlyRanks(props.tree, SUNBURST_RANKS));
+
+/** The number of rings that a taxon needs with all that is in it. */
+const ringsOf = ({ children }: OrganismNode): number => 1 + Math.max(0, ...children.map(ringsOf));
+/** The width of a letter in a sunburst, of which the labels have one size. */
+const LETTER_WIDTH = 5.2;
+/** As much of a name as fits in a ring. The rings are wider when the user zooms in. */
+const labelOf = ({ name, extra }: { name: string, extra?: OrganismNode["extra"] }, ringWidth: number) => {
+    if (extra?.rank === "root") {
+        return "All";
+    }
+    const text = extra?.rank === "species" ? shortName(name) : name;
+    const fits = Math.floor((ringWidth - 6) / LETTER_WIDTH);
+    return text.length > fits ? `${text.slice(0, fits - 1)}…` : text;
+};
+
 const configureSunburst = computed(() => {
     const places = new Map([...colorOfNode.value.keys()].map((id, place) => [id, place]));
     const palette = [...colorOfNode.value.values()];
     return (settings: SunburstSettings) => {
         settings.width = settings.height = 2 * settings.radius;
+        // The middle, and a ring for every rank
+        settings.levels = 1 + SUNBURST_RANKS.length;
         settings.useFixedColors = true;
         settings.fixedColorPalette = palette;
         settings.fixedColorHash = ({ id }) => places.get(id) ?? 0;
+        settings.getLabel = node => node.name === "empty"
+            ? ""
+            : labelOf(node as OrganismNode, settings.radius / ringsOf(findNode(sunburstTree.value, focus.value ?? ROOT) ?? sunburstTree.value));
         settings.getTooltipText = tooltipText;
         settings.getTitleText = ({ name, extra }) => `${name}: ${sharesOf(extra)}`;
     };
@@ -345,6 +388,10 @@ const configureSunburst = computed(() => {
 
 .all-organisms__chart :deep(.arc.toHide) {
     opacity: 0;
+}
+
+.all-organisms__chart :deep(.arc ~ text) {
+    font-size: 10px !important;
 }
 
 .all-organisms__chosen {

@@ -189,12 +189,12 @@ describe("WhoIsTherePage", () => {
     it("shows what every sample is made of", async () => {
         const page = await openReport(study);
 
-        const bars = page.findAll(".sample-bars [role=img]").map(bar => bar.attributes("aria-label"));
+        const bars = card(page, "microbes").findAll(".stacked-bars [role=img]").map(bar => bar.attributes("aria-label"));
         expect(bars).toHaveLength(6);
         expect(bars[0]).toBe("Healthy 1: Faecalibacterium prausnitzii 40%, Anaerobutyricum hallii 40%, "
             + "Roseburia intestinalis 20%");
         expect(legend(page)).toEqual(["Healthy", "Ill", "F. prausnitzii", "A. hallii", "R. intestinalis"]);
-        expect(page.findAll(".sample-bars .sample-name .group-mark").map(mark => mark.classes("group-mark--second")))
+        expect(card(page, "microbes").findAll(".stacked-bars .sample-name .group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, false, false, true, true, true]);
 
         await choose(page, "Heatmap");
@@ -211,7 +211,7 @@ describe("WhoIsTherePage", () => {
 
     it("keeps the names of the samples different when these are long", async () => {
         const page = await openReport(study, [3, 3], (group, i) => `Colon_cells_of_day_12_${group}_${i}`);
-        const names = card(page, "microbes").findAll(".sample-bars .sample-name");
+        const names = card(page, "microbes").findAll(".stacked-bars .sample-name");
         const inHeatmap = card(page, "animals-and-plants").findAll("thead .sample-name");
 
         expect(names.map(text)).toEqual(["Healthy_1", "Healthy_2", "Healthy_3", "Ill_1", "Ill_2", "Ill_3"]);
@@ -255,24 +255,21 @@ describe("WhoIsTherePage", () => {
         expect(names()).toEqual(["All microbes", "Animal 2010", "Animal 2011"]);
     });
 
-    it("tells how much is not recognised", async () => {
+    it("tells how much has a name", async () => {
         const page = await openReport(studyOf({ [HALLII]: [50, 50, 50, 50, 50, 50] }, { [LACHNO]: [50, 50, 50, 150, 150, 150] }));
-        const unknown = rows(page, "unrecognised").map(([name, , averages]) => [name, averages]);
+        const bars = card(page, "known").findAll("[role=img]").map(bar => bar.attributes("aria-label"));
 
-        expect(unknown).toEqual([
-            ["No matchPart of all measured peptides", "20% → 20%"],
-            ["Species not knownPart of all microbes", "50% → 75%"],
-            ["Family not knownPart of all microbes", "0% → 0%"]
+        expect([bars[0], bars[3]]).toEqual([
+            "Healthy 1: The species 40%, Only the family 40%, Nothing: no match in UniProtKB 20%",
+            "Ill 1: The species 20%, Only the family 60%, Nothing: no match in UniProtKB 20%"
         ]);
         expect(facts(page)).toContain("Species not known: 50% → 75%");
-        expect(text(card(page, "unrecognised").get(".report-card__footer"))).toBe(
-            "The largest part of the protein without a species, but with a known family, is of Lachnospiraceae (50% → 75% of all microbes)."
-        );
+        expect(text(card(page, "known").get(".report-card__footer"))).toContain("Most protein without a species is of Lachnospiraceae.");
     });
 
     it("has no card for animals and plants when there are none", async () => {
         const page = await openReport(studyOf({ [PRAUSNITZII]: [100, 100, 100, 100, 100, 100] }));
-        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Microbes", "Not recognised"]);
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Microbes", "Known and unknown"]);
     });
 
     it("tells more about the species that the user chooses", async () => {
@@ -301,7 +298,7 @@ describe("WhoIsTherePage", () => {
 
         await chooseRank(page, "Family");
         expect(openedDetails(page)).toEqual([]);
-        const bars = page.findAll(".sample-bars [role=img]").map(bar => bar.attributes("aria-label"));
+        const bars = card(page, "microbes").findAll(".stacked-bars [role=img]").map(bar => bar.attributes("aria-label"));
         expect(bars[0]).toBe("Healthy 1: Oscillospiraceae 40%, Lachnospiraceae 60%");
         expect(text(card(page, "microbes"))).toContain("A family also has the peptides that its species share.");
 
@@ -359,7 +356,7 @@ describe("WhoIsTherePage", () => {
             { [BACTEROIDACEAE]: [600, 600, 600, 134, 140, 128] }
         ));
 
-        expect(page.get(".sample-bars [role=img]").attributes("aria-label")).toContain("Species unknown 60%");
+        expect(page.get(".stacked-bars [role=img]").attributes("aria-label")).toContain("Species unknown 60%");
         await chooseRank(page, "Family");
         expect(rows(page, "microbes").map(([name, , middle]) => [name, middle])).toEqual([
             ["Oscillospiraceae", "more than 10 times more"],
@@ -380,7 +377,7 @@ describe("WhoIsTherePage", () => {
         expect(facts(page)).toEqual(["Species: 12", "Families: 1"]);
         expect(legend(page).at(-1)).toBe("Other species");
         const colors = () => page.findAll(".taxa-card__color").map(element => element.attributes("style") ?? "");
-        const inBars = page.get(".sample-bars__bar").findAll("span").map(part => /--ui-taxon-\w+/.exec(part.attributes("style")!)![0]);
+        const inBars = page.get(".stacked-bars__bar").findAll("span").map(part => /--ui-taxon-\w+/.exec(part.attributes("style")!)![0]);
         expect(inBars.pop()).toBe("--ui-taxon-other");
         expect(inBars).toHaveLength(8);
         expect(colors().map(color => /--ui-taxon-\w+/.exec(color)?.[0])).toEqual(inBars);
@@ -400,17 +397,17 @@ describe("WhoIsTherePage", () => {
         expect(details(page).text()).toContain("1–5 of 12");
     });
 
-    it("can start with the largest changes", async () => {
+    it("starts with the largest changes, and can start with the largest species", async () => {
         const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [1000 + i, Array(6).fill(1200 - i)]));
         many[1010] = [300, 310, 290, 600, 610, 590];
         many[1011] = [400, 410, 390, 0, 0, 0];
         Object.keys(many).forEach(id => TAXA[Number(id)] = [`Species ${id}`, OSCILLO]);
         const page = await openReport(studyOf(many));
         const first = () => rows(page, "microbes").slice(0, 3).map(([name]) => name.slice(0, 12));
-        expect(first()).toEqual(["Species 1000", "Species 1001", "Species 1002"]);
-
-        await choose(page, "Changes first");
         expect(first()).toEqual(["Species 1011", "Species 1010", "Species 1000"]);
+
+        await choose(page, "Largest first");
+        expect(first()).toEqual(["Species 1000", "Species 1001", "Species 1002"]);
     });
 
     it("shows all organisms as a part of the whole sample, and leads only to the microbes", async () => {
@@ -538,8 +535,8 @@ describe("WhoIsTherePage", () => {
         const page = await openReport(studyOf({ [HUMAN]: [100, 100, 100, 100, 100, 100] }));
 
         expect(page.get(".ui-callout").text()).toContain("Healthy 1, Healthy 2, Healthy 3, Ill 1, Ill 2, Ill 3:");
-        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Not recognised", "Animals and plants"]);
-        expect(rows(page, "unrecognised").map(([name]) => name)).toEqual(["No matchPart of all measured peptides"]);
+        expect(page.findAll(".report-card h2").map(title => title.text())).toEqual(["All organisms", "Known and unknown", "Animals and plants"]);
+        expect(card(page, "known").get("[role=img]").attributes("aria-label")).toContain("It is an animal or plant 80%");
         expect(rows(page, "animals-and-plants")[0]).toEqual(["All microbes", ...Array(6).fill("0%")]);
     });
 
@@ -562,7 +559,7 @@ describe("WhoIsTherePage", () => {
         await chooseIn(page, "Rank", "Species");
         await vi.waitFor(() => expect(text(card(page, "microbes")))
             .toContain("No microbe has enough peptides of its own to tell its species. Choose a higher rank."));
-        expect(page.get(".sample-bars [role=img]").attributes("aria-label")).toBe("Healthy 1: Species unknown 100%");
+        expect(page.get(".stacked-bars [role=img]").attributes("aria-label")).toBe("Healthy 1: Species unknown 100%");
     });
 
     it("marks the clear changes only", async () => {

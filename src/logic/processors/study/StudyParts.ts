@@ -117,8 +117,37 @@ export const organismRows = ({ species, families, otherRanksOfAll }: Study): Rec
 export const mapRanks = <T, U>(ranks: Record<AmountRank, T>, toResult: (value: T) => U) =>
     Object.fromEntries(Object.entries(ranks).map(([rank, value]) => [rank, toResult(value)])) as Record<AmountRank, U>;
 
-/** How large a change is, as a share. The lists of changes start with the largest one. */
+/** How large a change is, as a share. */
 export const changeSize = ({ averages: [first, second] }: Pick<SampleShares, "averages">) => Math.abs(second - first);
+
+/**
+ * The order of every list with changes: first the clear ones, the largest gain or loss on top, and then the others.
+ * Those, and changes of the same size, keep the order that they have.
+ */
+export const changesFirst = <T extends Pick<SampleShares, "averages"> & { change?: { isClear: boolean } }>(rows: T[]): T[] =>
+    d3.sort(rows, ({ change }) => !change?.isClear, row => row.change?.isClear ? -changeSize(row).toFixed(6) : 0);
+
+/** The parts of a sample, from what we know best to what we do not know. */
+export const NAMED_PARTS = ["species", "family", "higher", "animalsAndPlants", "none"] as const;
+
+/**
+ * How much of a sample we could give a name: the microbes of which we know the species, only the family or only a higher
+ * group, the animals and plants, and the peptides without a match. Together they are all measured peptides.
+ */
+export function namedParts({ unrecognised, microbes }: Pick<StudyParts, "unrecognised" | "microbes">) {
+    const partsOf = (group: "first" | "second") => microbes[group].map((ofMicrobes, i) => {
+        const [match, species, family] = [unrecognised.match, unrecognised.species, unrecognised.family].map(part => part[group][i]);
+        const matched = 1 - match;
+        return {
+            species: matched * ofMicrobes * (1 - species),
+            family: matched * ofMicrobes * (species - family),
+            higher: matched * ofMicrobes * family,
+            animalsAndPlants: matched * (1 - ofMicrobes),
+            none: match
+        };
+    });
+    return { first: partsOf("first"), second: partsOf("second") };
+}
 
 /** The clear change with the largest gain, and the one with the largest loss, in share of all microbes. */
 export function largestClearChanges<T extends TaxonPart & { change?: { isClear: boolean } }>(

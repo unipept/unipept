@@ -27,6 +27,12 @@ describe("useShownRows", () => {
         expect(list.shown.value).toEqual(["ant", "bee"]);
     });
 
+    it("keeps the search on a short list when the whole list is long", () => {
+        const { canSearch, found } = useShownRows(() => ["ant", "bee"], 2, name => [name], ref("bee"), () => 3);
+        expect(canSearch.value).toBe(true);
+        expect(found.value).toEqual(["bee"]);
+    });
+
     it("goes to the next rows, and back to the first ones after a search", async () => {
         const list = listOf("ant", "bee", "cat");
         list.page.value = 2;
