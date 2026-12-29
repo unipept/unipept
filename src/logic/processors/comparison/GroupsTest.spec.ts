@@ -52,7 +52,7 @@ describe("groupsTest", () => {
         const found = d3.range(300)
             .filter(() => groupsTest(onMap([...samples(4, 3), ...samples(8, 1)]), 4).pValue <= 0.05);
 
-        // It would be about 90 with one spread for all samples
+        // With one spread for all samples, it is 66
         expect(found.length).toBeLessThan(40);
     });
 
