@@ -1,6 +1,6 @@
 import NcbiResponse from "./NcbiResponse";
 import NetworkUtils from "@/logic/communicators/NetworkUtils";
-import { patiently } from "@/logic/communicators/Patience";
+import { once } from "@/logic/communicators/Patience";
 import {NcbiId} from "@/logic/ontology/taxonomic/Ncbi";
 import {createCacheIdb} from "lru-cache-idb";
 import {fetchDatabaseVersion} from "@/logic/communicators/unipept/DatabaseVersion";
@@ -15,7 +15,8 @@ export default class NcbiResponseCommunicator {
 
     constructor(
         private readonly apiBaseUrl: string,
-        private readonly batchSize: number
+        private readonly batchSize: number,
+        private readonly send = once
     ) {}
 
     /** @param onProgress gets the number of taxa that are done: first those in the cache, then after every request */
@@ -101,7 +102,7 @@ export default class NcbiResponseCommunicator {
     ): Promise<NcbiResponse[]> {
         const responses: NcbiResponse[] = [];
 
-        const uniprotVersion = await fetchDatabaseVersion(this.apiBaseUrl);
+        const uniprotVersion = await fetchDatabaseVersion(this.apiBaseUrl, this.send);
 
         const cacheKey = (code: NcbiId) => `${uniprotVersion}__${this.apiBaseUrl}__ncbi__${code}`;
         const cached = await NcbiResponseCommunicator.lruCache.getAll(codes.map(cacheKey));
@@ -125,7 +126,7 @@ export default class NcbiResponseCommunicator {
                 taxids: codesToProcess.slice(i, i + this.batchSize)
             });
 
-            const res = await patiently(signal => NetworkUtils.postJSON(
+            const res = await this.send(signal => NetworkUtils.postJSON(
                 this.apiBaseUrl + NcbiResponseCommunicator.NCBI_ENDPOINT,
                 data,
                 signal

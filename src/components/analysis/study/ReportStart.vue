@@ -10,7 +10,7 @@
                     v-if="isWaiting"
                     class="report-start__count"
                 >
-                    The server is slow. We keep trying.
+                    No answer from the server yet. We are still trying.
                 </span>
                 <!-- Not read out: it changes too often, and the bar has the same value -->
                 <span

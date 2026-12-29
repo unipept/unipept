@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { patiently } from "@/logic/communicators/Patience";
 import NcbiResponseCommunicator from "./NcbiResponseCommunicator";
 import { mockFetch, postBodies, type MockRoute } from "../../../../../tests/unit/fetchMock";
 import { memoryCache } from "../../../../../tests/unit/lruCacheIdbMock";
@@ -105,7 +106,7 @@ describe("NcbiResponseCommunicator", () => {
         await expect(communicator.getResponses([1678])).resolves.toHaveLength(1);
     });
 
-    it("getResponses asks the version and the taxa again when the server is busy", async () => {
+    it("getResponses asks the version and the taxa again when the server is busy, when it is patient", async () => {
         const { fetch } = mockFetch([metadataRoute, taxaRoute([taxa[0]])]);
         const answer = fetch.getMockImplementation()!;
         const busyFor = new Set<string>();
@@ -118,7 +119,7 @@ describe("NcbiResponseCommunicator", () => {
         });
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-        const responses = new NcbiResponseCommunicator(API, 100).getResponses([1678]);
+        const responses = new NcbiResponseCommunicator(API, 100, patiently).getResponses([1678]);
         while (busyFor.size < 2 || fetch.mock.calls.length < 4) {
             await vi.advanceTimersByTimeAsync(1000);
             await new Promise(resolve => setImmediate(resolve));

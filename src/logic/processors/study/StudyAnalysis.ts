@@ -1,4 +1,5 @@
 import { DEFAULT_ONTOLOGY_BATCH_SIZE } from "@/logic/Constants";
+import { patiently } from "@/logic/communicators/Patience";
 import Pept2dataCommunicator from "@/logic/communicators/unipept/peptide/Pept2dataCommunicator";
 import type { Pept2dataFilter, Pept2dataResponse } from "@/logic/communicators/unipept/peptide/Pept2dataCommunicator";
 import NcbiResponseCommunicator from "@/logic/communicators/unipept/taxonomic/NcbiResponseCommunicator";
@@ -150,7 +151,7 @@ async function fetchStudyData(
     { equate, tryptic, useCrap, filter, baseUrl }: Omit<StudyInput, "samples" | "filterDuplicates">,
     startStep: (step: StudyStep, total: number) => (done: number) => void
 ): Promise<StudyData> {
-    const communicator = new Pept2dataCommunicator(baseUrl);
+    const communicator = new Pept2dataCommunicator(baseUrl, patiently);
     const settings = { equate_il: equate, tryptic };
     const isUsed = (response: Pept2dataResponse) => !useCrap || !response.crap_filtered;
 
@@ -185,7 +186,7 @@ async function fetchStudyData(
     data.nearMisses.forEach(nearMiss => nearMiss.taxa.forEach(taxon => taxa.add(taxon)));
     return {
         ...data,
-        taxa: await new NcbiResponseCommunicator(baseUrl, DEFAULT_ONTOLOGY_BATCH_SIZE)
+        taxa: await new NcbiResponseCommunicator(baseUrl, DEFAULT_ONTOLOGY_BATCH_SIZE, patiently)
             .getResponses([...taxa], startStep("taxa", taxa.size))
     };
 }
