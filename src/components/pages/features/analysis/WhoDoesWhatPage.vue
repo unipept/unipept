@@ -20,7 +20,7 @@
             :pathways="pathways"
             :clear="clear"
             :taxa="ofRank.taxa.value"
-            :most-taxa="Math.max(taxa.species.value.length, taxa.families.value.length)"
+            :most-taxa="ofRank.mostTaxa.value"
             :is-loading="ofRank.isLoading.value"
         >
             <template #pathway="{ pathway }">
@@ -49,7 +49,7 @@
                 <taxon-details
                     :taxon="microbe"
                     :parts="taxa.partsOf(microbe)"
-                    :tests="plural(testedTaxa, RANK_NAMES[rank].one, RANK_NAMES[rank].many)"
+                    :tests="testsText(rank, ofRank.taxa.value)"
                 >
                     <detail-block
                         v-if="pathwaysOf(microbe).length > 0"
@@ -87,7 +87,7 @@ import SampleDetails from "@/components/analysis/study/SampleDetails.vue";
 import ShareList from "@/components/analysis/study/ShareList.vue";
 import type { StudyFact } from "@/components/analysis/study/StudyFacts.vue";
 import StudyPage from "@/components/analysis/study/StudyPage.vue";
-import { RANK_NAMES } from "@/components/analysis/study/who/ShownTaxon";
+import { RANK_NAMES, testsText } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
 import useStudyMakers from "@/composables/study/useStudyMakers";
@@ -133,7 +133,6 @@ const pathwaysOf = (taxon: ShownTaxon) => d3.sort(pathways.value.flatMap(({ key,
 }), part => -largestOf(part));
 
 const tested = computed(() => study.comparison?.pathways.tested ?? 0);
-const testedTaxa = computed(() => ofRank.taxa.value.filter(({ change }) => change).length);
 const testedText = computed(() => {
     const changes = study.comparison!.makers!.perRank[rank.value].flatMap(({ change }) => change ?? []);
     const clear = changes.filter(({ isClear }) => isClear).length;
