@@ -167,7 +167,7 @@ describe("AllOrganismsCard", () => {
         await vi.waitFor(() => expect(page.findAll(".arc").length).toBeGreaterThan(3));
         expect(chosen(page).exists()).toBe(false);
         expect(text(page.get(".report-card__footer"))).toBe(
-            "Click a part to zoom in, and the middle to zoom out. The rings are domain, phylum, family and species.");
+            "Click a part to zoom in, and the middle to zoom out. The rings go from domain to phylum, family and species.");
         const fills = page.findAll(".arc").map(arc => (arc.element as SVGElement).style.fill);
         expect(fills).toEqual(expect.arrayContaining([styles["--ui-more"], styles["--ui-less"]]));
 
@@ -179,5 +179,23 @@ describe("AllOrganismsCard", () => {
         // The rings are wider when the user zooms in
         await page.findAll(".arc").find(({ element }) => arcName(element) === "Lachnospiraceae")!.trigger("click");
         await vi.waitFor(() => expect(labels()).toContain("Lachnospiraceae"));
+    });
+
+    it("shows more of a name in a sunburst after zooming in, also when the colours change", async () => {
+        vi.stubGlobal("OffscreenCanvas", undefined);
+        Object.assign(SVGElement.prototype, { getComputedTextLength: () => 50 });
+        const { page } = await mountComponent(AllOrganismsCard, { tree: tree() });
+        await choose(page, "Sunburst");
+        const labels = () => page.findAll(".sunburst text").map(text);
+        await vi.waitFor(() => expect(labels()).toContain("Bacteria"));
+        expect(labels()).not.toContain("Lachnospiraceae");
+
+        const place = labels().findIndex(label => label.startsWith("Lachno"));
+        await page.findAll(".arc")[place].trigger("click");
+        await vi.waitFor(() => expect(labels()).toContain("Lachnospiraceae"), 3000);
+
+        await choose(page, "Branches");
+        await flushPromises();
+        expect(labels()).toContain("Lachnospiraceae");
     });
 });

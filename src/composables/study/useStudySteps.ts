@@ -1,7 +1,7 @@
 import * as d3 from "d3";
 import { computed, ref, watch } from "vue";
 import type { ShownPathway } from "@/components/analysis/study/makers/ShownPathway";
-import { shownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
+import { shownEnzyme, stepsInOrder } from "@/components/analysis/study/steps/ShownEnzyme";
 import type { ShownEnzyme } from "@/components/analysis/study/steps/ShownEnzyme";
 import useStudyMakers from "@/composables/study/useStudyMakers";
 import useAsync from "@/composables/useAsync";
@@ -81,8 +81,8 @@ export default function useStudySteps(choice: () => string | undefined = () => u
         );
         return { missing: missing.map(number => enzymes.value.get(number)!), isEnough };
     });
-    /** All enzymes of the pathway, the largest one first. */
-    const seen = computed(() => d3.sort([...steps.value, ...places.value.missing], ({ amount }) => -amount));
+    /** All enzymes of the pathway, those that change clearly first. */
+    const seen = computed(() => stepsInOrder([...steps.value, ...places.value.missing]));
     const clearCount = computed(() => countClear(seen.value));
 
     /** For example "5 of its 21 steps change clearly." */
