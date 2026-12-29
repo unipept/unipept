@@ -222,7 +222,7 @@ describe("WhoIsTherePage", () => {
 
     it.each([
         { perGroup: 4, uprightNames: 0, thinBars: 0 },
-        { perGroup: 5, uprightNames: 10, thinBars: 0 },
+        { perGroup: 6, uprightNames: 12, thinBars: 0 },
         // The bars of the microbes, and of what is known
         { perGroup: 20, uprightNames: 40, thinBars: 2 }
     ])("makes room for the samples when a group has $perGroup", async ({ perGroup, uprightNames, thinBars }) => {
@@ -231,6 +231,8 @@ describe("WhoIsTherePage", () => {
 
         expect(card(page, "animals-and-plants").findAll("thead .sample-name--upright")).toHaveLength(uprightNames);
         expect(page.findAll(".stacked-bars--thin")).toHaveLength(thinBars);
+        // A compact heatmap leaves out all microbes
+        expect(rows(page, "animals-and-plants")).toHaveLength(thinBars > 0 ? 1 : 2);
     });
 
     it("has a compact heatmap for many samples, with the numbers behind its colours", async () => {
