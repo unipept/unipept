@@ -82,7 +82,7 @@
 
 <script setup lang="ts">
 import * as d3 from "d3";
-import { computed, useTemplateRef } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import { sampleNames } from "@/components/analysis/study/sampleNames";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
@@ -112,6 +112,8 @@ const figure = useTemplateRef("figure");
 
 const samples = useComparedSamples();
 const { hovered, pointing } = useHovered();
+// The table fades out while the next one comes
+watch(() => props.by, () => hovered.value = undefined);
 const isCompact = computed(() => samples.value.length > MANY_SAMPLES);
 const names = computed(() => sampleNames(study));
 /** In pixels, with room for the longest name on one line. */

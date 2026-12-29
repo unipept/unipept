@@ -45,7 +45,7 @@ import { usePage } from "@/composables/useShownRows";
 import type { TaxonPart } from "@/logic/processors/study/StudyParts";
 import useStudyStore from "@/store/StudyStore";
 
-/** How much of every sample comes from microbes, and how much from each animal and plant. */
+/** How much of every sample comes from each animal and plant and, with few samples, from all microbes. */
 const props = defineProps<{
     /** The largest one first. What is not known has 0 as its id. */
     animalsAndPlants: (TaxonPart & { name: string, isSpecies: boolean })[];
