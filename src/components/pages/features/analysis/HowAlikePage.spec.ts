@@ -66,7 +66,7 @@ describe("HowAlikePage", () => {
         // At 6% of a scale that ends at 50%
         expect(Math.max(...places.map(([left]) => parseFloat(left)))).toBeCloseTo(100 * 0.0625 / 0.5, 5);
         expect(places.map(([, top]) => parseFloat(top)).sort((a, b) => a - b)).toEqual([-18, -9, -9, 0, 0, 9]);
-        expect(page.find(".pair-lanes__lane--dense").exists()).toBe(false);
+        expect(page.find(".pair-lanes--dense").exists()).toBe(false);
     });
 
     it("keeps all dots within their lane", async () => {
@@ -77,7 +77,7 @@ describe("HowAlikePage", () => {
         expect(new Set(heights).size).toBe(9);
         expect([Math.min(...heights), Math.max(...heights)]).toEqual([-20, 20]);
         // There is only room for them when they cover each other
-        expect(page.findAll(".pair-lanes [role=img]")[1].classes("pair-lanes__lane--dense")).toBe(true);
+        expect(page.find(".pair-lanes--dense").exists()).toBe(true);
     });
 
     it("explains the part that is between the groups", async () => {
