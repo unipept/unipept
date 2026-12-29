@@ -8,7 +8,7 @@
         <table>
             <thead>
                 <tr>
-                    <td />
+                    <td class="ui-sticky-cell" />
                     <th
                         v-for="sample of samples"
                         :key="sample.id"
@@ -26,7 +26,10 @@
                     v-for="{ id, name, isSpecies, shares } of rows"
                     :key="id"
                 >
-                    <th scope="row">
+                    <th
+                        scope="row"
+                        class="ui-sticky-cell"
+                    >
                         <component :is="isSpecies ? 'em' : 'span'">{{ name }}</component>
                     </th>
                     <td
@@ -93,11 +96,8 @@ const highest = computed(() => Math.max(...props.rows.flatMap(({ shares }) => sh
 }
 
 .sample-heatmap tbody th {
-    position: sticky;
-    left: 0;
     width: 1%;
     padding-right: 12px;
-    background: var(--ui-surface);
     font-weight: 500;
     text-align: left;
     white-space: nowrap;
