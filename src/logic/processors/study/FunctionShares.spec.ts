@@ -39,10 +39,11 @@ describe("studyFunctions", () => {
         peptide(0, [10, 0, 20], ["EC:1.1.1.1", "EC:2.2.2.2"]),
         peptide(OTHER_FAMILY, [0, 100, 0], ["EC:3.3.3.3", "EC:1.1.1.1"])
     ];
+    const none = { EC: [], GO: [], IPR: [], KEGG: [] };
     const change = { family: OTHER_FAMILY, annotation: "EC:1.1.1.1", isClear: false } as AnnotationChange;
 
     it("gives the share that every function has of all microbes, the largest one first", () => {
-        const { perKind } = studyFunctions({ peptides, first, second });
+        const { perKind } = studyFunctions({ peptides, first, second, changes: none });
 
         expect(perKind.EC.map(({ annotation, averages, peptides }) => [annotation, averages, peptides.length])).toEqual([
             ["EC:1.1.1.1", [0.8, 0.7], 3], ["EC:2.2.2.2", [0.2, 0.4], 1]
@@ -53,7 +54,7 @@ describe("studyFunctions", () => {
 
     it("gives the share in every known family, with the change where it was tested", () => {
         const { perKind: { EC }, familiesOf } = studyFunctions({
-            peptides, first, second, changes: { EC: [change], GO: [], IPR: [], KEGG: [] }
+            peptides, first, second, changes: { ...none, EC: [change] }
         });
 
         expect(EC.map(({ changes }) => changes)).toEqual([[change], []]);
@@ -64,7 +65,15 @@ describe("studyFunctions", () => {
         expect(familiesOf(EC[1])).toEqual([]);
     });
 
+    it("leaves a sample without the family out of its averages", () => {
+        // The second sample has nothing of the first family
+        const { perKind: { GO }, familiesOf } = studyFunctions({ peptides, first: [0, 1], second, changes: none });
+
+        expect(familiesOf(GO[0])[0].averages).toEqual([1, 1]);
+        expect(GO[0].averages).toEqual([0.2, 0.4]);
+    });
+
     it("finds nothing without peptides", () => {
-        expect(studyFunctions({ peptides: [], first, second }).perKind).toEqual({ EC: [], GO: [], IPR: [], KEGG: [] });
+        expect(studyFunctions({ peptides: [], first, second, changes: none }).perKind).toEqual({ EC: [], GO: [], IPR: [], KEGG: [] });
     });
 });

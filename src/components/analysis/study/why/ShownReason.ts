@@ -11,7 +11,7 @@ export interface ReasonPart extends Record<Reason, number> {
     place: number;
     /** Whether the name is that of one species. */
     isSpecies: boolean;
-    /** Not even the family is known, so nobody can tell the reason. */
+    /** Not even the family is known, or the microbe is too rare, so nobody can tell the reason. */
     isUnknown?: boolean;
 }
 

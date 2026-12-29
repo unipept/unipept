@@ -66,6 +66,21 @@ describe("AllOrganismsCard", () => {
         expect(chosen(page).exists()).toBe(false);
     });
 
+    it("shows the name of a group in the tooltip as it is, also when it looks like HTML", async () => {
+        useProjectAnalysisStore().groups[1].updateName("<img src=x>");
+        // happy-dom has no popovers
+        Object.assign(HTMLElement.prototype, { showPopover: vi.fn(), hidePopover: vi.fn() });
+        const { page } = await mountComponent(AllOrganismsCard, {
+            tree: node(1, "All organisms", "root", [1, 1], undefined, [node(10, "Bacillota", "phylum", [0, 1], 1)])
+        });
+
+        await cell(page, "Bacillota").trigger("mouseenter", { clientX: 1, clientY: 1 });
+        await cell(page, "Bacillota").trigger("mouseover", { clientX: 1, clientY: 1 });
+
+        expect(document.body.textContent).toContain("only in <img src=x>, clear");
+        expect(document.body.querySelector("img")).toBeNull();
+    });
+
     it("tells about the taxon that the user zooms in to, and leads to its species", async () => {
         const { page, wrapper } = await mountComponent(AllOrganismsCard, { tree: tree() });
 

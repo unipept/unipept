@@ -12,7 +12,7 @@
                 v-if="change.mostOf"
                 #note
             >
-                Nearly all of the pathway {{ change.mostOf }} is this one enzyme here.
+                Nearly all of the pathway {{ change.mostOf }} ({{ functionCode(change.main) }}) is this one enzyme here.
             </template>
         </detail-block>
         <chance-details
@@ -56,11 +56,11 @@ const props = defineProps<{
 }>();
 
 const facts = computed(() => {
-    const { main, peptides, familyName } = props.change;
+    const { main, familyName } = props.change;
     return [
         ...props.groups.map((group, i) => ({ name: `Part of ${familyName} in ${group}`, value: shareText(main.averages[i]) })),
         { name: "The typical peptide", value: sizeText(main.change) },
-        { name: "Peptides", value: formatNumber(peptides) }
+        { name: "Peptides", value: formatNumber(main.allPeptides) }
     ];
 });
 const familyChanges = computed(() => isLargeChange(props.change.main.familyChange));

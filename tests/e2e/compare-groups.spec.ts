@@ -26,7 +26,8 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await expect(page).toHaveURL(/\/mpa\/result\/study\/who/);
 
     await page.getByRole('link', {name: 'Overview'}).click();
-    await page.getByRole('link', {name: 'What changed?'}).last().click();
+    // And its arrow
+    await page.locator('.overview-card').filter({hasText: 'What changed?'}).locator('.mdi-chevron-right').click({force: true});
     await expect(page).toHaveURL(/\/mpa\/result\/study\/changed/);
     await expect(result('Clear changes')).toHaveText(/^[1-9]\d*$/);
     const changes = page.getByRole('region', {name: 'Changes', exact: true}).getByRole('table');

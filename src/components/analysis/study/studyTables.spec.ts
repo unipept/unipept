@@ -74,7 +74,7 @@ describe("the tables of a study", () => {
 
         expect(records(reasonsTable([reason], nameOf, names))).toEqual([{
             Pathway: "Sugar", Code: "map1", "Pathways with the same proteins": "Syrup, Honey", ...OF_MICROBES, ...TESTED,
-            Reason: "Each makes more", "Mostly by number of": "Name of 8", "Mostly made by": "Name of 7"
+            Reason: "Each makes more", "Adds most by its number": "Name of 8", "Adds most by what it makes": "Name of 7"
         }]);
     });
 

@@ -22,6 +22,9 @@
                 <template v-if="reason.reason === 'both'">
                     That is so here, but it is less than two thirds of the change, so we name both.
                 </template>
+                <template v-else-if="!reason.reason && reason.correctedReasonPValue <= ERROR_RATE">
+                    That is so here, but we do not know enough of the change to name it.
+                </template>
             </template>
         </detail-block>
         <chance-details
@@ -66,7 +69,7 @@ const sumOf = (reason: Reason) => partNumber(d3.sum(props.reason.contributions, 
 const facts = computed(() => [
     { name: "How many there are", value: sumOf("number") },
     { name: "What each makes", value: sumOf("making") },
-    ...props.reason.unknown === 0 ? [] : [{ name: "Unknown microbes", value: partNumber(props.reason.unknown) }]
+    ...props.reason.unknown === 0 ? [] : [{ name: "Unknown or rare microbes", value: partNumber(props.reason.unknown) }]
 ]);
 const reasonFacts = computed(() => [
     ...chanceFacts(props.reason.reasonPValue, "Equally large reasons give this in"),

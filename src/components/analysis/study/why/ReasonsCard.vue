@@ -117,12 +117,13 @@
 
         <template #footer>
             A microbe that becomes much more or less common only counts as making more or less when its own peptides
-            prove it.
+            show it. Of a very rare microbe, we cannot tell what each one makes.
         </template>
     </report-card>
 </template>
 
 <script setup lang="ts">
+import * as d3 from "d3";
 import { computed, ref, useTemplateRef } from "vue";
 import BarMark from "@/components/analysis/study/BarMark.vue";
 import CardLegend from "@/components/analysis/study/CardLegend.vue";
@@ -185,7 +186,7 @@ const legend = computed(() => {
         return reason.parts[kind.value]
             .filter(({ number, making }) => isDrawn(widthOf(number)) || isDrawn(widthOf(making)));
     });
-    return [...new Map(parts.map(part => [part.name, part])).values()].sort((a, b) => a.place - b.place);
+    return [...new Map(d3.sort(parts, ({ place }) => place).map(part => [part.color, part])).values()];
 });
 </script>
 

@@ -40,12 +40,14 @@ const sentence = computed((): Piece[] => {
     const direction = second > first ? "more" : "less";
     const start = second > first ? "More " : "Less ";
     const makes = { text: ` makes ${direction} of it` };
+    const many = { text: "Many microbes each add a little, or we do not know them" };
     const { number, making } = mainMicrobes(props.reason);
-    if (reason === "number" && number) {
-        return [{ text: `Most of all: ${direction} ` }, microbe(number)];
+    // One clear reason does not need a microbe of the other one
+    if (reason === "number") {
+        return number ? [{ text: `Most of all: ${direction} ` }, microbe(number)] : [many];
     }
-    if (reason === "making" && making) {
-        return [{ text: "Most of all: " }, microbe(making), makes];
+    if (reason === "making") {
+        return making ? [{ text: "Most of all: " }, microbe(making), makes] : [many];
     }
     if (number && number === making) {
         return [{ text: start }, microbe(number), { text: `, and each one makes ${direction} of it` }];
@@ -58,6 +60,6 @@ const sentence = computed((): Piece[] => {
     }
     return making
         ? [microbe(making), makes]
-        : [{ text: "Many microbes each add a little, or we do not know them" }];
+        : [many];
 });
 </script>

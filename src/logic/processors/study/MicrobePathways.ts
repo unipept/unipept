@@ -19,7 +19,7 @@ export interface Microbe {
     family: NcbiId;
 }
 
-/** The peptides that can only come from microbes, with their pathways. */
+/** The peptides of the compared samples that can only come from microbes, with their pathways. */
 export interface MicrobePathways {
     peptides: StudyPeptide[];
     comparison: GroupComparison;
@@ -53,7 +53,8 @@ interface MicrobePathwaysInput {
 export function microbePathways(
     { study, pathways, first, second, amountsPerSpecies }: MicrobePathwaysInput
 ): MicrobePathways | undefined {
-    const peptides = microbePeptides(study, pathways);
+    const peptides = microbePeptides(study, pathways)
+        .filter(({ amounts }) => [...first, ...second].some(sample => amounts[sample] > 0));
     const amountsOf = (rows: Float64Array[]) => addUp(study.totals.length, rows);
     const totals = amountsOf(peptides.map(({ amounts }) => amounts));
     if (![...first, ...second].every(sample => totals[sample] > 0)) {

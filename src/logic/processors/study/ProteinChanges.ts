@@ -7,7 +7,7 @@ import type { EnzymePathways } from "@/logic/processors/functional/PathwayAnnota
 import { addUp } from "./SampleRows";
 import { groupSimilarSets } from "./SimilarSets";
 import type { StudyPeptide } from "./StudyAnalysis";
-import { sampleShares } from "./StudyParts";
+import { sharesOfFamily } from "./StudyParts";
 import type { SampleShares } from "./StudyParts";
 
 /** The kinds of annotations, with the start of their codes. The pathways come from the enzymes. */
@@ -78,6 +78,7 @@ export function proteinChanges(
     { peptides, changes, first, second, amountsPerSpecies, pathways }: ProteinChangesInput
 ): ProteinChange[] {
     const compared = [...first, ...second];
+    const samples = peptides[0]?.amounts.length ?? 0;
     const seen = d3.group(
         peptides.filter(({ amounts }) => compared.some(sample => amounts[sample] > 0)), ({ family }) => family
     );
@@ -86,7 +87,6 @@ export function proteinChanges(
 
     return [...d3.group(clear, ({ family }) => family)].flatMap(([family, ofFamily]) => {
         const members = seen.get(family)!;
-        const samples = members[0].amounts.length;
         const totals = addUp(samples, members.map(({ amounts }) => amounts));
         const holders = holdersOf(members);
 
@@ -94,10 +94,10 @@ export function proteinChanges(
             const own = holders.get(change.annotation)!.map(i => members[i]);
             return {
                 ...change,
-                ...sampleShares(addUp(samples, own.map(({ amounts }) => amounts)), totals, first, second),
+                ...sharesOfFamily(addUp(samples, own.map(({ amounts }) => amounts)), totals, first, second),
                 allPeptides: own.length,
                 makers: makersOf(own, amountsPerSpecies, amounts =>
-                    sampleShares(amounts, totals, first, second).averages),
+                    sharesOfFamily(amounts, totals, first, second).averages),
                 mainEnzyme: change.kind === "KEGG" ? mainEnzyme(own, change.annotation, pathways) : undefined
             };
         };

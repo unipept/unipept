@@ -17,7 +17,7 @@
             #note
         >
             {{ study.canTest
-                ? "There is too little of it in both groups to test."
+                ? "There is too little to test."
                 : "A test needs at least three samples in each group." }}
         </template>
     </detail-block>
