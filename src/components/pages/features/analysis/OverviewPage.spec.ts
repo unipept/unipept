@@ -62,7 +62,9 @@ describe("OverviewPage", () => {
             ["Why did it change?", "2 pathways change clearly.", "/mpa/result/study/why"],
             ["Who does what?", "F. prausnitzii makes 100% of what was added. A. hallii made 100% of what was lost.",
                 "/mpa/result/study/makers"],
-            ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"]
+            ["Which steps change?", "Sugar for later: 3 of its 3 steps change clearly.", "/mpa/result/study/steps"],
+            ["How alike are the samples?", "The groups differ more than the samples within a group in species and in pathways.",
+                "/mpa/result/study/alike"]
         ]);
         expect(page.get(".study-page__sure h2").text()).toBe("What does “clear” mean?");
     });
@@ -101,6 +103,8 @@ describe("OverviewPage", () => {
         expect(card(page, "Who is there?").findAll(".group-mark").map(mark => mark.classes("group-mark--second")))
             .toEqual([false, true]);
         expect(card(page, "Who is there?").findAll("li").map(text)).toEqual(["F. prausnitzii22% → 79%", "A. hallii78% → 21%"]);
+        expect(card(page, "How alike are the samples?").findAll("[role=img]").map(lane => lane.attributes("aria-label")))
+            .toEqual(["Same group: 6 pairs, middle value 0.26%", "Different groups: 9 pairs, middle value 58%"]);
     });
 
     it("counts one pathway, and waits for the names", async () => {
@@ -133,6 +137,8 @@ describe("OverviewPage", () => {
         expect(cardAnswer(page, "What changed?")).toBe("No clear changes inside the families.");
         expect(cardAnswer(page, "Why did it change?")).toBe("No pathway changes clearly.");
         expect(cardAnswer(page, "Who is there?")).toBe("No species changes clearly.");
+        expect(cardAnswer(page, "How alike are the samples?"))
+            .toBe("We cannot tell whether the groups differ: in species and in pathways this can be chance.");
     });
 
     it("has no picture of a pathway of which most enzymes have no place", async () => {
@@ -141,6 +147,12 @@ describe("OverviewPage", () => {
 
         expect(cardAnswer(page, "Which steps change?")).toBe("Vitamins: None of its 3 steps changes clearly.");
         expect(card(page, "Which steps change?").find("svg").exists()).toBe(false);
+    });
+
+    it("says so when no microbe is known", async () => {
+        const page = await openReport(OverviewPage, studyOf(peptides(20, HUMAN, EQUAL)));
+
+        expect(cardAnswer(page, "How alike are the samples?")).toBe("We know too few of the microbes.");
     });
 
     it("tells what changes in all microbes together when nothing changes inside the families", async () => {
@@ -198,8 +210,8 @@ describe("OverviewPage", () => {
         expect(answer(page)).toBe("The groups are too small to tell which changes are clear. That needs at least three "
             + "samples in each group.");
         expect(facts(page).map(fact => fact.split(":")[0])).toEqual(["Protein from microbes", "Peptides with a match"]);
-        expect(cardAnswer(page, "What changed?")).toBe("This needs at least three samples in each group.");
-        expect(cardAnswer(page, "Why did it change?")).toBe("This needs at least three samples in each group.");
+        expect(cardAnswer(page, "What changed?")).toBe("The groups are too small for a test.");
+        expect(cardAnswer(page, "Why did it change?")).toBe("The groups are too small for a test.");
         expect(cardAnswer(page, "Who is there?")).toBe("2 species and 2 families.");
         expect(page.findAll("table")).toHaveLength(0);
     });

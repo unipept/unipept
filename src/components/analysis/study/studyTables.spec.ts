@@ -6,8 +6,8 @@ import type { ShownReason } from "@/components/analysis/study/why/ShownReason";
 import type { OrganismNode } from "@/logic/processors/study/OrganismTree";
 import type { StudyStore } from "@/store/StudyStore";
 import {
-    familyChangesTable, functionsTable, makersTable, namedPartsTable, numberCell, organismsTable, reasonsTable,
-    stepMakersTable, stepsTable, taxaTable
+    familyChangesTable, functionsTable, makersTable, namedPartsTable, numberCell, organismsTable, pairsTable,
+    reasonsTable, stepMakersTable, stepsTable, taxaTable
 } from "./studyTables";
 import type { Table } from "./studyTables";
 
@@ -133,5 +133,10 @@ describe("the tables of a study", () => {
             { Name: "Name of 9", Rank: "family", ...OF_MICROBES, ...own("", ""), ...UNTESTED_IN_FAMILY },
             { Name: "Name of 7", Rank: "species", ...OF_MICROBES, ...own("", ""), ...UNTESTED_IN_FAMILY }
         ]);
+    });
+
+    it("has the difference between every two samples", () => {
+        expect(pairsTable([[0, 0.3], [0.3, 0]], names))
+            .toEqual([["Sample", "A (Healthy)", "A (Ill)"], ["A (Healthy)", "0", "0.3"], ["A (Ill)", "0.3", "0"]]);
     });
 });

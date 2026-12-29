@@ -119,6 +119,16 @@ test('Metaproteomics Analysis / Compare groups makes a report of two groups', as
     await page.getByRole('navigation', {name: 'On this page'}).getByRole('link', {name: 'Animals and plants'}).click();
     await expect(page).toHaveURL(/\/who#animals-and-plants$/);
     await expect(page.getByRole('heading', {name: 'Animals and plants'})).toBeInViewport();
+
+    await page.getByRole('link', {name: 'How alike are the samples?'}).click();
+    await expect(page).toHaveURL(/\/mpa\/result\/study\/alike/);
+    await expect(result('Difference in species')).toHaveText(/^[\d.]+% ?between the groups, [\d.]+% within a group$/);
+    await expect(result('Difference in pathways')).toHaveText(/^[\d.]+% ?between the groups, [\d.]+% within a group$/);
+    await page.getByRole('button', {name: 'By pathways', exact: true}).click();
+    await expect(page.getByRole('img', {name: /^Different groups: 9 pairs, middle value [\d.]+%$/})).toBeVisible();
+    await page.getByRole('button', {name: 'Details of the effect of the groups'}).click();
+    await expect(page.getByRole('heading', {name: 'Can it be chance?'})).toBeVisible();
+    await expect(page.getByRole('table').last().getByRole('row')).toHaveCount(7);
     await page.getByRole('link', {name: 'Change the groups'}).click();
 
     // A group that is too small gets no test

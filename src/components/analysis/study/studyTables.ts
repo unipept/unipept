@@ -128,3 +128,9 @@ export const stepMakersTable = (enzyme: ShownEnzyme, nameOf: (id: NcbiId) => str
     ...enzyme.species.map(({ microbe, averages }) =>
         [nameOf(microbe), "species", ...averages.map(numberCell), "", "", ...changeCells()])
 ];
+
+/** How much every two samples differ. */
+export const pairsTable = (distances: number[][], names: ComparedGroups): Table => {
+    const samples = sampleNames(names);
+    return [["Sample", ...samples], ...distances.map((row, i) => [samples[i], ...row.map(numberCell)])];
+};

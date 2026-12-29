@@ -88,7 +88,7 @@ const answerComparison = async (pathways: PathwayReasons) => {
         species: [], families: [], familiesNextToMiddle: [], familiesLeftOut: [], otherRanks: noOtherChanges(),
         organisms: { species: [], family: [], genus: [], order: [], class: [], phylum: [], domain: [] },
         annotations: { EC: [], GO: [], IPR: [], KEGG: [] },
-        proteins: [], pathways, makers: undefined, enzymes: []
+        proteins: [], pathways, makers: undefined, enzymes: [], differences: {}
     };
     FakeWorker.started.at(-1)!.answer(comparison);
     await flushPromises();

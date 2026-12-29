@@ -16,6 +16,8 @@ import { pathwayReasons } from "./PathwayReasons";
 import type { PathwayReasons } from "./PathwayReasons";
 import { proteinChanges } from "./ProteinChanges";
 import type { AnnotationKind, ProteinChange } from "./ProteinChanges";
+import { studyDifferences } from "./SampleDifferences";
+import type { StudyDifferences } from "./SampleDifferences";
 import type { Study, StudyPeptide } from "./StudyAnalysis";
 import { mapRanks, organismRows } from "./StudyParts";
 
@@ -53,6 +55,8 @@ export interface StudyComparison {
     makers?: PathwayMakers;
     /** The enzymes of all microbes together. */
     enzymes: EnzymeShare[];
+    /** How alike the samples are, given their microbes. */
+    differences: StudyDifferences;
 }
 
 export function compareStudy({ study, first, second, pathways = new Map() }: StudyComparisonInput): StudyComparison {
@@ -101,6 +105,7 @@ export function compareStudy({ study, first, second, pathways = new Map() }: Stu
             ? pathwayReasons(community, first, second, new Set([...leftOut, ...speciesLeftOut.map(({ key }) => key)]))
             : { tested: 0, reasons: [] },
         makers: community && pathwayMakers(community, study.higherTaxa),
-        enzymes: community ? enzymeShares({ community, changes: annotations.EC, peptides, first, second }) : []
+        enzymes: community ? enzymeShares({ community, changes: annotations.EC, peptides, first, second }) : [],
+        differences: community ? studyDifferences(community, first, second) : {}
     };
 }

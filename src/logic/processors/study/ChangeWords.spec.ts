@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    chanceFacts, changedFunctionsText, changesText, correctedFact, identityText, insideFamiliesText, partText, shareText,
-    sizeText, timesText, verdictText
+    chanceFacts, changedFunctionsText, changesText, correctedFact, groupsText, identityText, insideFamiliesText, partText,
+    shareText, sizeText, timesText, verdictText
 } from "./ChangeWords";
 
 describe("shareText", () => {
@@ -63,6 +63,31 @@ describe("partText", () => {
         [0.0179, "+1.8"], [-0.0013, "−0.13"], [0.21, "+21"], [0.0001, "+0.010"], [-0.00009, "less than 0.01"], [0, "0"]
     ])("writes %d as %s of every 100 proteins", (part, text) => {
         expect(partText(part)).toBe(`${text} of every 100 proteins`);
+    });
+});
+
+describe("groupsText", () => {
+    const clear = { isClear: true, isChance: false }, unclear = { isClear: false, isChance: true };
+    const asMuch = { isClear: false, isChance: false };
+
+    it.each([
+        { pairs: { species: clear, pathways: clear },
+            text: "The groups differ more than the samples within a group in species and in pathways." },
+        { pairs: { species: clear, pathways: unclear },
+            text: "The groups differ more than the samples within a group in species, but in pathways this can be chance." },
+        { pairs: { species: unclear, pathways: clear },
+            text: "The groups differ more than the samples within a group in pathways, but in species this can be chance." },
+        { pairs: { species: unclear, pathways: unclear },
+            text: "We cannot tell whether the groups differ: in species and in pathways this can be chance." },
+        { pairs: { species: asMuch, pathways: clear },
+            text: "The groups differ more than the samples within a group in pathways, but in species the samples within a "
+                + "group differ as much." },
+        { pairs: { species: unclear, pathways: asMuch },
+            text: "We cannot tell whether the groups differ: in species this can be chance, and in pathways the samples "
+                + "within a group differ as much." },
+        { pairs: { pathways: clear }, text: "The groups differ more than the samples within a group in pathways." }
+    ])("gives one answer for all that the samples are compared by: $text", ({ pairs, text }) => {
+        expect(groupsText(pairs)).toBe(text);
     });
 });
 

@@ -101,6 +101,22 @@
                     :colors="taxonColors(steps.kind.value === 'species' ? species : families)"
                 />
             </overview-card>
+            <overview-card
+                title="How alike are the samples?"
+                icon="mdi-chart-scatter-plot"
+                page="mpaStudyAlike"
+            >
+                <template #answer>
+                    <template v-if="!study.canTest">{{ SMALL_GROUPS }}</template>
+                    <template v-else-if="!shownPairs">We know too few of the microbes.</template>
+                    <template v-else>{{ groupsText(pairs) }}</template>
+                </template>
+                <pair-lanes
+                    v-if="shownPairs"
+                    :pairs="shownPairs"
+                    :small="pairs.species ? 'species' : 'pathways'"
+                />
+            </overview-card>
         </div>
 
         <template #sure>
@@ -114,6 +130,7 @@
 <script setup lang="ts">
 import * as d3 from "d3";
 import { computed } from "vue";
+import PairLanes from "@/components/analysis/study/alike/PairLanes.vue";
 import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
 import MakersAnswer from "@/components/analysis/study/makers/MakersAnswer.vue";
 import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
@@ -134,15 +151,16 @@ import useStudySteps from "@/composables/study/useStudySteps";
 import useStudyTaxa from "@/composables/study/useStudyTaxa";
 import { ERROR_RATE } from "@/logic/processors/comparison/GroupComparison";
 import { drawPathway } from "@/logic/processors/pathway/PathwayDrawing";
-import { changedFunctionsText, changesText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
+import { changedFunctionsText, changesText, groupsText, shareText, TOO_SMALL_TEXT } from "@/logic/processors/study/ChangeWords";
 import { changesPerFamily } from "@/logic/processors/study/ProteinChanges";
+import { pairsOfStudy } from "@/logic/processors/study/SampleDifferences";
 import { formatNumber, plural } from "@/logic/utils/Formatting";
 import useStudyStore from "@/store/StudyStore";
 
 /** The report at a glance: the answer to every question about the two groups, each with a link to its page. */
 
 /** The answer of a card that needs a test. */
-const SMALL_GROUPS = "This needs at least three samples in each group.";
+const SMALL_GROUPS = "The groups are too small for a test.";
 /** The answer about microbes when one of the samples has none. */
 const NO_MICROBES = "A sample has no microbes, so they are not compared.";
 /** The number of families with bars. */
@@ -201,6 +219,9 @@ const reasonsText = computed(() => {
     return `${reasons.value.length > 0 ? formatNumber(reasons.value.length) : "No"} `
         + `${reasons.value.length < 2 ? "pathway changes" : "pathways change"} clearly.`;
 });
+
+const pairs = computed(() => pairsOfStudy(study.comparison?.differences ?? {}, study.firstSamples.length));
+const shownPairs = computed(() => pairs.value.species ?? pairs.value.pathways);
 
 const facts = computed((): StudyFact[] => {
     const { parts, canTest } = study;
