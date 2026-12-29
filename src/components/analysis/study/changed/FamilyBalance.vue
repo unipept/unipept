@@ -34,12 +34,7 @@
         >
             <family-bars :families="shown" />
         </div>
-        <p
-            v-else
-            class="family-balance__none"
-        >
-            No family matches “{{ search }}”.
-        </p>
+        <card-message v-else>No family matches “{{ search }}”.</card-message>
         <list-pager
             v-model="page"
             :total="found.length"
@@ -53,6 +48,7 @@
 
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
 import FamilyBars from "@/components/analysis/study/changed/FamilyBars.vue";
 import type { ShownFamilyChanges } from "@/components/analysis/study/changed/ShownChange";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
@@ -79,10 +75,5 @@ const figure = useTemplateRef("figure");
 <style scoped>
 .family-balance__bars {
     padding: 12px 16px;
-}
-
-.family-balance__none {
-    margin: 16px !important;
-    font-size: 15px;
 }
 </style>

@@ -7,12 +7,9 @@
         aria-labelledby="microbes"
     >
         <template #actions="{ compact }">
-            <control-select
+            <rank-select
                 key="rank"
                 v-model="rank"
-                :items="RANK_ITEMS"
-                :width="136"
-                aria-label="Rank"
             />
             <control-segments
                 key="view"
@@ -50,11 +47,9 @@
             />
         </template>
 
-        <v-progress-linear
+        <names-loading
             v-if="isLoading"
-            indeterminate
-            color="primary"
-            aria-label="Looking up the names"
+            bar
         />
         <template v-else>
             <div ref="figure">
@@ -70,18 +65,10 @@
                 />
             </div>
 
-            <p
-                v-if="taxa.length === 0"
-                class="taxa-card__none"
-            >
-                {{ noTaxaText(rank) }}
-            </p>
-            <p
-                v-else-if="found.length === 0"
-                class="taxa-card__none"
-            >
+            <card-message v-if="taxa.length === 0">{{ noTaxaText(rank) }}</card-message>
+            <card-message v-else-if="found.length === 0">
                 No {{ RANK_NAMES[rank].one }} matches “{{ search }}”.
-            </p>
+            </card-message>
             <study-table
                 v-if="found.length > 0"
                 class="taxa-card__table"
@@ -110,18 +97,17 @@
                 >
                     <th scope="row">
                         <span class="taxa-card__name">
-                            <span
+                            <!-- The name of a taxon that is not in the bars starts at the same place -->
+                            <color-mark
                                 v-if="view === 'bars'"
-                                class="taxa-card__color"
-                                :style="{ background: taxon.color }"
+                                :color="taxon.color"
                             />
                             <span>
-                                <component
-                                    :is="isSpecies(taxon) ? 'em' : 'span'"
+                                <taxon-name
                                     class="study-table__name"
-                                >
-                                    {{ taxon.name }}
-                                </component>
+                                    :name="taxon.name"
+                                    :is-species="isSpecies(taxon)"
+                                />
                                 <span
                                     v-if="isSpecies(taxon)"
                                     class="study-table__note"
@@ -190,16 +176,21 @@
 
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
+import CardMessage from "@/components/analysis/study/CardMessage.vue";
 import ChangeMark from "@/components/analysis/study/ChangeMark.vue";
+import ColorMark from "@/components/analysis/study/ColorMark.vue";
 import DetailsRow from "@/components/analysis/study/DetailsRow.vue";
 import FigureDownload from "@/components/analysis/study/FigureDownload.vue";
 import ListPager from "@/components/analysis/study/ListPager.vue";
+import NamesLoading from "@/components/analysis/study/NamesLoading.vue";
+import RankSelect from "@/components/analysis/study/RankSelect.vue";
 import ShareChange from "@/components/analysis/study/ShareChange.vue";
 import StudyTable from "@/components/analysis/study/StudyTable.vue";
 import { COLORS } from "@/components/analysis/study/taxonColors";
+import TaxonName from "@/components/analysis/study/TaxonName.vue";
 import SampleBars from "@/components/analysis/study/who/SampleBars.vue";
 import SampleHeatmap from "@/components/analysis/study/who/SampleHeatmap.vue";
-import { isSpecies, noTaxaText, RANK_ITEMS, RANK_NAMES, rankTitle, testsText } from "@/components/analysis/study/who/ShownTaxon";
+import { isSpecies, noTaxaText, RANK_NAMES, rankTitle, testsText } from "@/components/analysis/study/who/ShownTaxon";
 import type { ShownTaxon } from "@/components/analysis/study/who/ShownTaxon";
 import TaxonDetails from "@/components/analysis/study/who/TaxonDetails.vue";
 import { taxaTable } from "@/components/analysis/study/studyTables";
@@ -207,7 +198,6 @@ import TableDownload from "@/components/analysis/study/TableDownload.vue";
 import ReportCard from "@/components/shared/ReportCard.vue";
 import ControlFilterField from "@/components/shared/controls/ControlFilterField.vue";
 import ControlSegments from "@/components/shared/controls/ControlSegments.vue";
-import ControlSelect from "@/components/shared/controls/ControlSelect.vue";
 import useShownRows from "@/composables/useShownRows";
 import type { NcbiId } from "@/logic/ontology/taxonomic/Ncbi";
 import { shortName, sizeText, verdictText } from "@/logic/processors/study/ChangeWords";
@@ -306,21 +296,8 @@ const hasMiddle = computed(() => nextToMiddle.value.length > 2);
     gap: 10px;
 }
 
-/* The name of a taxon that is not in the bars starts at the same place. */
-.taxa-card__color {
-    flex: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-}
-
 .taxa-card__middle .change-mark {
     margin-right: 4px;
-}
-
-.taxa-card__none {
-    margin: 0 16px 16px !important;
-    font-size: 15px;
 }
 
 .taxa-card__middle-text {
