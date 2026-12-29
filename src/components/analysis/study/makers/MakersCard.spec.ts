@@ -57,10 +57,20 @@ describe("MakersCard", () => {
         await page.get("[aria-label='Next pathways']").trigger("click");
         expect(rows(page)).toEqual(["Clear 9"]);
 
-        await choose(page, "Largest pathways");
+        await choose(page, "All pathways");
         await vi.waitFor(() => expect(rows(page)[0]).toBe("Large 1"));
         expect(rows(page)).toHaveLength(8);
         expect(page.findAll(".control-pager__range").map(text)).toEqual(["1–8 of 12 pathways"]);
+    });
+
+    it("keeps the search when only a few pathways change clearly", async () => {
+        const { page } = await mount({ clear: pathways("Clear", 1), species: [] });
+        expect(page.find("[aria-label='Find a pathway or family']").exists()).toBe(true);
+    });
+
+    it("has no search when everything is seen at once", async () => {
+        const { page } = await mount({ pathways: pathways("Large", 2), clear: [], species: [] });
+        expect(page.find("input").exists()).toBe(false);
     });
 
     it("shows many species in narrow columns with pages, the largest makers of the pathways first", async () => {
